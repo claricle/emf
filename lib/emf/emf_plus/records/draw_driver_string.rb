@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "emf/binary/float32_le"
+require "emf/text/utf16"
 require "emf/emf_plus/records/primitives/bounded_array"
 require "emf/emf_plus/records/primitives/point_f"
 
@@ -49,8 +50,13 @@ module Emf
         def text
           return unless cmap_lookup?
 
-          glyphs.pack("v*").force_encoding(Encoding::UTF_16LE)
-                .encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+          Emf::Text::Utf16.decode(glyphs.pack("v*")).string
+        end
+
+        def text_diagnostics
+          return [] unless cmap_lookup?
+
+          Emf::Text::Utf16.decode(glyphs.pack("v*")).diagnostics
         end
 
         def glyph_positions = body.glyph_positions.map { |p| [p.x, p.y] }
