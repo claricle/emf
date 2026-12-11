@@ -1,0 +1,215 @@
+= Canonical serialization rules
+:toc:
+
+Part of claricle/emf#96 (coverage, fuzzing, lossiness, determinism).
+
+This page defines *canonical* EMF and WMF output: the byte-stable form that
+`Emf::Emr::Serializer` and `Emf::Wmf::Serializer` (and the native backend) must
+produce for a given metafile model, so that implementations and tests have one
+definition to check against.
+
+Status labels used below:
+
+* *Implemented* -- the Ruby serializer already behaves this way.
+* *Target* -- the rule is the canonical definition but the serializer does not
+  enforce it yet.
+* *OPEN* -- not decided; needs a maintainer answer. Until answered, serializers
+  keep the current behaviour and tests must not assert either choice.
+
+== Principles
+
+. *Same model, same bytes.* Serializing equal models gives identical bytes, on
+  every backend (Ruby and native) and every platform.
+. *Recompute, don't trust.* Any field that is derived from other content is
+  recomputed on output; the stored value is ignored.
+. *Verbatim when opaque.* Content the library does not decode is written back
+  exactly as read.
+. *Canonical is idempotent.* `serialize(parse(serialize(m))) == serialize(m)`.
+. Input that is already canonical round-trips byte-for-byte (the property the
+  round-trip harness in `spec/emf/round_trip_spec.rb` checks on the fixtures).
+
+== EMF
+
+=== Header fields recomputed
+
+[cols="2,5,1"]
+|===
+|Field |Canonical value |Status
+
+|`nBytes`
+|Total byte length of the output stream.
+|Target
+
+|`nRecords`
+|Number of records written, including the header and `EMR_EOF`.
+|Target
+
+|`nHandles`
+|One more than the highest object-table index selected or created by any
+ record (index 0 is reserved).
+|Target
+
+|`nSize` (header record size)
+|Size of the header record as written, including description and pixel format
+ data.
+|Target
+
+|`nDescription`, `offDescription`
+|Recomputed from the description actually stored; `0`/`0` when there is none.
+|Target
+|===
+
+Currently the EMF serializer writes the header's stored `to_wire` values
+unchanged.
+
+=== Padding and reserved bytes
+
+* Alignment padding (records are 4-byte aligned) is written as zero bytes.
+* Reserved fields (header `sReserved`, and reserved fields in other record
+  structures) are written as `0`.
+* Padding and reserved bytes read from input are not preserved. Input that had
+  non-zero padding therefore does not round-trip byte-for-byte. This loss is
+  intentional and should be reported as a diagnostic, not hidden.
+
+Status: Target.
+
+=== Trailing bytes and opaque header gaps
+
+* Bytes after the final `EMR_EOF` record (`Metafile#trailing`) are *kept
+  verbatim* and appended last. *Implemented.*
+* Bytes between the fixed header fields and the description / pixel format
+  data, and any header extension beyond the sizes the library decodes
+  (`Header#trailing`), are *kept verbatim*. They are counted in `nSize` and
+  `nBytes`.
+* *OPEN:* whether canonical mode may drop trailing bytes and opaque header gaps
+  (a "strip" mode) instead of keeping them. Default until decided: keep.
+
+=== Raw and unknown records
+
+Records with an unknown type or a body the library does not decode are written
+back *verbatim*: type, size and every body byte, including their own padding.
+Their bytes are never normalized, because the library cannot know which parts
+are padding. They still count towards `nRecords` and `nBytes`. *Implemented.*
+
+=== EMF+ comment framing
+
+EMF+ records live inside `EMR_COMMENT` records whose data starts with the
+identifier `EMF+`.
+
+* Each EMF+ record is written as `Type` (u16), `Flags` (u16), `Size` (u32),
+  `DataSize` (u32) and the body. `Size` is a multiple of 4; the body is
+  zero-padded to that, and `DataSize` keeps the true body length
+  (`Frame#with_data`). *Implemented.*
+* `Size` and `DataSize` are recomputed from the body when a record is edited.
+  Unedited frames are written exactly as read.
+* The enclosing `EMR_COMMENT` is rewritten per comment (`Serializer.by_comment`):
+  its data length equals `4 + sum(frame sizes)`, and its own record size is
+  recomputed and padded to 4 bytes.
+* Frames are never moved between comments, merged or split. Each frame stays
+  in the comment it was read from.
+* A comment whose EMF+ frames cannot be framed (truncated, or `DataSize`
+  larger than `Size - 12`) is kept verbatim.
+* *OPEN:* whether canonical mode should coalesce adjacent EMF+ comments, and
+  whether EMF+ records outside the `EmfPlusHeader` / `EmfPlusEndOfFile`
+  bracket are kept or rejected.
+
+== WMF
+
+=== Header fields recomputed
+
+[cols="2,5,1"]
+|===
+|Field |Canonical value |Status
+
+|`Size` (u32, in 16-bit words)
+|`9` plus the sum of all record sizes in words.
+|Implemented
+
+|`MaxRecord` (u32, in words)
+|Size in words of the largest record written.
+|Implemented
+
+|`NumberOfObjects`
+|Kept from the model and validated: every object index used must be below it.
+ It is not shrunk to the minimum.
+|Implemented
+
+|`NumberOfMembers`
+|Written as stored (always `0` for conforming files).
+|Implemented
+
+|`HeaderSize`
+|Always `9`.
+|Implemented
+
+|Placeable `Checksum`
+|XOR of the first ten 16-bit words of the placeable header, recomputed.
+|Implemented
+
+|Placeable `Reserved`
+|Always `0`.
+|Implemented
+|===
+
+* `Type` must be `1` or `2`, `Version` `0x0100` or `0x0300`; anything else is a
+  `SerializeError`.
+* An on-disk placeable header requires `Handle` `0`.
+* The output must contain exactly one `EOF` record, and it must be last.
+
+=== Padding and reserved bytes
+
+WMF record sizes are in 16-bit words, so records are word-aligned by
+construction. Reserved fields are written as `0`. Typed records are
+re-encoded; opaque records follow the raw-record rule below.
+
+=== Trailing bytes
+
+Bytes after the `EOF` record are kept verbatim and appended after the last
+record (`Metafile#trailing`). *Implemented.* The *OPEN* decision on stripping
+trailing bytes applies here too.
+
+=== Raw and unknown records
+
+A record that is not decoded is written back verbatim. A raw record is only
+accepted if its word count matches its byte length, its function matches its
+`type_id`, and it is not a typed function the parser would have decoded
+(except the text records the parser deliberately keeps verbatim). Otherwise
+serialization raises `SerializeError`. *Implemented.*
+
+== Size limits
+
+Output larger than `Binary::MAX_INPUT_BYTES`, or with more than
+`Binary::MAX_RECORDS` records, raises `SerializeError`; canonical output is
+never silently truncated.
+
+== Open decisions
+
+[cols="1,4,3"]
+|===
+|# |Decision |Default until answered
+
+|1
+|May canonical mode strip trailing bytes and opaque header gaps?
+|Keep verbatim.
+
+|2
+|Should canonical mode coalesce adjacent EMF+ comments?
+|Keep comments as read.
+
+|3
+|Should EMF+ records outside the `EmfPlusHeader`/`EndOfFile` bracket be kept
+ or rejected?
+|Keep.
+
+|4
+|Should WMF `NumberOfObjects` be shrunk to the minimum used?
+|Keep as stored.
+
+|5
+|Is non-zero padding or reserved data in input a diagnostic, an error, or
+ ignored?
+|Ignored on output; diagnostic wording not fixed.
+|===
+
+No maintainer answers for these decisions were available when this page was
+written, so all five are still open.
