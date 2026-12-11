@@ -36,7 +36,7 @@ module Emf
         end
         Model::Metafile.new(format: :wmf, header: header, records: records,
                             errors: Wmf::Evidence.ordered(@errors + Wmf::Evidence.drift_errors(@input)),
-                            trailing: @input.byteslice(@limit..).to_s)
+                            trailing: @input.byteslice(@limit..).to_s, diagnostics: Wmf::Parser.preserved_raw_diagnostics(records))
       end
 
       private

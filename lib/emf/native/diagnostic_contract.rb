@@ -10,10 +10,19 @@ module Emf
       end
 
       def call(metafile)
-        return metafile if @snapshot.diagnostics.empty?
+        diagnostics = recovery_diagnostics + emf_plus_diagnostics(metafile)
+        return metafile if diagnostics.empty?
+
+        metafile.with_diagnostics(diagnostics.sort_by(&:byte_offset))
+      end
+
+      private
+
+      def recovery_diagnostics
+        return [] if @snapshot.diagnostics.empty?
 
         offsets = @snapshot.table.each_slice(5).map { |entry| entry[1] }
-        diagnostics = @snapshot.diagnostics.flat_map do |kind, has_type, type, _reserved, offset|
+        @snapshot.diagnostics.flat_map do |kind, has_type, type, _reserved, offset|
           index = offsets.bsearch_index { |candidate| candidate >= offset } || offsets.length
           code = has_type == 1 ? type : @input.unpack1("V", offset: offset) || 0
           if kind == Diagnostics::INVALID_PAYLOAD
@@ -22,10 +31,22 @@ module Emf
             [Model::Diagnostic.new(record_index: index + 1, record_code: code, byte_offset: offset, disposition: :skipped)]
           end
         end
-        metafile.with_diagnostics(diagnostics.sort_by(&:byte_offset))
       end
 
-      private
+      def emf_plus_diagnostics(metafile)
+        return [] unless metafile.format == :emf_plus
+
+        EmfPlus::Parser.preserved_raw_diagnostics(metafile.records) do |record, index|
+          # Use the validated snapshot span so the comment wire stays lazy.
+          length = @snapshot.table[(index * 5) + 2]
+          next if length < 16
+
+          count, identifier = @input.unpack("V2", offset: record.offset + 8)
+          next unless count >= 4 && identifier == Emr::Parser::EMF_PLUS_IDENTIFIER
+
+          @input.byteslice(record.offset + 16, length - 16)
+        end
+      end
 
       def recovered_diagnostics(offset, index, code)
         return [] if Hydrator::OPAQUE_BODY_TYPES.include?(code)
