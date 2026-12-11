@@ -1,6 +1,6 @@
 //! Version 2 owned snapshot encoding. All fields are explicitly little-endian.
 
-use emf_core::{
+use emf::{
     DiagnosticKind, Document, EmfHeader, ExtCreatePen, ExtTextOut, Font, FontRecord, LogFont,
     Point, RecordData, Rect, RegionData, Size, XForm,
 };
@@ -385,7 +385,7 @@ fn font_payload(out: &mut Vec<u8>, record: &FontRecord) -> Result<(), Error> {
     Ok(())
 }
 
-fn record_payload_len(document: &Document, record: &emf_core::RecordSpan) -> Result<usize, Error> {
+fn record_payload_len(document: &Document, record: &emf::RecordSpan) -> Result<usize, Error> {
     match prefix_snapshot::of(document, record) {
         Some(prefixed) => Ok(prefixed.payload.len()),
         None => payload_len(record.data()),
@@ -1003,7 +1003,7 @@ fn header(out: &mut Vec<u8>, value: &EmfHeader) {
 
 // Families 83/84: handle, version/start word, u64 entry count, raw
 // entry bytes (red, green, blue, palette flags; no color conversion).
-fn palette_entries(out: &mut Vec<u8>, entries: &[emf_core::PaletteEntry]) -> Result<(), Error> {
+fn palette_entries(out: &mut Vec<u8>, entries: &[emf::PaletteEntry]) -> Result<(), Error> {
     u64_field(out, wire_len(entries.len())?);
     for entry in entries {
         out.extend_from_slice(&[entry.red, entry.green, entry.blue, entry.flags]);
@@ -1014,7 +1014,7 @@ fn palette_entries(out: &mut Vec<u8>, entries: &[emf_core::PaletteEntry]) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
-    use emf_core::{parse, ParseLimits};
+    use emf::{parse, ParseLimits};
 
     fn fixture_header(len: usize) -> Vec<u8> {
         let mut bytes = vec![0; len];

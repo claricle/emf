@@ -3,7 +3,7 @@
 require "spec_helper"
 require_relative "../../support/native_wmf"
 
-# Vectors mirror emf-rs/crates/emf-core/tests/wmf_dib.rs so both sides agree on semantics.
+# Vectors mirror emf-rs/crates/emf/tests/wmf_dib.rs so both sides agree on semantics.
 RSpec.describe "WMF Bitmap16 and DIB views" do
   include NativeWmfSupport
 

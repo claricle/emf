@@ -135,7 +135,7 @@ RSpec.describe "script/check_native_package source revision binding" do
       {
         platform: platform, target: "x86_64-unknown-linux-gnu", library_sha256: Digest::SHA256.hexdigest(payload),
         rustc: "rustc stub", cargo: "cargo stub", cargo_lock_sha256: "0" * 64,
-        crate_version: "0.0.0", revision: revision, gem_version: Emf::VERSION
+        crate_version: "0.1.0", revision: revision, gem_version: Emf::VERSION
       }
     end
     let(:files) do

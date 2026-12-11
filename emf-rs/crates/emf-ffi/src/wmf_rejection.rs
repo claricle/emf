@@ -1,7 +1,7 @@
 //! WMFR v1: the first rejection under the Ruby WMF contract, as data. Independent of any document handle:
 //! it works on the raw input, so it also answers when `emf_wmf_parse` itself failed.
 use super::*;
-use emf_core::wmf::contract::{self, Limits};
+use emf::wmf::contract::{self, Limits};
 
 /// # Safety
 /// The limits are the contract's input-size and record-count ceilings; the caller owns them.

@@ -1,7 +1,7 @@
 //! Object normalization shares the checked size/write traversal with other families.
 use super::Sink;
 use crate::Failure;
-use emf_core::emf_plus::*;
+use emf::emf_plus::*;
 
 impl Sink<'_, '_, '_> {
     pub fn object_fragment(

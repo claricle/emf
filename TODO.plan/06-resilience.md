@@ -10,8 +10,8 @@ The shared `spec/fixtures/manifest.json` must reference the original 208 valid a
 
 ## Implemented files
 
-- `emf-rs/crates/emf-core/src/limits.rs`: parser/serializer resource budgets and deterministic resource-limit errors.
-- `emf-rs/crates/emf-core/tests/resilience.rs`: arithmetic, budget and recovery regressions.
+- `emf-rs/crates/emf/src/limits.rs`: parser/serializer resource budgets and deterministic resource-limit errors.
+- `emf-rs/crates/emf/tests/resilience.rs`: arithmetic, budget and recovery regressions.
 - `emf-rs/crates/emf-ffi/tests/abi.c`: panic/error/ownership and post-failure handle regressions alongside the C ABI tests.
 - `emf-rs/fuzz/Cargo.toml`, `emf-rs/fuzz/fuzz_targets/parse.rs`, `serialize.rs`, `ffi.rs`: separate fuzz entry points.
 - `emf-rs/fuzz/seeds.json`: manifest of original fixture paths, hashes, target eligibility and minimized regression seeds; do not duplicate the entire fixture tree.
@@ -33,7 +33,7 @@ The shared `spec/fixtures/manifest.json` must reference the original 208 valid a
 Run from the repository root with the declared native library/toolchain available. These commands describe reproducible checks; execution evidence is distinguished below:
 
 ```sh
-cargo test --manifest-path emf-rs/Cargo.toml -p emf-core --test resilience
+cargo test --manifest-path emf-rs/Cargo.toml -p emf --test resilience
 bundle exec ruby script/native_resilience --manifest spec/fixtures/manifest.json --backend native --scope corrupted --wall-seconds 60 --rss-limit-mb 1024 --report tmp/native-resilience.json
 EMF_BACKEND=native bundle exec rspec spec/emf/native_resilience_spec.rb spec/emf/corrupted_resilience_spec.rb
 python3 -m unittest discover -s emf-rs/fuzz/tests -p 'test_*.py'

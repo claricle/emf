@@ -13,7 +13,7 @@ members = ["."]
 
 [dependencies]
 libfuzzer-sys = "=0.4.10"
-emf-core = { path = "../crates/emf-core" }
+emf = { path = "../crates/emf" }
 emf-ffi = { path = "../crates/emf-ffi" }
 dib-model = { path = "../crates/dib-model" }
 png-model = { path = "../crates/png-model" }

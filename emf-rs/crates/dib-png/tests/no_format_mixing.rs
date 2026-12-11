@@ -25,7 +25,7 @@ fn declared_deps(crate_name: &str) -> Vec<String> {
         if let Some(rest) = line
             .strip_prefix("dib-model")
             .or_else(|| line.strip_prefix("png-model"))
-            .or_else(|| line.strip_prefix("emf-core"))
+            .or_else(|| line.strip_prefix("emf"))
             .or_else(|| line.strip_prefix("emf-ffi"))
         {
             if rest.starts_with(' ') || rest.starts_with('=') {
@@ -41,7 +41,7 @@ fn png_model_carries_no_dib_or_emf_concepts() {
     let deps = declared_deps("png-model");
     assert!(
         deps.iter()
-            .all(|dep| dep != "dib-model" && dep != "emf-core" && dep != "emf-ffi"),
+            .all(|dep| dep != "dib-model" && dep != "emf" && dep != "emf-ffi"),
         "png-model must not depend on DIB or EMF crates; found {deps:?}"
     );
 }
@@ -51,7 +51,7 @@ fn dib_model_carries_no_png_or_emf_concepts() {
     let deps = declared_deps("dib-model");
     assert!(
         deps.iter()
-            .all(|dep| dep != "png-model" && dep != "emf-core" && dep != "emf-ffi"),
+            .all(|dep| dep != "png-model" && dep != "emf" && dep != "emf-ffi"),
         "dib-model must not depend on PNG or EMF crates; found {deps:?}"
     );
 }
@@ -63,7 +63,7 @@ fn transformer_is_the_only_meeting_point() {
         deps.contains(&"dib-model".to_string()) && deps.contains(&"png-model".to_string()),
         "dib-png must depend on both models; found {deps:?}"
     );
-    for sibling in ["png-model", "dib-model", "emf-core", "emf-ffi"] {
+    for sibling in ["png-model", "dib-model", "emf", "emf-ffi"] {
         let deps = declared_deps(sibling);
         let both =
             deps.contains(&"dib-model".to_string()) && deps.contains(&"png-model".to_string());

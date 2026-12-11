@@ -2,7 +2,7 @@
 //! Fixed fields are encoded from the typed model; offsets are rebuilt from its
 //! ordered buffers and retained gaps. Generic trailing bytes stay in the source.
 use super::{point, rect, u32_field, Error};
-use emf_core::{
+use emf::{
     BitmapBufferKind, BitmapMask, BitmapRecord, BitmapSource, BitmapTransfer, ColorRef, DibTransfer,
 };
 
@@ -213,7 +213,7 @@ fn append_dib(out: &mut Vec<u8>, t: &DibTransfer, p: [(u32, u32); 4]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use emf_core::{parse, ParseLimits, RecordData};
+    use emf::{parse, ParseLimits, RecordData};
 
     #[test]
     fn typed_edits_rebuild_offsets_and_leave_retained_bytes_intact() {

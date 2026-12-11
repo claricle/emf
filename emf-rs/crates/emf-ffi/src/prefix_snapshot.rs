@@ -5,7 +5,7 @@
 //! Ruby still reads such a record as typed, with the unread bytes in `body`, so
 //! the snapshot exposes the prefix in the family's usual payload layout.
 use super::{bitmap_snapshot, u32_field, u64_field};
-use emf_core::{Document, RecordData, RecordSpan};
+use emf::{Document, RecordData, RecordSpan};
 
 pub(super) struct Prefixed {
     pub(super) family: u32,
@@ -21,7 +21,7 @@ pub(super) fn of(document: &Document, record: &RecordSpan) -> Option<Prefixed> {
         return None;
     }
     let kind = record.record_type();
-    let prefix = emf_core::opaque_prefix_len(kind)?;
+    let prefix = emf::opaque_prefix_len(kind)?;
     let bytes = document.record_bytes(record)?.get(RECORD_HEAD..)?;
     let bytes = bytes.get(..prefix)?;
     if kind == GRADIENT_TYPE {
