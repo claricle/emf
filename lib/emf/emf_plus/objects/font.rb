@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "emf/text/utf16"
+
 require "emf/binary/float32_le"
 require "emf/emf_plus/records/primitives/graphics_version"
 
@@ -30,7 +32,11 @@ module Emf
         def style_flags = body.font_style_flags
 
         def family_name
-          body.family_name.to_s.dup.force_encoding(Encoding::UTF_16LE).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+          Emf::Text::Utf16.decode(body.family_name.to_s).string
+        end
+
+        def text_diagnostics
+          Emf::Text::Utf16.decode(body.family_name.to_s).diagnostics
         end
 
         private

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "emf/text/utf16"
+
 require "emf/emf_plus/records/primitives/rect_f"
 
 module Emf
@@ -32,8 +34,11 @@ module Emf
         def layout_rect = body.layout_rect.then { |r| [r.x, r.y, r.width, r.height] }
 
         def text
-          body.string_data.to_s.dup.force_encoding(Encoding::UTF_16LE)
-              .encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+          Emf::Text::Utf16.decode(body.string_data.to_s).string
+        end
+
+        def text_diagnostics
+          Emf::Text::Utf16.decode(body.string_data.to_s).diagnostics
         end
       end
     end

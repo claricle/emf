@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "bindata"
+require "emf/text/utf16"
 require "emf/emr/binary/with_bounds"
 require "emf/emr/binary/ext_text_out_fields"
 
@@ -38,12 +39,17 @@ module Emf
 
           include Emf::Emr::Binary::ExtTextOutFields
 
+          def text_diagnostics
+            bytes = string_bytes
+            bytes ? Emf::Text::Utf16.decode(bytes).diagnostics : []
+          end
+
           private
 
           def char_size = 2
 
           def decode_text(bytes)
-            bytes.dup.force_encoding(Encoding::UTF_16LE).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+            Emf::Text::Utf16.decode(bytes).string
           end
         end
       end
