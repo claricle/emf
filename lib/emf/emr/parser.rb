@@ -66,6 +66,7 @@ module Emf
       end
 
       def metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics = [])
+        diagnostics = (diagnostics + EmfPlus::Parser.preserved_raw_diagnostics(records)).sort_by(&:byte_offset) unless emf_plus_bytes.empty?
         Model::Metafile.new(
           format: emf_plus_bytes.empty? ? :emf : :emf_plus,
           header: header,

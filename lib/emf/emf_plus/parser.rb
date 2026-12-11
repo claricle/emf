@@ -28,6 +28,30 @@ module Emf
         frames
       end
 
+      # Use the enclosing EMR record's index and the frame's absolute file offset.
+      # Framing errors belong to the typed stream view, so only report complete frames here.
+      def preserved_raw_diagnostics(records)
+        records.each_with_index.flat_map do |record, index|
+          next [] unless record.wire_class == Emr::Binary::Records::Comment
+
+          payload = block_given? ? yield(record, index) : Emr::Parser.extract_emf_plus(record.wire)
+          comment_diagnostics(payload, index + 1, record.offset)
+        end
+      end
+
+      def comment_diagnostics(payload, record_index, comment_offset)
+        return [] if payload.nil? || payload.empty?
+
+        registry = Records.registry
+        call(payload, errors: []).filter_map do |frame|
+          next if registry.key?(frame.type)
+
+          # EMR header, cbData, and the EMF+ identifier occupy 16 bytes.
+          Model::Diagnostic.new(format: :emf_plus, record_index: record_index, record_code: frame.type,
+                                byte_offset: comment_offset + 16 + frame.offset, disposition: :preserved_raw)
+        end
+      end
+
       # Frames each EMF+ comment of a parsed Metafile separately, tagging every
       # frame with the index (into metafile.records) of the comment it came
       # from. Concatenating the comment payloads gives Metafile#emf_plus.

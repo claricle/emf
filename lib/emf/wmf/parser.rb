@@ -22,7 +22,17 @@ module Emf
         stop = records.last.offset + (records.last.declared_size_words * 2)
         Model::Metafile.new(format: :wmf, header: header, records: records,
                             errors: Evidence.ordered(errors + Evidence.drift_errors(bytes)),
+                            diagnostics: preserved_raw_diagnostics(records),
                             trailing: bytes.byteslice(stop..).to_s)
+      end
+
+      def preserved_raw_diagnostics(records)
+        records.each_with_index.filter_map do |record, index|
+          next unless record.is_a?(Model::Wmf::Records::UnknownRecord)
+
+          Model::Diagnostic.new(format: :wmf, record_index: index + 1, record_code: record.type_id,
+                                byte_offset: record.offset, disposition: :preserved_raw)
+        end
       end
 
       def read_placeable(bytes, errors)
