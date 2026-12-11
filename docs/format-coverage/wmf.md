@@ -12,7 +12,7 @@ The scope is standard and Aldus placeable WMF, independently of EMF/EMF+.
 
 | Contract | Implementation | Evidence |
 | --- | --- | --- |
-| Standard types 1/2 and versions 0x0100/0x0300 | Ruby `lib/emf/wmf/parser.rb`; Rust `emf-rs/crates/emf-core/src/wmf.rs` | `spec/emf/wmf/parser_spec.rb`; Rust `tests/wmf.rs` |
+| Standard types 1/2 and versions 0x0100/0x0300 | Ruby `lib/emf/wmf/parser.rb`; Rust `emf-rs/crates/emf/src/wmf.rs` | `spec/emf/wmf/parser_spec.rb`; Rust `tests/wmf.rs` |
 | Placeable signed bounds, checksum, reserved word, type-dependent handle | Same parsers; Ruby `lib/emf/wmf/serializer.rb` | Parser specs include in-memory handle preservation and checksum regeneration; Rust `tests/wmf.rs` |
 | Word lengths, bounded record progress, one final EOF and opaque trailing bytes | Ruby parser/serializer; Rust WMF core | Same parser specs and Rust WMF framing tests |
 | Unknown function payloads and original function high bytes | Ruby `UnknownRecord` and typed `type_id`; Rust original record spans | Ruby parser and native WMF specs, including unknown zero-low-byte functions |
@@ -41,7 +41,7 @@ claim that every payload variant or playback behavior has acceptance coverage.
 | Escape and EOF | `dc_escape_codec.rb`, `parser.rb` | `wmf/escape.rs`, `wmf.rs`; `tests/wmf_escape.rs`, `tests/wmf.rs` |
 
 Ruby codec paths above are relative to `lib/emf/wmf/`; Rust paths are relative
-to `emf-rs/crates/emf-core/src/` or its sibling `tests/` directory.
+to `emf-rs/crates/emf/src/` or its sibling `tests/` directory.
 
 ## Nested payloads and native transport
 

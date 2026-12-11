@@ -14,11 +14,11 @@ dependencies = [
 
 [[package]]
 name = "dib-model"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "dib-png"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "dib-model",
  "png-model",
@@ -26,14 +26,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "emf-core"
-version = "0.0.0"
+name = "emf"
+version = "0.1.0"
 
 [[package]]
 name = "emf-ffi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
- "emf-core",
+ "emf",
 ]
 
 [[package]]
@@ -80,7 +80,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "png-model"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "libz-sys",
 ]

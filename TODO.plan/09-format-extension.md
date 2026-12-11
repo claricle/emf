@@ -23,9 +23,9 @@ Use `reference-docs/ms-wmf/`, `reference-docs/ms-emfplus/`, `reference-docs/ms-e
 
 - `docs/format-coverage/wmf.md`, `docs/format-coverage/emf-plus.md`: every normative header/record/object family, flags, version/conditional rules, implementation paths, serializer status and positive/negative fixture coverage.
 - `spec/fixtures/wmf/`, `spec/fixtures/emf-plus/`, `spec/fixtures/regressions/` and `spec/fixtures/manifest.json`: licensed originals and minimal generated regressions, with provenance/license/hash/expected outcome and standard/placeable/embedded distinctions.
-- `emf-rs/crates/emf-core/src/wmf.rs` and `src/wmf/`: existing typed WMF framing, family codecs and preserved unknown records.
-- `emf-rs/crates/emf-core/src/emf_plus/{mod.rs,objects.rs,records.rs,parser.rs,serializer.rs}` and family modules: existing structured streams, object data and continuation handling; Header is in `records.rs`.
-- `emf-rs/crates/emf-core/tests/wmf.rs`, `tests/emf_plus.rs`: typed semantics, errors, mutation/serialization and byte preservation.
+- `emf-rs/crates/emf/src/wmf.rs` and `src/wmf/`: existing typed WMF framing, family codecs and preserved unknown records.
+- `emf-rs/crates/emf/src/emf_plus/{mod.rs,objects.rs,records.rs,parser.rs,serializer.rs}` and family modules: existing structured streams, object data and continuation handling; Header is in `records.rs`.
+- `emf-rs/crates/emf/tests/wmf.rs`, `tests/emf_plus.rs`: typed semantics, errors, mutation/serialization and byte preservation.
 - `lib/emf/wmf/parser.rb`, `lib/emf/wmf/serializer.rb`, `lib/emf/wmf/binary.rb`, `lib/emf/emf_plus/parser.rb`, `lib/emf/emf_plus/serializer.rb`, `lib/emf/emf_plus/binary.rb`: extend the existing Ruby compatibility/fallback implementations as required by the agreed backend contract.
 - `lib/emf/wmf/`, `lib/emf/emf_plus/{stream.rb,records/,objects/}`, `spec/emf/wmf/`, `spec/emf/native_wmf_spec.rb` and `spec/emf/emf_plus_spec.rb`: existing Ruby adapters, structured views and public API regressions; preserve the explicit `lib/emf/model/metafile.rb` representation contract below.
 - Existing C ABI header/accessors, binding parity harness, seed manifest and downstream golden adapter: extend explicitly for both formats rather than creating parallel incompatible APIs.
@@ -59,7 +59,7 @@ see `emf_plus_container.rs` and the bounded evidence in the native inventory:
 
 ```sh
 ruby script/fixture_manifest --check
-cargo test --manifest-path emf-rs/Cargo.toml -p emf-core --test wmf --test emf_plus
+cargo test --manifest-path emf-rs/Cargo.toml -p emf --test wmf --test emf_plus
 EMF_BACKEND=native bundle exec rspec spec/emf/wmf_spec.rb spec/emf/emf_plus_spec.rb spec/emf/backend_parity_spec.rb
 EMF_BACKEND=ruby bundle exec rspec spec/emf/wmf_spec.rb spec/emf/emf_plus_spec.rb spec/emf/backend_parity_spec.rb
 EMFSVG_PATH=/path/to/emfsvg bundle exec ruby bench/emfsvg.rb --backend native --output tmp/bench/emfsvg-formats.json

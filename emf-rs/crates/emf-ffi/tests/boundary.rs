@@ -20,7 +20,7 @@ fn info() -> EmfInfo {
 #[test]
 fn limits_cross_the_abi_without_becoming_defaults() {
     let bytes = header();
-    let defaults = emf_core::ParseLimits::default();
+    let defaults = emf::ParseLimits::default();
     let defaults = EmfLimits {
         struct_size: size_of::<EmfLimits>() as u32,
         version: EMF_ABI_VERSION,

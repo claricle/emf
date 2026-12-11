@@ -82,7 +82,7 @@ reference validity, enum-domain interpretation and complete document ordering ar
 not validated. This checkpoint supplies reusable bounded native framing and editing;
 it does not claim full native EMF+ format acceptance or add a Ruby public API.
 
-Public regressions: `emf-rs/crates/emf-core/tests/emf_plus.rs` cover exact and mutable
+Public regressions: `emf-rs/crates/emf/tests/emf_plus.rs` cover exact and mutable
 roundtrips, typed values, unknown/padding and segment preservation, malformed
 framing, every shared parse budget, serialization limits, continuation forms,
 pre-expansion object limits and atomic edit failure.

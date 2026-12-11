@@ -79,8 +79,8 @@ unsafe fn snapshot(doc: *mut EmfDocument) -> Vec<u8> {
 }
 
 // Core typing may grow without changing the frozen snapshot-v1 family schema.
-fn assert_raw_fallback(raw: Vec<u8>, expected: fn(&emf_core::emf_plus::RecordData) -> bool) {
-    let core = emf_core::emf_plus::parse(&raw, &Default::default()).unwrap();
+fn assert_raw_fallback(raw: Vec<u8>, expected: fn(&emf::emf_plus::RecordData) -> bool) {
+    let core = emf::emf_plus::parse(&raw, &Default::default()).unwrap();
     assert!(
         expected(&core.records[0].data),
         "fixture must exercise typed core data"
@@ -131,7 +131,7 @@ fn assert_raw_fallback(raw: Vec<u8>, expected: fn(&emf_core::emf_plus::RecordDat
 #[test]
 fn typed_comment_keeps_v1_raw_family_and_private_bytes() {
     assert_raw_fallback(frame(0x4003, 0xfffe, &[0, 0xff, 0x80, 0], &[]), |data| {
-        matches!(data, emf_core::emf_plus::RecordData::Comment(_))
+        matches!(data, emf::emf_plus::RecordData::Comment(_))
     });
 }
 
@@ -142,6 +142,6 @@ fn typed_tsclip_keeps_v1_raw_family_signed_words_and_padding() {
         .flat_map(i16::to_le_bytes)
         .collect();
     assert_raw_fallback(frame(0x403a, 2, &body, &[0xde, 0xad, 0xbe, 0xef]), |data| {
-        matches!(data, emf_core::emf_plus::RecordData::TSClip(_))
+        matches!(data, emf::emf_plus::RecordData::TSClip(_))
     });
 }
