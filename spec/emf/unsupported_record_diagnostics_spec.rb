@@ -30,6 +30,28 @@ RSpec.describe "Unsupported record diagnostics" do
       { record_index: 2, record_code: 0x4037, record_type: "EmfPlusStrokeFillPath", byte_offset: 164, disposition: :preserved_raw }
     ]
   end
+  let(:multi_format) do
+    plus.stream(plus.record(0x4005, body: [1].pack("V")), plus.record(0x4006, body: "abcd"),
+                plus.record(0x4007), plus.record(0x4037))
+  end
+  let(:multi_format_diagnostics) do
+    [
+      { record_index: 1, record_code: 0x4005, record_type: "EmfPlusMultiFormatStart", byte_offset: 132, disposition: :preserved_raw },
+      { record_index: 1, record_code: 0x4006, record_type: "EmfPlusMultiFormatSection", byte_offset: 148, disposition: :preserved_raw },
+      { record_index: 1, record_code: 0x4007, record_type: "EmfPlusMultiFormatEnd", byte_offset: 164, disposition: :preserved_raw },
+      { record_index: 1, record_code: 0x4037, record_type: "EmfPlusStrokeFillPath", byte_offset: 176, disposition: :preserved_raw }
+    ]
+  end
+
+  { 0x4005 => "EmfPlusMultiFormatStart", 0x4006 => "EmfPlusMultiFormatSection", 0x4007 => "EmfPlusMultiFormatEnd" }.each do |code, name|
+    it "names #{name} even though it has no typed decoder" do
+      diagnostic = Emf::Model::Diagnostic.new(format: :emf_plus, record_index: 1, record_code: code,
+                                              byte_offset: 132, disposition: :preserved_raw)
+
+      expect(diagnostic.record_type).to eq(name)
+      expect(diagnostic.record_type).to be_frozen
+    end
+  end
 
   def expect_diagnostics(bytes, expected)
     metafile = Emf.parse(bytes)
@@ -56,6 +78,10 @@ RSpec.describe "Unsupported record diagnostics" do
     with_backend("ruby") { expect_diagnostics(emf_plus, emf_plus_diagnostics) }
   end
 
+  it "names every unsupported spec-defined EMF+ type in the same comment" do
+    with_backend("ruby") { expect_diagnostics(multi_format, multi_format_diagnostics) }
+  end
+
   context "with installed native backend" do
     include_context "with native library"
 
@@ -67,6 +93,11 @@ RSpec.describe "Unsupported record diagnostics" do
     it "reports the same EMF+ diagnostics from the native snapshot" do
       expect(Emf::Emr::Parser).not_to receive(:call)
       with_backend("native", library) { expect_diagnostics(emf_plus, emf_plus_diagnostics) }
+    end
+
+    it "names unsupported spec-defined EMF+ types from the native snapshot" do
+      expect(Emf::Emr::Parser).not_to receive(:call)
+      with_backend("native", library) { expect_diagnostics(multi_format, multi_format_diagnostics) }
     end
   end
 end

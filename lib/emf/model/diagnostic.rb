@@ -7,6 +7,12 @@ module Emf
         [Emf::Emr::Binary::TypeCodes.const_get(name), "EMR_#{name}".freeze]
       end.freeze
 
+      # Spec-defined EMF+ types that do not yet have a typed decoder.
+      EMF_PLUS_UNSUPPORTED_TYPE_NAMES = {
+        0x4005 => "MultiFormatStart", 0x4006 => "MultiFormatSection", 0x4007 => "MultiFormatEnd",
+        0x4037 => "StrokeFillPath"
+      }.freeze
+
       attr_reader :record_index, :record_code, :record_type, :byte_offset, :disposition
 
       def initialize(record_index:, record_code:, byte_offset:, disposition:, format: :emf)
@@ -67,7 +73,7 @@ module Emf
       def emf_plus_type_name(code)
         klass = Emf::EmfPlus::Records.registry[code]
         name = klass.name.split("::").last if klass
-        name = "StrokeFillPath" if code == 0x4037
+        name ||= EMF_PLUS_UNSUPPORTED_TYPE_NAMES[code]
         (name ? "EmfPlus#{name}" : format("EMFPLUS_UNKNOWN(0x%04X)", code)).freeze
       end
     end
