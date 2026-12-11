@@ -71,7 +71,7 @@ RSpec.describe "script/native_dependency_audit" do
     out, err, status = audit(script, File.join(root, "emf-rs"), allow_list, path: "#{stub}:#{ENV.fetch('PATH')}")
     report = JSON.parse(out)
     expect(status.success?).to be(true), err
-    expect(report["crates"].map { |c| c["name"] }).to eq(%w[emf-core emf-ffi])
+    expect(report["crates"].map { |c| c["name"] }).to eq(%w[emf emf-ffi])
     expect(report["vulnerability_check"]["status"]).to eq("NOT RUN")
     expect(err).to include("vulnerability check: NOT RUN")
   end

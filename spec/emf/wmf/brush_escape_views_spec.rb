@@ -3,7 +3,7 @@
 require "spec_helper"
 require_relative "../../support/native_wmf"
 
-# Semantics mirror emf-rs/crates/emf-core/src/wmf/{brush,escape}.rs.
+# Semantics mirror emf-rs/crates/emf/src/wmf/{brush,escape}.rs.
 RSpec.describe "WMF pattern-brush target and Escape subtype views" do
   include NativeWmfSupport
 

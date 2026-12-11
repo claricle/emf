@@ -46,4 +46,4 @@ record, 9 point array, 10 text, 11 palette, 12 region, 13 brush, 14 bitmap,
 Whole-input reasons (a Ruby `FormatError`, no offset): 101, 201, 202, 301-306, 1801.
 Every other reason is a record failure (a Ruby `ParseError` with offset and record
 code). `lib/emf/native/wmf_rejection.rb` owns the wording; the exact set is the
-`Reason` enum in `emf-core/src/wmf/contract.rs`.
+`Reason` enum in `emf/src/wmf/contract.rs`.

@@ -1,11 +1,11 @@
 # Rust EMF core
 
-`emf-core` is a standalone, dependency-free EMF header and record parsing crate.
+`emf` is a standalone, dependency-free EMF header and record parsing crate.
 It detects EMF, Aldus placeable WMF and standard WMF signatures; parsing WMF
 returns `UnsupportedFormat`.
 
 ```sh
-cargo test --manifest-path emf-rs/Cargo.toml -p emf-core
+cargo test --manifest-path emf-rs/Cargo.toml -p emf
 cargo fmt --manifest-path emf-rs/Cargo.toml --all -- --check
 cargo clippy --manifest-path emf-rs/Cargo.toml --workspace --all-targets -- -D warnings
 ```

@@ -4,7 +4,7 @@
 //! Family 106: twelve little-endian COLORADJUSTMENT words (last four signed).
 //! Gaps/suffix remain in raw source; Ruby validates semantic values against it.
 use super::{add_len, point, rect, u32_field, u64_field, wire_len, Error};
-use emf_core::{ColorAdjustment, PolyTextOut, Rect};
+use emf::{ColorAdjustment, PolyTextOut, Rect};
 pub(super) fn len<T>(text: &PolyTextOut<T>) -> Result<usize, Error> {
     let mut len = 36;
     for entry in &text.entries {

@@ -19,7 +19,7 @@ pub unsafe extern "C" fn emf_wmf_parse(
             return Err(Failure::invalid("out_document is NULL"));
         }
         let limits = limits(parse_limits)?;
-        let document = emf_core::wmf::parse(input(data, len)?, &limits)?;
+        let document = emf::wmf::parse(input(data, len)?, &limits)?;
         out_document.write(Box::into_raw(Box::new(WmfDocument { document })));
         Ok(())
     })
@@ -188,7 +188,7 @@ pub unsafe extern "C" fn emf_wmf_serialize(
             .as_ref()
             .ok_or_else(|| Failure::invalid("document is NULL"))?
             .document;
-        let bytes = emf_core::wmf::serialize(document)?;
+        let bytes = emf::wmf::serialize(document)?;
         out_buffer.write(Box::into_raw(Box::new(EmfBuffer { bytes })));
         Ok(())
     })

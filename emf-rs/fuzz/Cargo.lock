@@ -28,17 +28,17 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "dib-model"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
-name = "emf-core"
-version = "0.0.0"
+name = "emf"
+version = "0.1.0"
 
 [[package]]
 name = "emf-ffi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
- "emf-core",
+ "emf",
 ]
 
 [[package]]
@@ -46,7 +46,7 @@ name = "emf-fuzz"
 version = "0.0.0"
 dependencies = [
  "dib-model",
- "emf-core",
+ "emf",
  "emf-ffi",
  "libfuzzer-sys",
  "png-model",
@@ -115,7 +115,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "png-model"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "libz-sys",
 ]

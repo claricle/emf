@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/emf-core",
+    "crates/emf",
     "crates/emf-ffi",
     "crates/png-model",
     "crates/dib-model",
@@ -12,7 +12,7 @@ members = [
 edition = "2021"
 rust-version = "1.73"
 license = "BSD-2-Clause"
-publish = false
+repository = "https://github.com/claricle/emf"
 
 [profile.release]
 overflow-checks = true

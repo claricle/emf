@@ -1,7 +1,7 @@
 //! Independent read-only EMF+ snapshot schema; see emf-plus-snapshot-v1.md.
 use crate::emf_plus_typed::Sink;
 use crate::*;
-use emf_core::emf_plus::{
+use emf::emf_plus::{
     Error, ObjectData, ObjectDefinition, ObjectReference, RecordData, ReferenceTarget,
 };
 
@@ -47,7 +47,7 @@ fn family(data: &RecordData, version: u32) -> (u32, usize) {
 fn typed_len(
     data: &RecordData,
     version: u32,
-    budget: &mut emf_core::ParseBudget<'_>,
+    budget: &mut emf::ParseBudget<'_>,
     index: usize,
     object: Option<&(ObjectDefinition, ObjectData)>,
 ) -> Result<usize, Failure> {
@@ -150,7 +150,7 @@ pub unsafe extern "C" fn emf_document_emf_plus_snapshot_v1(
         // Extraction uses the existing bounded core parser, including comment scans,
         // source copies and work/record/allocation ceilings.
         let parse_limits = limits(parse_limits)?;
-        let mut budget = emf_core::ParseBudget::new(&parse_limits);
+        let mut budget = emf::ParseBudget::new(&parse_limits);
         let embedded = if version >= EMF_PLUS_SNAPSHOT_VERSION_2 {
             document.structured_emf_plus_recovering_with_budget(&mut budget)
         } else {

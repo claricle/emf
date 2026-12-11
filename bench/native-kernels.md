@@ -1,6 +1,6 @@
 # Native in-memory kernels
 
-The dependency-free `emf-core` `harness = false` benchmark implementation is
+The dependency-free `emf` `harness = false` benchmark implementation is
 committed; compilation and runtime validation are pending the current build pause.
 No native kernel measurements or CLI execution checks are claimed yet. Run from
 `emf-rs` and name existing workload files explicitly (paths are relative to the
@@ -8,7 +8,7 @@ current directory):
 
 ```sh
 EMF_BENCH_PROFILE=release EMF_BENCH_RUSTC="$(rustc -Vv)" \
-  cargo bench --locked -p emf-core --bench parser -- \
+  cargo bench --locked -p emf --bench parser -- \
   --warmups 5 --samples 20 -- ../spec/fixtures/simple/image1.emf
 ```
 
