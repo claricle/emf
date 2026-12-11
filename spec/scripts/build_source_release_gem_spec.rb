@@ -33,7 +33,7 @@ RSpec.describe "script/build_source_release_gem" do
     expect(package.spec.metadata).to include(
       "emf_revision" => revision,
       "emf_cargo_lock_sha256" => Digest::SHA256.file(File.join(root, "emf-rs/Cargo.lock")).hexdigest,
-      "emf_crate_version" => "0.0.0"
+      "emf_crate_version" => "0.1.0"
     )
     expect(package.contents).to include("lib/emf.rb", "README.adoc", "LICENSE.txt")
   end
