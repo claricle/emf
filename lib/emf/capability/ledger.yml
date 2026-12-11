@@ -1,0 +1,818 @@
+# Status describes the rendering effect in the converter's supported context.
+# full: kept; approximate: partial or substituted; dropped: effect absent.
+# Keys are short Ruby record class names (spec names for unregistered types).
+# Re-check this ledger in the same PR that updates script/downstream_native_goldens.
+# Sources at the SVG revision: lib/emfsvg/renderer.rb and
+# lib/emfsvg/visitors/emr_visitor.rb (dispatch and conversion handlers).
+# Raster statuses inherit SVG unless a raster entry cites evidence of a loss.
+baseline:
+  svg:
+    converter: emfsvg
+    revision: 101356dcf673841fda0693076131bca7a0f34948
+  raster:
+    converter: svgpng
+    revision: 0a3403beacd58cbca2b4a47714c1c9cff6c4f79a
+    input: emfsvg SVG
+entries:
+  wmf:
+    AnimatePalette:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Arc:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    BitBlt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Chord:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    CreateBrushIndirect:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    CreateFontIndirect:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    CreatePalette:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    CreatePatternBrush:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    CreatePenIndirect:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    CreateRegion:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    DeleteObject:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    DibBitBlt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    DibCreatePatternBrush:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    DibStretchBlt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Ellipse:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Eof:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Escape:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    ExcludeClipRect:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    ExtFloodFill:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    ExtTextOut:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    FillRegion:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    FloodFill:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    FrameRegion:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Header:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    IntersectClipRect:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    InvertRegion:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    LineTo:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    META_ESCAPE_ENHANCED_METAFILE:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    MoveTo:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    OffsetClipRgn:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    OffsetViewportOrg:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    OffsetWindowOrg:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    PaintRegion:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    PatBlt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Pie:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    PlaceableHeader:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    PolyPolygon:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Polygon:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Polyline:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    RealizePalette:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    Rectangle:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    ResizePalette:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    RestoreDc:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    RoundRect:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SaveDc:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    ScaleViewportExt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    ScaleWindowExt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SelectClipRegion:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SelectObject:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SelectPalette:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetBkColor:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetBkMode:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetDibToDev:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetLayout:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetMapMode:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetMapperFlags:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetPalEntries:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetPixel:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetPolyFillMode:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetRelAbs:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetRop2:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetStretchBltMode:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetTextAlign:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetTextCharExtra:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetTextColor:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetTextJustification:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetViewportExt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetViewportOrg:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetWindowExt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    SetWindowOrg:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    StretchBlt:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    StretchDib:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    TextOut:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+    UnknownRecord:
+      svg: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+      raster: {status: dropped, reason: "The renderer expects EMF header bounds and has no WMF visitor."}
+  emf:
+    AbortPath:
+      svg: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+      raster: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+    AlphaBlend:
+      svg: {status: approximate, reason: "Embeds a bitmap using record bounds and omits the GDI blend function."}
+      raster: {status: approximate, reason: "Embeds a bitmap using record bounds and omits the GDI blend function."}
+    AngleArc:
+      svg: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+      raster: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+    Arc:
+      svg: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+      raster: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+    ArcTo:
+      svg: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+      raster: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+    BeginPath:
+      svg: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+      raster: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+    BitBlt:
+      svg: {status: approximate, reason: "Embeds a source PNG or draws a solid brush fill; general raster operations are absent."}
+      raster: {status: approximate, reason: "Embeds a source PNG or draws a solid brush fill; general raster operations are absent."}
+    Chord:
+      svg: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+      raster: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+    CloseFigure:
+      svg: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+      raster: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+    ColorCorrectPalette:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    ColorMatchToTargetW:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    Comment:
+      svg: {status: dropped, reason: "The visitor ignores comment payloads, including embedded EMF+."}
+      raster: {status: dropped, reason: "The visitor ignores comment payloads, including embedded EMF+."}
+    CreateBrushIndirect:
+      svg: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+      raster: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+    CreateColorspace:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    CreateColorspaceW:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    CreateDibPatternBrushPt:
+      svg: {status: approximate, reason: "Decodes supported DIB brush data into SVG image patterns."}
+      raster: {status: approximate, reason: "Decodes supported DIB brush data into SVG image patterns."}
+    CreateFontIndirectW:
+      svg: {status: approximate, reason: "Extracts selected LOGFONT properties for SVG text; font width is omitted."}
+      raster: {status: approximate, reason: "Extracts selected LOGFONT properties for SVG text; font width is omitted."}
+    CreateMonoBrush:
+      svg: {status: approximate, reason: "Decodes supported DIB brush data into SVG image patterns."}
+      raster: {status: approximate, reason: "Decodes supported DIB brush data into SVG image patterns."}
+    CreatePalette:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    CreatePen:
+      svg: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+      raster: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+    DeleteColorspace:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    DeleteObject:
+      svg: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+      raster: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+    DrawEscape:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    Ellipse:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    EndPath:
+      svg: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+      raster: {status: full, reason: "Keeps path construction state for the subsequent SVG drawing operation."}
+    Eof:
+      svg: {status: dropped, reason: "Ends the source stream and contributes no SVG content."}
+      raster: {status: dropped, reason: "Ends the source stream and contributes no SVG content."}
+    ExcludeClipRect:
+      svg: {status: approximate, reason: "Replaces the current clip with a rectangle instead of combining regions."}
+      raster: {status: approximate, reason: "Replaces the current clip with a rectangle instead of combining regions."}
+    ExtCreatePen:
+      svg: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+      raster: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+    ExtEscape:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    ExtFloodFill:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+    ExtSelectClipRgn:
+      svg: {status: approximate, reason: "Uses region bounds instead of the full region geometry and combine operation."}
+      raster: {status: approximate, reason: "Uses region bounds instead of the full region geometry and combine operation."}
+    ExtTextOutA:
+      svg: {status: approximate, reason: "Emits SVG text; glyph-index runs are mapped back to Unicode using a resolved font."}
+      raster: {status: approximate, reason: "Emits SVG text; glyph-index runs are mapped back to Unicode using a resolved font."}
+    ExtTextOutW:
+      svg: {status: approximate, reason: "Emits SVG text; glyph-index runs are mapped back to Unicode using a resolved font."}
+      raster: {status: approximate, reason: "Emits SVG text; glyph-index runs are mapped back to Unicode using a resolved font."}
+    FillPath:
+      svg: {status: approximate, reason: "Emits the buffered SVG path using the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits the buffered SVG path using the visitor’s supported GDI stroke and fill styles."}
+    FillRgn:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    FlattenPath:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+    ForceUfiMapping:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    FrameRgn:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    GlsBoundedRecord:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    GlsRecord:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    GradientFill:
+      svg: {status: dropped, reason: "The visitor explicitly ignores this drawing operation."}
+      raster: {status: dropped, reason: "The visitor explicitly ignores this drawing operation."}
+    Header:
+      svg: {status: approximate, reason: "Uses bounds and device metrics for viewport and coordinate mapping; other header fields are omitted."}
+      raster: {status: approximate, reason: "Uses bounds and device metrics for viewport and coordinate mapping; other header fields are omitted."}
+    IntersectClipRect:
+      svg: {status: approximate, reason: "Replaces the current clip with a rectangle instead of combining regions."}
+      raster: {status: approximate, reason: "Replaces the current clip with a rectangle instead of combining regions."}
+    InvertRgn:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    LineTo:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    MaskBlt:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+    ModifyWorldTransform:
+      svg: {status: approximate, reason: "Applies transforms via SVG groups with special handling for open paths."}
+      raster: {status: approximate, reason: "Applies transforms via SVG groups with special handling for open paths."}
+    MoveToEx:
+      svg: {status: full, reason: "Updates the current point and moves the active path cursor."}
+      raster: {status: full, reason: "Updates the current point and moves the active path cursor."}
+    NamedEscape:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    OffsetClipRgn:
+      svg: {status: approximate, reason: "Offsets rectangular clip bounds; path clips are copied without translation."}
+      raster: {status: approximate, reason: "Offsets rectangular clip bounds; path clips are copied without translation."}
+    PaintRgn:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    Pie:
+      svg: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+      raster: {status: approximate, reason: "Reconstructs GDI arcs as SVG path segments using the visitor’s coordinate and angle rules."}
+    PixelFormat:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    PlgBlt:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+    PolyBezier:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyBezier16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyBezierTo:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyBezierTo16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyDraw:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyDraw16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyPolygon:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyPolygon16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyPolyline:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyPolyline16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolyTextOutA:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    PolyTextOutW:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    Polygon:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    Polygon16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    Polyline:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    Polyline16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolylineTo:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    PolylineTo16:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    Raw:
+      svg: {status: dropped, reason: "Opaque EMR wire records have no SVG handler."}
+      raster: {status: dropped, reason: "Opaque EMR wire records have no SVG handler."}
+    RealizePalette:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    Rectangle:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    ResizePalette:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    RestoreDc:
+      svg: {status: approximate, reason: "Saves or restores the renderer’s subset of GDI device context state."}
+      raster: {status: approximate, reason: "Saves or restores the renderer’s subset of GDI device context state."}
+    RoundRect:
+      svg: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits SVG geometry with the visitor’s supported GDI stroke and fill styles."}
+    SaveDc:
+      svg: {status: approximate, reason: "Saves or restores the renderer’s subset of GDI device context state."}
+      raster: {status: approximate, reason: "Saves or restores the renderer’s subset of GDI device context state."}
+    ScaleViewportExtEx:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    ScaleWindowExtEx:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SelectClipPath:
+      svg: {status: approximate, reason: "Uses the previous path as the clip and ignores the combine mode."}
+      raster: {status: approximate, reason: "Uses the previous path as the clip and ignores the combine mode."}
+    SelectObject:
+      svg: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+      raster: {status: approximate, reason: "Keeps the supported subset of GDI objects and styles for SVG drawing."}
+    SelectPalette:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetArcDirection:
+      svg: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+      raster: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+    SetBkColor:
+      svg: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+      raster: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+    SetBkMode:
+      svg: {status: approximate, reason: "Controls the SVG hatch background; text background is omitted."}
+      raster: {status: approximate, reason: "Controls the SVG hatch background; text background is omitted."}
+    SetBrushOrgEx:
+      svg: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+      raster: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+    SetColorAdjustment:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+    SetColorspace:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetDibitsToDevice:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+    SetIcmMode:
+      svg: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+      raster: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+    SetIcmProfileA:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetIcmProfileW:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetLayout:
+      svg: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+      raster: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+    SetLinkedUfis:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetMapMode:
+      svg: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+      raster: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+    SetMapperFlags:
+      svg: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+      raster: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+    SetMetArgn:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetMiterLimit:
+      svg: {status: approximate, reason: "Applies the limit to supported SVG stroke styles; some paths scale it with the viewport."}
+      raster: {status: approximate, reason: "Applies the limit to supported SVG stroke styles; some paths scale it with the viewport."}
+    SetPaletteEntries:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetPixelV:
+      svg: {status: dropped, reason: "The visitor explicitly ignores this drawing operation."}
+      raster: {status: dropped, reason: "The visitor explicitly ignores this drawing operation."}
+    SetPolyFillMode:
+      svg: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+      raster: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+    SetRop2:
+      svg: {status: dropped, reason: "The visitor does not apply binary raster operations."}
+      raster: {status: dropped, reason: "The visitor does not apply binary raster operations."}
+    SetStretchBltMode:
+      svg: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+      raster: {status: dropped, reason: "The visitor stores the state but does not use it when emitting SVG."}
+    SetTextAlign:
+      svg: {status: approximate, reason: "Applies supported GDI text modes when emitting SVG text."}
+      raster: {status: approximate, reason: "Applies supported GDI text modes when emitting SVG text."}
+    SetTextColor:
+      svg: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+      raster: {status: full, reason: "Keeps the value or object-table change for subsequent drawing."}
+    SetTextJustification:
+      svg: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+      raster: {status: dropped, reason: "The registered SVG visitor handler is a no-op."}
+    SetViewportExtEx:
+      svg: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+      raster: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+    SetViewportOrgEx:
+      svg: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+      raster: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+    SetWindowExtEx:
+      svg: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+      raster: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+    SetWindowOrgEx:
+      svg: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+      raster: {status: approximate, reason: "Applies mapping through the visitor’s per-axis scaling and mode-dependent origins."}
+    SetWorldTransform:
+      svg: {status: approximate, reason: "Applies transforms via SVG groups with special handling for open paths."}
+      raster: {status: approximate, reason: "Applies transforms via SVG groups with special handling for open paths."}
+    SmallTextOut:
+      svg: {status: approximate, reason: "Emits fixed-position SVG text using the selected font and a limited character decoding path."}
+      raster: {status: approximate, reason: "Emits fixed-position SVG text using the selected font and a limited character decoding path."}
+    StretchBlt:
+      svg: {status: approximate, reason: "Embeds supported bitmap data as PNG without applying the general raster operation."}
+      raster: {status: approximate, reason: "Embeds supported bitmap data as PNG without applying the general raster operation."}
+    StretchDIBits:
+      svg: {status: approximate, reason: "Embeds supported bitmap data as PNG without applying the general raster operation."}
+      raster: {status: approximate, reason: "Embeds supported bitmap data as PNG without applying the general raster operation."}
+    StrokeAndFillPath:
+      svg: {status: approximate, reason: "Emits the buffered SVG path using the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits the buffered SVG path using the visitor’s supported GDI stroke and fill styles."}
+    StrokePath:
+      svg: {status: approximate, reason: "Emits the buffered SVG path using the visitor’s supported GDI stroke and fill styles."}
+      raster: {status: approximate, reason: "Emits the buffered SVG path using the visitor’s supported GDI stroke and fill styles."}
+    TransparentBlt:
+      svg: {status: approximate, reason: "Embeds a bitmap using record bounds and does not apply the color key."}
+      raster: {status: approximate, reason: "Embeds a bitmap using record bounds and does not apply the color key."}
+    WidenPath:
+      svg: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+      raster: {status: dropped, reason: "The SVG visitor has no dispatch handler for this record."}
+  emf_plus:
+    BeginContainer:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    BeginContainerNoParams:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Clear:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Comment:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawArc:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawBeziers:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawClosedCurve:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawCurve:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawDriverString:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawEllipse:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawImage:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawImagePoints:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawLines:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawPath:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawPie:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawRects:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    DrawString:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    EndContainer:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    EndOfFile:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillClosedCurve:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillEllipse:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillPath:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillPie:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillPolygon:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillRects:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    FillRegion:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    GetDC:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Header:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    MultiplyWorldTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Object:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    OffsetClip:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    ResetClip:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    ResetWorldTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Restore:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    RotateWorldTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Save:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    ScaleWorldTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SerializableObject:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetAntiAliasMode:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetClipPath:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetClipRect:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetClipRegion:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetCompositingMode:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetCompositingQuality:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetInterpolationMode:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetPageTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetPixelOffsetMode:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetRenderingOrigin:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetTSClip:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetTSGraphics:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetTextContrast:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetTextRenderingHint:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    SetWorldTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    StrokeFillPath:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    TranslateWorldTransform:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+    Unknown:
+      svg: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+      raster: {status: dropped, reason: "The renderer uses EMR fallback records and does not visit the EMF+ stream."}
+  features:
+    emf.BitBlt.0x00660046:
+      svg: {status: dropped, reason: "SRCINVERT destination XOR is absent; the visitor draws an image or a solid fill instead."}
+      raster: {status: dropped, reason: "SRCINVERT destination XOR is absent; the visitor draws an image or a solid fill instead."}
+    emf.BitBlt.0x00AA0029:
+      svg: {status: approximate, reason: "DSTCOPY skips source-free fills but still emits an image when source pixels are present."}
+      raster: {status: approximate, reason: "DSTCOPY skips source-free fills but still emits an image when source pixels are present."}
+    emf.BitBlt.0x00CC0020:
+      svg: {status: approximate, reason: "SRCCOPY with source pixels embeds the supported DIB as an SVG image."}
+      raster: {status: approximate, reason: "SRCCOPY with source pixels embeds the supported DIB as an SVG image."}
+    emf.BitBlt.0x00F00021:
+      svg: {status: approximate, reason: "PATCOPY without source pixels emits a solid brush fill; other brush styles are skipped."}
+      raster: {status: approximate, reason: "PATCOPY without source pixels emits a solid brush fill; other brush styles are skipped."}
+    emf.rop2:
+      svg: {status: dropped, reason: "The SetRop2 handler ignores all binary raster operation codes."}
+      raster: {status: dropped, reason: "The SetRop2 handler ignores all binary raster operation codes."}
+    emf_plus.effects.Blur:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.BrightnessContrast:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.ColorBalance:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.ColorCurve:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.ColorLookupTable:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.ColorMatrix:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.HueSaturationLightness:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.Levels:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.RedEyeCorrection:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.Sharpen:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+    emf_plus.effects.Tint:
+      svg: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
+      raster: {status: dropped, reason: "The renderer does not apply EMF+ image effects."}
