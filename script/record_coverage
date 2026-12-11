@@ -70,11 +70,91 @@ class RecordCoverage
   def duplicates(values, label)
     values.tally.filter_map { |value, count| "duplicate #{label} #{value}" if count > 1 }
   end
+
+  # Registry/API coverage only: serializable is the typed subset with a writer,
+  # not a claim that every possible payload has been round-trip tested.
+  class Counters
+    # MS-WMF 2.1.1.1 RecordType (including the reserved META_SETRELABS).
+    WMF_TYPES = [
+      0x0000, 0x0035, 0x0037, 0x0102, 0x0103, 0x0104, 0x0105, 0x0106, 0x0107, 0x0108,
+      0x0127, 0x0139, 0x0142, 0x0149, 0x0201, 0x0209, 0x0211, 0x0213, 0x0214, 0x0220,
+      0x0228, 0x0231, 0x0234, 0x0324, 0x0325, 0x020A, 0x020B, 0x020C, 0x020D, 0x020E,
+      0x020F, 0x0410, 0x0412, 0x0415, 0x0416, 0x0418, 0x0419, 0x0429, 0x0436, 0x0521,
+      0x0538, 0x0548, 0x041B, 0x041F, 0x061C, 0x061D, 0x001E, 0x081A, 0x0B23, 0x0626,
+      0x012A, 0x012B, 0x012C, 0x012D, 0x012E, 0x0817, 0x0830, 0x0922, 0x0A32, 0x0D33,
+      0x0940, 0x0B41, 0x0F43, 0x01F0, 0x00F7, 0x01F9, 0x02FA, 0x02FB, 0x02FC, 0x06FF
+    ].freeze
+    # MS-EMF 2.1.1: the three unassigned slots are not record types.
+    EMF_TYPES = ((1..122).to_a - [69, 107, 117]).freeze
+
+    def initialize(root)
+      @root = root
+      $LOAD_PATH.unshift(File.join(root, "lib")) unless $LOAD_PATH.include?(File.join(root, "lib"))
+      require "emf"
+    end
+
+    def report
+      emf = Emf::Emr::Binary::Records
+      emf_classes = emf::TYPE_TO_NAME.transform_values { |name| emf.const_get(name) }
+      # The header has its own parser rather than an entry in TYPE_TO_NAME.
+      emf_classes[1] = Emf::Emr::Binary::Header
+      objects = Emf::EmfPlus::Objects
+      object_classes = objects.const_get(:TYPED).transform_values { |name| objects.const_get(name) }
+      {
+        wmf: counts(WMF_TYPES.map { |type| type & 0xFF }, wmf_classes) { |klass| wmf_writer?(klass) },
+        emf: counts(EMF_TYPES, emf_classes) { |klass| klass.method_defined?(:to_binary_s) },
+        emf_plus: {
+          records: counts((0x4001..0x403A).to_a, Emf::EmfPlus::Records.registry) { |klass| klass.method_defined?(:to_binary) },
+          # MS-EMFPLUS 2.1.1.18: ObjectTypeInvalid (0) is not an object type.
+          objects: counts((1..9).to_a, object_classes) { |klass| klass.method_defined?(:to_binary) }
+        }
+      }
+    end
+
+    private
+
+    def counts(types, registry, &)
+      classes = registry.slice(*types).values
+      { spec_total: types.size, typed: classes.size, serializable: classes.count(&),
+        raw_unknown_only: types.size - classes.size }
+    end
+
+    def wmf_codecs
+      %i[PaletteCodec RegionCodec BrushCodec BitmapCodec GeometryCodec DcEscapeCodec].map { |name| Emf::Wmf.const_get(name) }
+    end
+
+    def wmf_classes
+      records = Emf::Model::Wmf::Records
+      classes = { 0 => records::Eof, 0xFB => records::CreateFontIndirect, 0x21 => records::TextOut, 0x32 => records::ExtTextOut }
+      %i[FIXED_RECORDS POINT_ARRAY_RECORDS STATE_RECORDS OBJECT_RECORDS].each do |name|
+        classes.merge!(Emf::Wmf::Binary.const_get(name))
+      end
+      wmf_codecs.each { |codec| classes.merge!(codec::RECORDS) }
+      classes
+    end
+
+    def wmf_writer?(klass)
+      codec = wmf_codecs.find { |candidate| candidate::FUNCTIONS.key?(klass) }
+      return codec.respond_to?(:encode) if codec
+
+      # WMF models use external writers. Read the serializer's actual case arms
+      # so adding a model alone does not count as serialization support.
+      @wmf_writer_classes ||= File.read(File.join(@root, "lib/emf/wmf/serializer.rb"))
+                                  .lines.grep(/^\s*when /).join.scan(/Model::Wmf::Records::(\w+)/).flatten
+                                  .map { |name| Emf::Model::Wmf::Records.const_get(name) }
+      @wmf_writer_classes.any? { |supported| klass <= supported }
+    end
+  end
 end
 
 if $PROGRAM_NAME == __FILE__
   problems = RecordCoverage.new(File.expand_path("..", __dir__)).errors
   abort problems.join("\n") unless problems.empty?
 
-  puts "Record coverage inventory matches registry (identity only; semantic and corpus coverage remain separate)."
+  if ARGV.include?("--json")
+    require "json"
+    puts JSON.pretty_generate(RecordCoverage::Counters.new(File.expand_path("..", __dir__)).report)
+  else
+    puts "Record coverage inventory matches registry (identity only; semantic and corpus coverage remain separate)."
+  end
 end
