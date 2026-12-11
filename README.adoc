@@ -291,7 +291,8 @@ Three layers, kept strictly separate (MECE):
 * No AI attribution in any commit. All changes go through PRs.
 
 See `docs/architecture.adoc` and `docs/format_notes.adoc` for the deep
-dive, and link:TODO.plan/10-progress.md[delivery progress] for implementation status.
+dive, link:docs/canonical-serialization.adoc[canonical serialization rules] for
+the byte-stable output definition, and link:TODO.plan/10-progress.md[delivery progress] for implementation status.
 
 === Reference documentation
 
