@@ -42,6 +42,9 @@ module Emf
 
       def selected
         override = ENV.fetch("EMF_BACKEND", "auto")
+        # The whole-gem kill switch, under `auto` only: an explicit backend choice
+        # stays authoritative.
+        override = "ruby" if override == "auto" && ENV["EMF_PURE_RUBY"] == "1"
         case override
         when "ruby" then Ruby
         when "auto" then native_or_ruby

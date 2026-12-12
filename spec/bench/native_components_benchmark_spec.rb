@@ -104,8 +104,11 @@ RSpec.describe NativeComponentsBenchmark::CLI do
   it "forces native despite caller settings and records an unavailable library with exact hashes" do
     library = File.join(directory, "invalid-library")
     File.binwrite(library, "invalid native library")
-    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY")
+    # EMF_NATIVE=0 keeps the in-gem engine out: this example is about reporting a
+    # platform library that cannot load.
+    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY", "EMF_NATIVE")
     ENV["EMF_BACKEND"] = "ruby"
+    ENV["EMF_NATIVE"] = "0"
     ENV["EMF_NATIVE_LIBRARY"] = library
 
     expect(described_class.new(args).run).to eq(1)
@@ -119,7 +122,7 @@ RSpec.describe NativeComponentsBenchmark::CLI do
     expect(report.dig("method", "stages").keys).to eq(NativeComponentsBenchmark::STAGES.keys)
     expect(ENV.fetch("EMF_BACKEND")).to eq("ruby")
   ensure
-    %w[EMF_BACKEND EMF_NATIVE_LIBRARY].each { |key| ENV[key] = previous[key] }
+    %w[EMF_BACKEND EMF_NATIVE_LIBRARY EMF_NATIVE].each { |key| ENV[key] = previous[key] }
   end
 end
 

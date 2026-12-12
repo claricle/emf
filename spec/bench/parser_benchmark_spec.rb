@@ -100,8 +100,11 @@ RSpec.describe ParserBenchmark::CLI do
   end
 
   it "forces native in both warm and cold children and reports unavailable libraries" do
-    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY")
+    # EMF_NATIVE=0 keeps the in-gem engine out: this example is about reporting a
+    # platform library that cannot load.
+    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY", "EMF_NATIVE")
     ENV["EMF_BACKEND"] = "ruby"
+    ENV["EMF_NATIVE"] = "0"
     ENV["EMF_NATIVE_LIBRARY"] = File.join(tmpdir, "missing-library")
     args = fast_args.dup.tap { |a| a[a.index("--backend") + 1] = "native" }
 
@@ -117,14 +120,15 @@ RSpec.describe ParserBenchmark::CLI do
     expect(report.fetch("native_library")).to include("path" => ENV.fetch("EMF_NATIVE_LIBRARY"), "sha256" => nil)
   ensure
     previous.each_key { |key| ENV[key] = previous[key] }
-    %w[EMF_BACKEND EMF_NATIVE_LIBRARY].each { |key| ENV.delete(key) unless previous.key?(key) }
+    %w[EMF_BACKEND EMF_NATIVE_LIBRARY EMF_NATIVE].each { |key| ENV.delete(key) unless previous.key?(key) }
   end
 
   it "records the exact library identity even when the library cannot load" do
-    previous = ENV.fetch("EMF_NATIVE_LIBRARY", nil)
+    previous = ENV.to_h.slice("EMF_NATIVE_LIBRARY", "EMF_NATIVE")
     library = File.join(tmpdir, "invalid-library")
     File.binwrite(library, "not a native library")
     ENV["EMF_NATIVE_LIBRARY"] = library
+    ENV["EMF_NATIVE"] = "0"
     args = fast_args.dup.tap { |a| a[a.index("--backend") + 1] = "native" }
 
     expect(described_class.new(args).run).to eq(1)
@@ -135,7 +139,8 @@ RSpec.describe ParserBenchmark::CLI do
     expect(report.dig("native_library", "build_metadata")).to include("profile" => nil, "rustc_version" => nil)
     expect(report.fetch("failures").size).to eq(2)
   ensure
-    ENV["EMF_NATIVE_LIBRARY"] = previous
+    ENV["EMF_NATIVE_LIBRARY"] = previous["EMF_NATIVE_LIBRARY"]
+    previous["EMF_NATIVE"] ? ENV["EMF_NATIVE"] = previous["EMF_NATIVE"] : ENV.delete("EMF_NATIVE")
   end
 
   it "rejects stale manifest schemas without writing results" do

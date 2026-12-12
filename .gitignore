@@ -21,3 +21,15 @@
 /Gemfile.local
 /.idea/
 /.vscode/
+
+# Native extension build artifacts (rb-sys / rake-compiler)
+/target/
+/ext/*/target/
+/ext/*/Makefile
+/ext/*/mkmf.log
+/ext/*/emf_native.bundle
+/ext/*/emf_native.bundle.dSYM
+/lib/emf/*.bundle
+/lib/emf/*.so
+# Per-ABI staging dirs the cross gems carry (lib/emf/3.1/emf_native.bundle)
+/lib/emf/[0-9]*/

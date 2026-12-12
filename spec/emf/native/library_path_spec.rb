@@ -38,7 +38,14 @@ RSpec.describe "Bundled native library discovery" do
     allow(Emf::Native::Abi).to receive(:detect).with(File.realpath(path)).and_return(Emf::Native::Abi::SNAPSHOT)
     loader = instance_double(Emf::Native::Loader)
     expect(Emf::Native::Loader).to receive(:new).with(File.realpath(path)).and_return(loader)
+    # The bundled platform library is the Fiddle lane; switch the in-gem engine off so
+    # the public backend resolves it.
+    allow(ENV).to receive(:fetch).with("EMF_NATIVE", nil).and_call_original
+    previous = ENV.fetch("EMF_NATIVE", nil)
+    ENV["EMF_NATIVE"] = "0"
     expect(Emf::Native.backend).to be_a(Emf::Native::Adapter)
+  ensure
+    previous ? ENV["EMF_NATIVE"] = previous : ENV.delete("EMF_NATIVE")
   end
 
   it "accepts a compatible platform without an OS version" do

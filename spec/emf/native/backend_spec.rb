@@ -6,6 +6,10 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Backend selection" do
+  # Each fresh process below is about the platform-library lane: what a source gem
+  # does with and without libemf_ffi installed. EMF_NATIVE=0 switches the in-gem
+  # engine off so it cannot answer first (spec/emf/native/magnus_lane_spec.rb
+  # covers that lane).
   describe "in a fresh process" do
     let(:script) do
       <<~SCRIPT
@@ -28,7 +32,7 @@ RSpec.describe "Backend selection" do
     [nil, "auto", "ruby"].each do |override|
       context "with #{override.inspect}" do
         let(:result) do
-          env = { "EMF_BACKEND" => override, "EMF_NATIVE_LIBRARY" => "" }
+          env = { "EMF_BACKEND" => override, "EMF_NATIVE_LIBRARY" => "", "EMF_NATIVE" => "0" }
           stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "-Ilib", "-e", script)
           expect(status.success?).to be(true), stderr
           JSON.parse(stdout)
@@ -54,7 +58,7 @@ RSpec.describe "Backend selection" do
 
       %w[auto native].each do |override|
         it "reports native and preserves a real round trip with #{override}" do
-          env = { "EMF_BACKEND" => override, "EMF_NATIVE_LIBRARY" => library }
+          env = { "EMF_BACKEND" => override, "EMF_NATIVE_LIBRARY" => library, "EMF_NATIVE" => "0" }
           stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "-Ilib", "-e", script)
           expect(status.success?).to be(true), stderr
           expect(JSON.parse(stdout)).to include("backend" => "native", "format" => "emf_plus", "round_trip" => true)
@@ -66,7 +70,7 @@ RSpec.describe "Backend selection" do
       "invalid" => ["ArgumentError", /EMF_BACKEND.*invalid/],
       "" => ["ArgumentError", /EMF_BACKEND/] }.each do |override, (error_class, message)|
       it "rejects #{override.inspect} clearly" do
-        env = { "EMF_BACKEND" => override, "EMF_NATIVE_LIBRARY" => "" }
+        env = { "EMF_BACKEND" => override, "EMF_NATIVE_LIBRARY" => "", "EMF_NATIVE" => "0" }
         stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "-Ilib", "-e", script)
         expect(status.success?).to be(true), stderr
         result = JSON.parse(stdout)

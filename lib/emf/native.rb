@@ -4,7 +4,23 @@ module Emf
   module Native
     class Unavailable < Error; end
 
+    autoload :Engine, "emf/native/engine"
+    autoload :MagnusLoader, "emf/native/magnus_loader"
+
     def self.backend
+      require_hydrators
+      magnus_backend || fiddle_backend
+    end
+
+    # The in-gem extension, when it is compiled and switched on: same framing core
+    # as the platform library, without a dlopen or a platform manifest.
+    def self.magnus_backend
+      Adapter.new(MagnusLoader.new(Engine.resolve))
+    rescue Unavailable
+      nil
+    end
+
+    def self.fiddle_backend
       require_relative "native/library_path"
       path = LibraryPath.new.call
       raise Unavailable, "native backend is not installed (set EMF_NATIVE_LIBRARY)" if path.nil? || path.empty?
@@ -17,6 +33,8 @@ module Emf
 
     # The binding for the ABI the installed library exports.
     def self.backend_for(abi, path)
+      return magnus_backend if magnus_backend
+
       case abi
       when Abi::SNAPSHOT then snapshot_backend(path)
       when Abi::RECORDS then record_backend(path)
@@ -24,14 +42,39 @@ module Emf
       end
     end
 
+    # The in-gem magnus extension, when compiled and switched on: the same
+    # framing core as the platform library, without a dlopen or a platform
+    # manifest. Absent or opted out (EMF_NATIVE=0, EMF_PURE_RUBY=1) leaves
+    # the ABI lanes to answer.
+    def self.magnus_backend
+      require_relative "native/engine"
+      require_relative "native/magnus_loader"
+      Adapter.new(MagnusLoader.new(Engine.resolve))
+    rescue Unavailable, LoadError
+      nil
+    end
+
     def self.snapshot_backend(path)
       require_relative "native/loader"
+      Adapter.new(Loader.new(path))
+    rescue LoadError => e
+      raise Unavailable, "native backend dependencies could not load: #{e.message}"
+    end
+
+    # The Adapter's own dependencies: they decode a snapshot, so both lanes load
+    # them, and only once a native lane is about to answer.
+    def self.require_hydrators
       require_relative "native/snapshot"
       require_relative "native/header"
       require_relative "native/hydrator"
       require_relative "native/header_errors"
       require_relative "native/diagnostic_contract"
+<<<<<<< HEAD
       Adapter.new(Loader.new(path))
+=======
+    rescue LoadError => e
+      raise Unavailable, "native backend dependencies could not load: #{e.message}"
+>>>>>>> b93a045 (Add an in-gem magnus lane over the gem's own framing core)
     end
 
     def self.record_backend(path)
