@@ -143,6 +143,25 @@ pub(crate) fn try_zeroed(len: usize) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Rows a pixel decode walks. Decode work scales with the pixel surface, never
+/// with the declared height alone: a zero-width row decodes no pixel, so a
+/// header declaring width 0 with a two-billion-row height would otherwise cost
+/// two billion empty iterations for an empty surface (the dib fuzz target's
+/// 2026-12-11 libFuzzer timeout, a 42-byte input).
+///
+/// `min_rows` is what the caller still needs per surface: the decoders that
+/// reject an unknown bit depth inside the row loop keep one row, because that
+/// rejection is the loop's only observable effect when no pixel is produced.
+/// It never exceeds the declared height — a zero-height surface has no row to
+/// walk, and the row decoders index `height - 1 - row`.
+pub(crate) fn decode_rows(width: usize, height: usize, min_rows: usize) -> usize {
+    if width == 0 {
+        min_rows.min(height)
+    } else {
+        height
+    }
+}
+
 /// BITMAPCOREHEADER (the 12-byte OS/2-era header).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BitmapCoreHeader {
