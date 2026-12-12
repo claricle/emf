@@ -41,10 +41,11 @@ RSpec.describe "Backend selection without Fiddle" do
     SCRIPT
   end
   let(:result) do
-    stdout, stderr, status = Open3.capture3(
-      { "EMF_BACKEND" => backend, "EMF_NATIVE_LIBRARY" => "/unused/dependency-selection-library" },
-      RbConfig.ruby, "-Ilib", "-e", script
-    )
+    # EMF_NATIVE=0 keeps the in-gem engine out of the picture: this file is about
+    # what the platform-library lane does when Fiddle cannot load at all.
+    environment = { "EMF_BACKEND" => backend, "EMF_NATIVE_LIBRARY" => "/unused/dependency-selection-library",
+                    "EMF_NATIVE" => "0" }
+    stdout, stderr, status = Open3.capture3(environment, RbConfig.ruby, "-Ilib", "-e", script)
     expect(status.success?).to be(true), stderr
     expect(stderr).to eq("")
     JSON.parse(stdout)

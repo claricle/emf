@@ -123,10 +123,16 @@ RSpec.describe "Emf::Conformance WMF forced-backend parity" do
       end
     end
 
+    # EMF_NATIVE=0 switches the in-gem engine off too: with no native lane at all,
+    # forced native must raise rather than fall back.
     it "raises instead of falling back to Ruby when forced native has no library" do
       bytes = files.fetch("standard-line.wmf")
+      engine = ENV.fetch("EMF_NATIVE", nil)
+      ENV["EMF_NATIVE"] = "0"
       expect { ConformanceParity.with_backend("native", "") { Emf.parse(bytes) } }
         .to raise_error(Emf::Native::Unavailable)
+    ensure
+      engine ? ENV["EMF_NATIVE"] = engine : ENV.delete("EMF_NATIVE")
     end
   end
 

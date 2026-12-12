@@ -6,6 +6,18 @@ require "rbconfig"
 require "open3"
 
 RSpec.describe Emf::Native do
+  # This file exercises the platform-library lane's own mechanics: dlopen, ABI
+  # probing, Fiddle buffer and handle lifetimes. EMF_NATIVE=0 switches the in-gem
+  # engine off so Emf::Native.backend resolves the Fiddle loader; the magnus lane
+  # has its own spec (spec/emf/native/magnus_lane_spec.rb).
+  around do |example|
+    previous = ENV.fetch("EMF_NATIVE", nil)
+    ENV["EMF_NATIVE"] = "0"
+    example.run
+  ensure
+    previous ? ENV["EMF_NATIVE"] = previous : ENV.delete("EMF_NATIVE")
+  end
+
   let(:library) do
     ENV.fetch("EMF_TEST_NATIVE_LIBRARY") do
       extension = RbConfig::CONFIG.fetch("host_os").include?("darwin") ? "dylib" : "so"

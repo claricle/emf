@@ -20,12 +20,18 @@ RSpec.describe "Native Ruby ownership and lifetime acceptance" do
   let(:wmf_record) { native_wmf_record(0x0214, [2, 3].pack("s<2")) }
   let(:failure) { RuntimeError.new("injected Ruby construction failure") }
 
+  # Handle lifetimes are the Fiddle lane's own contract, so EMF_NATIVE=0 switches the
+  # in-gem engine off for every example: the public backend then resolves the
+  # platform library these assertions count.
   around do |example|
     previous = ENV.fetch("EMF_NATIVE_LIBRARY", nil)
+    engine = ENV.fetch("EMF_NATIVE", nil)
     ENV["EMF_NATIVE_LIBRARY"] = library
+    ENV["EMF_NATIVE"] = "0"
     example.run
   ensure
     ENV["EMF_NATIVE_LIBRARY"] = previous
+    engine ? ENV["EMF_NATIVE"] = engine : ENV.delete("EMF_NATIVE")
   end
 
   before do

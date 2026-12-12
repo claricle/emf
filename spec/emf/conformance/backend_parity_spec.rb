@@ -74,9 +74,15 @@ RSpec.describe "Emf::Conformance forced-backend parity" do
 
     # Conformance.check rescues Emf::Error into an "unparseable" report, so the
     # unavailable-library case is proved on Emf.parse (no silent Ruby fallback).
+    # EMF_NATIVE=0 switches the in-gem engine off too: with no native lane at all,
+    # forced native must raise rather than fall back.
     it "raises instead of falling back to Ruby when forced native has no library" do
+      engine = ENV.fetch("EMF_NATIVE", nil)
+      ENV["EMF_NATIVE"] = "0"
       expect { ConformanceParity.with_backend("native", "") { Emf.parse(File.binread(corpus.first)) } }
         .to raise_error(Emf::Native::Unavailable)
+    ensure
+      engine ? ENV["EMF_NATIVE"] = engine : ENV.delete("EMF_NATIVE")
     end
   end
 

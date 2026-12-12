@@ -308,9 +308,12 @@ RSpec.describe NativeResilience do
     it "fails forced-native execution when the library is unavailable instead of falling back" do
       Dir.mktmpdir do |dir|
         report_path = File.join(dir, "report.json")
+        # EMF_NATIVE=0 switches the in-gem engine off too, so the child has no native
+        # lane at all: forced native must fail, not fall back.
         _out, _err, status = run_script("--backend", "native", "--rss-limit-mb", "1024",
                                         "--manifest", matching_manifest(dir), "--report", report_path,
-                                        env: { "EMF_NATIVE_LIBRARY" => File.join(dir, "missing-library.so") })
+                                        env: { "EMF_NATIVE_LIBRARY" => File.join(dir, "missing-library.so"),
+                                               "EMF_NATIVE" => "0" })
         report = JSON.parse(File.read(report_path))
 
         expect(status.exitstatus).to eq(1)

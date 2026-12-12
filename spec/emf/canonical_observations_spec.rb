@@ -9,6 +9,17 @@ require_relative "../support/canonical_observations_helpers"
 RSpec.describe BackendParity do
   include CanonicalObservationsHelpers
 
+  # This file pins the observation tree itself, including representation details
+  # only the Ruby parser produces (live BinData primitives in the model header). A
+  # native lane answers with plain Ruby values, so the Ruby parser is forced here.
+  around do |example|
+    previous = ENV.fetch("EMF_BACKEND", nil)
+    ENV["EMF_BACKEND"] = "ruby"
+    example.run
+  ensure
+    previous ? ENV["EMF_BACKEND"] = previous : ENV.delete("EMF_BACKEND")
+  end
+
   let(:bytes) { Emf::SpecSupport::FixturePath.read_fixture("simple", "image1.emf").b }
   let(:observation) { described_class::Observation.call(bytes) }
   let(:parse) { observation.dig("parse", "value") }
