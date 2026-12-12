@@ -21,6 +21,10 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 * 2-pass path association for BEGINPATH ↔ FILLPATH/STROKEPATH (TODO 11).
 * Conformance lens: `Emf::Conformance.check` validates EMF, EMF+ and WMF against the Microsoft specifications and returns a `svg_conform`-shaped report with `:strict` and `:tolerant` profiles (issue #37).
 
+=== Fixed
+
+* Native DIB pixel decode no longer walks a header-declared height when the width is zero: a 42-byte DIB claiming width 0 and a 1,056,964,650-row height spent two billion iterations on an empty surface and timed out the `Native fuzz` workflow's `dib` target (2026-12-11). Decode work now scales with the pixel surface, and a zero-height surface still reports an empty surface instead of indexing `height - 1`.
+
 == [0.1.0] — 2026-07-24
 
 === Added

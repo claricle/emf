@@ -45,7 +45,9 @@ pub fn decode_bitfields(dib: &[u8], bits_offset: Option<usize>) -> Option<RgbaBi
     let row_stride = (bit_count * width).div_ceil(32) * 4;
     let mut pixels = crate::try_zeroed(width.checked_mul(height_abs)?.checked_mul(4)?)?;
 
-    for row in 0..height_abs {
+    // No per-row check lives in this loop (the depth is rejected above), so a
+    // zero-width surface decodes no row at all.
+    for row in 0..crate::decode_rows(width, height_abs, 0) {
         let src_row = if header.height < 0 {
             row
         } else {
@@ -149,5 +151,26 @@ mod tests {
         let bits = decode_bitfields(&dib, None).expect("decode");
         // Masks select bytes 2, 1, 0 and 3 of the big-endian value.
         assert_eq!(bits.rgba, [0x34, 0x56, 0x78, 0x12]);
+    }
+
+    /// The zero-width shape of the dib fuzz target's 2026-12-11 timeout: the
+    /// masked decoder must not walk a declared height that holds no pixel.
+    #[test]
+    fn zero_width_surface_decodes_no_row() {
+        let mut dib = [0u8; 40];
+        dib[0..4].copy_from_slice(&crate::INFO_HEADER_SIZE.to_le_bytes());
+        dib[8..12].copy_from_slice(&1_056_964_650u32.to_le_bytes()); // width 0
+        dib[14..16].copy_from_slice(&32u16.to_le_bytes());
+        dib[16..20].copy_from_slice(&crate::BI_BITFIELDS.to_le_bytes());
+        let started = std::time::Instant::now();
+        let bits = decode_bitfields(&dib, None).expect("32-bpp bitfields decodes");
+        assert_eq!(bits.width, 0);
+        assert_eq!(bits.height, 1_056_964_650);
+        assert!(bits.rgba.is_empty());
+        assert!(
+            started.elapsed().as_secs() < 5,
+            "decode walked the declared height: {:?}",
+            started.elapsed()
+        );
     }
 }

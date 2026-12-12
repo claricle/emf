@@ -91,7 +91,9 @@ pub fn decode_bi_rgb(
     let row_stride = (bit_count * width).div_ceil(32) * 4;
     let mut pixels = crate::try_zeroed(width.checked_mul(height_abs)?.checked_mul(4)?)?;
 
-    for row in 0..height_abs {
+    // One row still runs on a zero-width surface: the depth dispatch inside the
+    // loop is its only observable effect there.
+    for row in 0..crate::decode_rows(width, height_abs, 1) {
         let src_row = if top_down { row } else { height_abs - 1 - row };
         let row_start = pixel_offset + src_row * row_stride;
         match bit_count {
@@ -225,5 +227,75 @@ fn decode_indexed_row(
             .unwrap_or([0, 0, 0, 255]);
         let at = out + x * 4;
         pixels[at..at + 4].copy_from_slice(&entry);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode, Decoded};
+
+    /// The dib fuzz target's 2026-12-11 libFuzzer timeout, verbatim artifact
+    /// `timeout-201d04e9b5c4cb1616ab998a4f29f69e3c099e0e`: a 42-byte
+    /// BITMAPINFOHEADER declaring width 0 and a 1,056,964,650-row height at
+    /// 1-bpp. Each row decodes zero pixels, so the surface is empty and the
+    /// decode must not walk the declared height.
+    const ZERO_WIDTH_CRASHER: [u8; 42] = [
+        0x28, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x2a, 0x00, 0x00, 0x3f, 0x01, 0x00, 0x01,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x1e, 0x00,
+        0x00, 0x00, 0x00, 0x7e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    #[test]
+    fn zero_width_surface_does_not_walk_the_declared_height() {
+        let started = std::time::Instant::now();
+        let Decoded::Rgba(surface) =
+            decode(&ZERO_WIDTH_CRASHER, None, None).expect("1-bpp decodes")
+        else {
+            panic!("expected an rgba surface");
+        };
+        assert_eq!(surface.width, 0);
+        assert_eq!(surface.height, 1_056_964_650);
+        assert!(surface.rgba.is_empty());
+        // Walking the declared height costs ~2 s in a release build and past
+        // the fuzzer's 10 s per-input timeout under instrumentation; the
+        // bounded decode is immediate.
+        assert!(
+            started.elapsed().as_secs() < 5,
+            "decode walked the declared height: {:?}",
+            started.elapsed()
+        );
+    }
+
+    /// Ruby returns nil from inside the row loop, so an unknown bit depth
+    /// stays undecoded even when the declared surface holds no pixel.
+    #[test]
+    fn zero_width_surface_keeps_the_depth_rejection() {
+        let mut dib = [0u8; 40];
+        dib[0..4].copy_from_slice(&crate::INFO_HEADER_SIZE.to_le_bytes());
+        dib[8..12].copy_from_slice(&4i32.to_le_bytes()); // width 0, height 4
+        dib[14..16].copy_from_slice(&2u16.to_le_bytes()); // 2-bpp: no row decoder
+        assert!(decode(&dib, None, None).is_none());
+    }
+
+    /// A zero-height surface holds no row at all, whatever the width or depth:
+    /// the decode reports the empty surface (Ruby never enters the row loop, so
+    /// there is no depth rejection either) instead of indexing `height - 1`.
+    #[test]
+    fn zero_height_surface_decodes_no_row() {
+        for (width, bit_count) in [(0i32, 0u16), (0, 1), (4, 0), (4, 24)] {
+            let mut dib = [0u8; 40];
+            dib[0..4].copy_from_slice(&crate::INFO_HEADER_SIZE.to_le_bytes());
+            dib[4..8].copy_from_slice(&width.to_le_bytes());
+            dib[8..12].copy_from_slice(&0i32.to_le_bytes()); // height 0
+            dib[14..16].copy_from_slice(&bit_count.to_le_bytes());
+            let Decoded::Rgba(surface) =
+                decode(&dib, None, None).expect("a rowless surface decodes empty")
+            else {
+                panic!("expected an rgba surface");
+            };
+            assert_eq!(surface.width, width);
+            assert_eq!(surface.height, 0);
+            assert!(surface.rgba.is_empty());
+        }
     }
 }
