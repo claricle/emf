@@ -30,4 +30,4 @@ module Emf
   end
 end
 
-BinData::RegisteredClasses.register("region_data", Emf::Emr::Binary::RegionData)
+BinData::RegisteredClasses.register("", "region_data", Emf::Emr::Binary::RegionData)

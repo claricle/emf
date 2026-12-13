@@ -15,4 +15,4 @@ module Emf
   end
 end
 
-BinData::RegisteredClasses.register("emr_palette_entry", Emf::Emr::Binary::EmrPaletteEntry)
+BinData::RegisteredClasses.register("", "emr_palette_entry", Emf::Emr::Binary::EmrPaletteEntry)

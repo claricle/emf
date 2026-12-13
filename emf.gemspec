@@ -28,6 +28,6 @@ Gem::Specification.new do |spec|
   spec.executables = %w[emf]
   spec.require_paths = %w[lib]
 
-  spec.add_dependency "bindata", "~> 2.4"
+  spec.add_dependency "bindata", "~> 3.0.1"
   spec.add_dependency "yeptris", "~> 0.6.36"
 end

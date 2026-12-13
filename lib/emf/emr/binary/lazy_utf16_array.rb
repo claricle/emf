@@ -79,4 +79,4 @@ module Emf
   end
 end
 
-BinData::RegisteredClasses.register("lazy_utf16_array", Emf::Emr::Binary::LazyUtf16Array)
+BinData::RegisteredClasses.register("", "lazy_utf16_array", Emf::Emr::Binary::LazyUtf16Array)

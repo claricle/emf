@@ -20,4 +20,4 @@ module Emf
   end
 end
 
-BinData::RegisteredClasses.register("extended_pen_buffers", Emf::Emr::Binary::ExtendedPenBuffers)
+BinData::RegisteredClasses.register("", "extended_pen_buffers", Emf::Emr::Binary::ExtendedPenBuffers)

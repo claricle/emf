@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require "emf/binary/types"
+
 module Emf
   module EmfPlus
     module Effects
       # RedEyeCorrectionEffect (2.2.3.9): NumberOfAreas WMF RectL objects, read with
-      # the core Emf::Binary::Types::RectL (a nested RectL would replace it in
-      # BinData's global registry).
+      # the core Emf::Binary::Types::RectL, which emf/binary/types registers as
+      # +rectl+ for use by name in other records.
       class RedEyeCorrection < Effect
         GUID = "74d29d05-69a4-4266-9549-3cc52836b632"
         RECT_SIZE = 16
@@ -13,7 +15,7 @@ module Emf
         class RedEyeCorrectionBody < Records::Body
           endian :little
           int32 :number_of_areas
-          array :areas, type: :rect_l, initial_length: :number_of_areas
+          array :areas, type: :rectl, initial_length: :number_of_areas
         end
         BODY = RedEyeCorrectionBody
 

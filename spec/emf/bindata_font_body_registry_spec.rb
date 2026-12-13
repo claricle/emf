@@ -18,7 +18,7 @@ RSpec.describe "BinData font_body registration" do
     it "binds the EMR record to the EMR body without a registry warning: #{label}" do
       script = "require 'emf'; #{loader}; " \
                "puts Emf::Emr::Binary::Records::CreateFontIndirectW.new.body.class; " \
-               "puts BinData::RegisteredClasses.lookup('font_body')"
+               "puts BinData::RegisteredClasses.lookup('Emf::Emr::Binary', 'font_body')"
       output, status = Open3.capture2e(*ruby_command, script)
       expect(status).to be_success
       expect(output).not_to include("replacing registered class")
