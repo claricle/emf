@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
                      "and EMF+ binary formats, in Ruby with an optional native backend. Produces an OOP domain model that downstream " \
                      "gems (such as emfsvg) consume."
   spec.homepage = "https://github.com/claricle/emf"
-  spec.license = "BSD-2-Clause"
+  spec.license = "BSD-3-Clause"
   spec.required_ruby_version = ">= 3.1.0"
 
   spec.metadata["homepage_uri"] = spec.homepage
