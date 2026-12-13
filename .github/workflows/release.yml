@@ -2,7 +2,14 @@ name: release
 
 # Manual release of the Ruby source gem and the seven platform gems.
 #
-# version -> build (one job per platform) + source -> verify -> publish
+# next_version=patch/minor/major: bump version.rb on the release/vX.Y.Z
+# branch and open the release PR (the run ends there; the claricle org
+# blocks Actions-created pull requests, so the PR may need to be opened by
+# hand). Merge the PR, then dispatch next_version=skip to build, verify and
+# publish from main.
+#
+# next_version=skip: build (one job per platform) + source -> verify ->
+# publish, all from the current main.
 #
 # Every gem is built from the one revision the version job reports, passes the
 # per-row acceptance in script/platform_probe/real_row.sh before it is uploaded,
@@ -45,6 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     outputs:
       sha: ${{ steps.release.outputs.sha }}
       version: ${{ steps.release.outputs.version }}
@@ -62,17 +70,47 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true
 
-      - name: Bump version
+      # Write the version file directly instead of `gem bump`: gem-release has
+      # two behaviors this release cannot afford — its monorepo detection and
+      # the direct push to a protected main (metanorma/ci#493, ci#510). The
+      # bump lands on the workflow-owned release/vX.Y.Z branch; a green patch
+      # run means the release PR is open and merge-gated.
+      - name: Bump version on the release branch
         if: ${{ inputs.next_version != 'skip' }}
         env:
           NEXT_VERSION: ${{ inputs.next_version }}
-        # The runner has no git identity, and the bump commits and tags; the
-        # identity is metanorma/ci's rubygems-release.yml, as the other gems use.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          gem install gem-release --no-document
-          gem bump --version "$NEXT_VERSION" --commit --tag --push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ruby -e '
+            require_relative "lib/emf/version"
+            requested = ARGV[0]
+            target = requested
+            if %w[patch minor major].include?(requested)
+              major, minor, patch = Emf::VERSION.split(".").map(&:to_i)
+              case requested
+              when "patch" then patch += 1
+              when "minor" then minor += 1; patch = 0
+              when "major" then major += 1; minor = 0; patch = 0
+              end
+              target = [major, minor, patch].join(".")
+            end
+            abort "for pre-release bumps pass an explicit x.y.z version (requested #{requested.inspect})" unless target.match?(/\A\d+\.\d+\.\d+\z/)
+            path = "lib/emf/version.rb"
+            text = File.read(path)
+            updated = text.sub(/^(  VERSION = )(["\x27])[^"\x27]*\2/) { "#{$1}#{$2}#{target}#{$2}" }
+            abort "no VERSION assignment in #{path}" if updated == text
+            File.write(path, updated)
+            puts "bumped #{Emf::VERSION} -> #{target}"
+          ' "$NEXT_VERSION"
+          version=$(ruby -Ilib -e 'require "emf/version"; print Emf::VERSION')
+          git add lib/emf/version.rb
+          git commit -m "Bump emf to ${version}"
+          git push --force origin "HEAD:refs/heads/release/v${version}"
+          gh pr create --head "release/v${version}" --base main --title "Bump emf to ${version}" \
+            --body "Release bump for \`next_version=${NEXT_VERSION}\`. Merge this PR, then dispatch release.yml with \`next_version=skip\` to build, verify and publish from main." \
+          || echo "::notice::The claricle org blocks Actions-created pull requests. Open the PR from release/v${version} by hand (claricle/vectory#126 is the worked example), merge it, then dispatch next_version=skip."
 
       - name: Report the release revision
         id: release
@@ -83,6 +121,7 @@ jobs:
   build:
     name: build ${{ matrix.row.platform }}
     needs: version
+    if: ${{ inputs.next_version == 'skip' }}
     runs-on: ${{ matrix.row.runner }}
     timeout-minutes: 60
     strategy:
@@ -148,6 +187,7 @@ jobs:
 
   source:
     needs: version
+    if: ${{ inputs.next_version == 'skip' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -171,6 +211,7 @@ jobs:
 
   verify:
     needs: [version, build, source]
+    if: ${{ inputs.next_version == 'skip' }}
     runs-on: ubuntu-latest
     env:
       # Must equal the build matrix platforms; spec/scripts/verify_release_artifacts_spec.rb checks that.
@@ -204,7 +245,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && inputs.next_version == 'skip' }}
     needs: [version, verify]
     runs-on: ubuntu-latest
     permissions:
