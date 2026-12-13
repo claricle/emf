@@ -2,17 +2,23 @@
 //! byte-stable for well-formed streams), and the RGBA → BI_RGB 32-bpp
 //! bottom-up BGRA encoder mirroring emfsvg's `DibEncoder` (the PNG→DIB
 //! direction of the transformer).
-use crate::{BitmapInfoHeader, DibHeader, DibImage, PaletteEntry, BI_RGB, INFO_HEADER_SIZE};
+use crate::{
+    BitmapCoreHeader, BitmapInfoHeader, DibHeader, DibImage, ExtendedHeader, PaletteEntry, BI_RGB,
+    INFO_HEADER_SIZE,
+};
 
 impl DibImage {
     /// Structural decode: header zoo, palette, trailing pixel bits.
     pub fn parse(bytes: &[u8]) -> Result<Self, crate::Error> {
         let header = DibHeader::parse(bytes)?;
-        let header_len = match &header {
-            DibHeader::Core(core) => core.header_size as usize,
-            DibHeader::Info(info) => info.header_size.max(40) as usize,
-            DibHeader::Extended(extended) => extended.info.header_size.max(40) as usize,
-        };
+        let header_len = header.header_len();
+        // Structural strictness, as the Ruby ground truth's
+        // `:bmi_smaller_than_header`: a header the stream does not carry would
+        // be parsed from fabricated zero reads, and its modeled fields would
+        // then depend on the stream length rather than on the declared size.
+        if bytes.len() < header_len {
+            return Err(crate::Error::Format("header out of bounds"));
+        }
         let info = header.info_fields();
         let palette: Vec<PaletteEntry> = match &header {
             DibHeader::Core(core) => {
@@ -78,54 +84,74 @@ impl DibImage {
 /// Emit the structural model back to bytes (recomputed palette order; a
 /// strictly-parsed image round-trips byte-stably).
 pub fn serialize_image(image: &DibImage) -> Vec<u8> {
-    let mut out = Vec::new();
-    match &image.header {
-        DibHeader::Core(core) => {
-            out.extend_from_slice(&core.header_size.to_le_bytes());
-            out.extend_from_slice(&core.width.to_le_bytes());
-            out.extend_from_slice(&core.height.to_le_bytes());
-            out.extend_from_slice(&core.planes.to_le_bytes());
-            out.extend_from_slice(&core.bit_count.to_le_bytes());
-            for entry in &image.palette {
-                out.extend_from_slice(&[entry.blue, entry.green, entry.red]);
-            }
-        }
-        DibHeader::Info(info) => {
-            out.extend_from_slice(&info.serialize());
-            for entry in &image.palette {
-                out.extend_from_slice(&entry.serialize_wire());
-            }
-        }
-        DibHeader::Extended(extended) => {
-            let mut info_bytes = extended.info.serialize().to_vec();
-            push_opt(&mut info_bytes, extended.red_mask);
-            push_opt(&mut info_bytes, extended.green_mask);
-            push_opt(&mut info_bytes, extended.blue_mask);
-            push_opt(&mut info_bytes, extended.alpha_mask);
-            push_opt(&mut info_bytes, extended.cs_type);
-            if let Some(endpoints) = &extended.endpoints {
-                for channel in [&endpoints.red, &endpoints.green, &endpoints.blue] {
-                    for value in channel {
-                        info_bytes.extend_from_slice(&value.to_le_bytes());
-                    }
-                }
-            }
-            if let Some([red, green, blue]) = extended.gamma {
-                info_bytes.extend_from_slice(&red.to_le_bytes());
-                info_bytes.extend_from_slice(&green.to_le_bytes());
-                info_bytes.extend_from_slice(&blue.to_le_bytes());
-            }
-            push_opt(&mut info_bytes, extended.intent.map(|v| v as u32));
-            push_opt(&mut info_bytes, extended.profile_data);
-            push_opt(&mut info_bytes, extended.profile_size);
-            push_opt(&mut info_bytes, extended.reserved);
-            out.extend_from_slice(&info_bytes);
-            for entry in &image.palette {
-                out.extend_from_slice(&entry.serialize_wire());
-            }
+    let mut out = match &image.header {
+        DibHeader::Core(core) => core_header_bytes(core),
+        DibHeader::Info(info) => info.serialize().to_vec(),
+        DibHeader::Extended(extended) => extended_header_bytes(extended),
+    };
+    // The declared header size is where a reparse starts the palette and the
+    // pixel bits, so the header is emitted at exactly that length: an
+    // unmodeled tail travels with the model, and a hand-built header whose
+    // fields overrun its declared size is clipped to it.
+    out.resize(image.header.header_len(), 0);
+    let palette_wire = if matches!(image.header, DibHeader::Core(_)) {
+        3
+    } else {
+        4
+    };
+    for entry in &image.palette {
+        if palette_wire == 3 {
+            out.extend_from_slice(&[entry.blue, entry.green, entry.red]);
+        } else {
+            out.extend_from_slice(&entry.serialize_wire());
         }
     }
     out.extend_from_slice(&image.pixel_bits);
+    out
+}
+
+fn core_header_bytes(core: &BitmapCoreHeader) -> Vec<u8> {
+    let mut out = Vec::new();
+    out.extend_from_slice(&core.header_size.to_le_bytes());
+    out.extend_from_slice(&core.width.to_le_bytes());
+    out.extend_from_slice(&core.height.to_le_bytes());
+    out.extend_from_slice(&core.planes.to_le_bytes());
+    out.extend_from_slice(&core.bit_count.to_le_bytes());
+    out
+}
+
+/// The modeled fields of an extended header in wire order. Its length is the
+/// boundary past which `DibImage::parse` keeps the unmodeled tail, so the two
+/// never disagree about where the modeled header ends.
+pub(crate) fn modeled_header_bytes(extended: &ExtendedHeader) -> Vec<u8> {
+    let mut out = extended.info.serialize().to_vec();
+    push_opt(&mut out, extended.red_mask);
+    push_opt(&mut out, extended.green_mask);
+    push_opt(&mut out, extended.blue_mask);
+    push_opt(&mut out, extended.alpha_mask);
+    push_opt(&mut out, extended.cs_type);
+    if let Some(endpoints) = &extended.endpoints {
+        for channel in [&endpoints.red, &endpoints.green, &endpoints.blue] {
+            for value in channel {
+                out.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+    }
+    if let Some([red, green, blue]) = extended.gamma {
+        out.extend_from_slice(&red.to_le_bytes());
+        out.extend_from_slice(&green.to_le_bytes());
+        out.extend_from_slice(&blue.to_le_bytes());
+    }
+    push_opt(&mut out, extended.intent.map(|v| v as u32));
+    push_opt(&mut out, extended.profile_data);
+    push_opt(&mut out, extended.profile_size);
+    push_opt(&mut out, extended.reserved);
+    out
+}
+
+fn extended_header_bytes(extended: &ExtendedHeader) -> Vec<u8> {
+    let mut out = modeled_header_bytes(extended);
+    out.extend_from_slice(&extended.unmodeled_tail);
     out
 }
 
@@ -204,5 +230,88 @@ mod tests {
         let image = DibImage::parse(&dib).expect("parse");
         assert!(matches!(image.header, DibHeader::Info(_)));
         assert_eq!(serialize_image(&image), dib);
+    }
+
+    /// The dib fuzz target's 2026-12-14 round-trip assertion, verbatim
+    /// artifact `crash-5e567e66dd0dc06cc56f3225e9c6e48d4d5c5edc` (Native fuzz
+    /// run 49132072419): a 102-byte stream declaring a 64-byte header, the
+    /// one extended size whose tail (offsets 60..64) no modeled field covers.
+    /// `DibImage::parse` starts the palette and the pixel bits at the declared
+    /// size, so a serializer that emitted only the 60 modeled bytes moved the
+    /// reparsed boundary and dropped the first four pixel bytes.
+    const HEADER_TAIL_CRASHER: [u8; 102] = [
+        0x40, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x04,
+        0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91,
+        0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91,
+        0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x91, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0x51, 0x00,
+        0x00, 0x51, 0x51, 0x4d, 0x4d, 0x4d, 0x00, 0x78, 0x78, 0x78, 0x00, 0x64, 0x64, 0x64, 0x00,
+        0x13, 0x30, 0x03, 0x02, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f,
+    ];
+
+    #[test]
+    fn structural_round_trip_emits_the_declared_header_length() {
+        let image = DibImage::parse(&HEADER_TAIL_CRASHER).expect("parses");
+        assert!(matches!(image.header, DibHeader::Extended(_)));
+        let bytes = serialize_image(&image);
+        assert_eq!(bytes.len(), HEADER_TAIL_CRASHER.len());
+        assert_eq!(&bytes[..4], &64u32.to_le_bytes());
+        assert_eq!(bytes, HEADER_TAIL_CRASHER);
+        assert_eq!(DibImage::parse(&bytes).expect("reparses"), image);
+    }
+
+    /// The unmodeled header tail is carried verbatim: byte stability is not an
+    /// accident of a zero-filled tail.
+    #[test]
+    fn structural_round_trip_keeps_an_unmodeled_header_tail() {
+        let mut dib = HEADER_TAIL_CRASHER;
+        dib[60..64].copy_from_slice(&[0xab, 0xcd, 0xef, 0x12]);
+        let image = DibImage::parse(&dib).expect("parses");
+        assert_eq!(serialize_image(&image), dib);
+        assert_eq!(DibImage::parse(&dib).expect("reparses"), image);
+    }
+
+    /// Every extended size the model accepts emits its own declared length:
+    /// 52, 56, 64, 108 and 124 all carry the palette after that offset.
+    #[test]
+    fn every_extended_size_serializes_to_its_declared_length() {
+        for declared in [52u32, 56, 64, 108, 124] {
+            let mut dib: Vec<u8> = (0..declared as usize + 8)
+                .map(|i| u8::try_from(i % 251).unwrap_or(0))
+                .collect();
+            dib[0..4].copy_from_slice(&declared.to_le_bytes());
+            dib[4..8].copy_from_slice(&1i32.to_le_bytes()); // width 1
+            dib[8..12].copy_from_slice(&1i32.to_le_bytes()); // height 1
+            dib[14..16].copy_from_slice(&24u16.to_le_bytes()); // 24-bpp: no palette
+            let image = DibImage::parse(&dib).expect("a full-length extended header parses");
+            let bytes = serialize_image(&image);
+            assert_eq!(bytes.len(), dib.len(), "biSize {declared}");
+            assert_eq!(&bytes[..4], &declared.to_le_bytes());
+            assert_eq!(
+                DibImage::parse(&bytes).expect("reparses"),
+                image,
+                "biSize {declared}"
+            );
+        }
+    }
+
+    /// A stream that does not carry its declared header is rejected, as the
+    /// Ruby ground truth's `:bmi_smaller_than_header` rejects it: parsing it
+    /// from fabricated zero reads yields a header whose length the serializer
+    /// cannot reproduce.
+    #[test]
+    fn a_header_past_the_stream_is_rejected() {
+        for declared in [40u32, 52, 56, 64, 108, 124] {
+            let mut dib = vec![0u8; declared as usize - 1];
+            dib[0..4].copy_from_slice(&declared.to_le_bytes());
+            dib[14..16].copy_from_slice(&24u16.to_le_bytes());
+            let Err(error) = DibImage::parse(&dib) else {
+                panic!("biSize {declared}: a truncated header must not parse");
+            };
+            assert!(
+                matches!(error, crate::Error::Format("header out of bounds")),
+                "biSize {declared}: {error}"
+            );
+        }
     }
 }

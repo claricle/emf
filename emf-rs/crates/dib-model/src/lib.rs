@@ -189,6 +189,11 @@ pub struct ExtendedHeader {
     pub profile_data: Option<u32>,
     pub profile_size: Option<u32>,
     pub reserved: Option<u32>,
+    /// Declared header bytes no modeled field covers, verbatim: a 64-byte
+    /// header ends four bytes past its color-space type. They travel with the
+    /// model so serialization emits the declared header length, which is
+    /// where a reparse starts the palette and the pixel bits.
+    pub unmodeled_tail: Vec<u8>,
 }
 
 /// CIEXYZTRIPLE endpoints, each channel an FXPT2DOT30 fixed-point value.
@@ -226,6 +231,18 @@ impl DibHeader {
             40 => Ok(Self::Info(BitmapInfoHeader::parse(bytes))),
             52 | 56 | 64 | 108 | 124 => Ok(Self::Extended(parse_extended(bytes, declared))),
             _ => Err(Error::Format("unknown header size")),
+        }
+    }
+
+    /// Byte length the header occupies on the wire: where the palette and the
+    /// pixel bits start. `DibImage::parse` reads from it and
+    /// `serialize_image` writes exactly this many header bytes — one
+    /// definition, so the two can never disagree.
+    pub(crate) fn header_len(&self) -> usize {
+        match self {
+            Self::Core(core) => core.header_size as usize,
+            Self::Info(info) => info.header_size.max(INFO_HEADER_SIZE) as usize,
+            Self::Extended(extended) => extended.info.header_size.max(INFO_HEADER_SIZE) as usize,
         }
     }
 
@@ -272,7 +289,7 @@ fn parse_extended(bytes: &[u8], declared: u32) -> ExtendedHeader {
         }
     };
     let at = |t: usize| -> usize { 40 + t };
-    ExtendedHeader {
+    let mut header = ExtendedHeader {
         info: BitmapInfoHeader::parse(bytes),
         red_mask: mask(at(0)),
         green_mask: mask(at(4)),
@@ -320,7 +337,23 @@ fn parse_extended(bytes: &[u8], declared: u32) -> ExtendedHeader {
         } else {
             None
         },
+        unmodeled_tail: Vec::new(),
+    };
+    header.unmodeled_tail = unmodeled_header_tail(bytes, declared, &header);
+    header
+}
+
+/// The declared header bytes past the modeled fields, verbatim — a 64-byte
+/// header's color-space type ends at 60, four bytes short of its size. The
+/// boundary is measured off the serializer rather than tabulated, so the bytes
+/// the model keeps are exactly the bytes it would not re-emit.
+fn unmodeled_header_tail(bytes: &[u8], declared: u32, header: &ExtendedHeader) -> Vec<u8> {
+    let modeled = crate::serialize::modeled_header_bytes(header).len();
+    match usize::try_from(declared) {
+        Ok(end) if end >= modeled => bytes.get(modeled..end).map(<[u8]>::to_vec),
+        _ => None,
     }
+    .unwrap_or_default()
 }
 
 /// A palette RGBQUAD stored as four bytes (blue, green, red, alpha on the
