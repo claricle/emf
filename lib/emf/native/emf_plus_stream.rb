@@ -21,7 +21,7 @@ module Emf
     # record is clamped to the bytes it holds.
     #
     # .from_metafile returns nil whenever the native snapshot cannot stand in for
-    # the Ruby parse (library unavailable, a record whose typed layout the native
+    # the Ruby parse (no snapshot loader, a record whose typed layout the native
     # decoder rejects where Ruby keeps an Unknown record, resource limits, or a
     # segment layout that differs from Ruby's);
     # the caller then uses Emf::EmfPlus::Stream.from_metafile, which keeps
@@ -36,12 +36,17 @@ module Emf
 
       class << self
         # `bytes` is the EMF file the metafile was parsed from; it is rebuilt from
-        # the metafile when omitted. `library` defaults to the configured native library.
-        def from_metafile(metafile, bytes: nil, library: LibraryPath.new.call)
-          return unless metafile.format == :emf_plus && library && !library.empty?
+        # the metafile when omitted. The snapshot comes from `loader` when given —
+        # an object answering #emf_plus_snapshot(bytes), which is the in-gem
+        # engine's MagnusLoader — and otherwise from the platform library
+        # `library` names (the configured native library by default). With neither
+        # there is no snapshot to adopt.
+        def from_metafile(metafile, bytes: nil, library: LibraryPath.new.call, loader: nil)
+          provider = loader || loader_for(library)
+          return unless metafile.format == :emf_plus && provider
 
           bytes ||= Emf::Emr::Serializer.call(metafile)
-          snapshot = EmfPlusSnapshot.new(loader(library).emf_plus_snapshot(bytes))
+          snapshot = EmfPlusSnapshot.new(provider.emf_plus_snapshot(bytes))
           build(metafile, snapshot)
         rescue Emf::Error
           nil
@@ -49,7 +54,10 @@ module Emf
 
         private
 
-        def loader(library)
+        # One EmfPlusLoader per platform library, built on first use.
+        def loader_for(library)
+          return unless library && !library.empty?
+
           LOADERS_LOCK.synchronize { (@loaders ||= {})[library] ||= EmfPlusLoader.new(library) }
         end
 

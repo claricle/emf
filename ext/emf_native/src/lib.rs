@@ -23,16 +23,28 @@ use std::{
 };
 
 use emf_ffi::{
-    emf_buffer_free, emf_buffer_view, emf_document_free, emf_document_info, emf_document_snapshot,
-    emf_document_snapshot_v3, emf_error_free, emf_error_resource_view, emf_error_view, emf_parse,
-    emf_record_bytes, emf_wmf_document_free, emf_wmf_document_info, emf_wmf_document_snapshot,
-    emf_wmf_parse, emf_wmf_record_bytes, emf_wmf_rejection, EmfBuffer, EmfDocument, EmfError,
-    EmfErrorInfo, EmfInfo, EmfResourceInfo, WmfDocument, EMF_ABI_VERSION, EMF_OK,
+    emf_buffer_free, emf_buffer_view, emf_document_emf_plus_snapshot_v1, emf_document_free,
+    emf_document_info, emf_document_snapshot, emf_document_snapshot_v3, emf_error_free,
+    emf_error_resource_view, emf_error_view, emf_parse, emf_record_bytes, emf_wmf_document_free,
+    emf_wmf_document_info, emf_wmf_document_snapshot, emf_wmf_parse, emf_wmf_record_bytes,
+    emf_wmf_rejection, EmfBuffer, EmfDocument, EmfError, EmfErrorInfo, EmfInfo,
+    EmfPlusSnapshotOptions, EmfResourceInfo, WmfDocument, EMF_ABI_VERSION, EMF_OK,
+    EMF_PLUS_SNAPSHOT_VERSION_2,
 };
 use magnus::{function, prelude::*, Error, RArray, RString, Ruby, Value};
 
 /// ABI version of the emf-ffi surface this extension was built against.
 const ABI_VERSION: i32 = EMF_ABI_VERSION as i32;
+
+/// The nested EMF+ snapshot as the gem reads it (emf-plus-snapshot-v1.md):
+/// version 2 frames each comment on its own, recovering from malformed framing
+/// like the Ruby framer, and types SetTSClip (family 0x106). The same request
+/// `lib/emf/native/emf_plus_loader.rb` makes, so both lanes decode one schema.
+const EMF_PLUS_OPTIONS: EmfPlusSnapshotOptions = EmfPlusSnapshotOptions {
+    struct_size: size_of::<EmfPlusSnapshotOptions>() as u32,
+    version: EMF_PLUS_SNAPSHOT_VERSION_2,
+    max_output_bytes: 1 << 30,
+};
 
 /// An owned emf-ffi handle, released through the ABI that produced it.
 enum Handle {
@@ -369,6 +381,33 @@ fn document_snapshot_v3(ruby: &Ruby, id: i64) -> Result<RArray, Error> {
     })?
 }
 
+/// The nested EMF+ snapshot (EPSN, emf-plus-snapshot-v1.md): `[0, binary String, nil]`.
+///
+/// Independent of the outer snapshot version: it reports the EMF+ records the
+/// EMR_COMMENT records carry, which the outer tables only point at.
+fn emf_plus_snapshot(ruby: &Ruby, id: i64) -> Result<RArray, Error> {
+    with_document(ruby, id, |handle| match handle {
+        Handle::Emf(document) => unsafe {
+            buffer_call(ruby, |out_buffer, out_error| {
+                emf_document_emf_plus_snapshot_v1(
+                    *document,
+                    &EMF_PLUS_OPTIONS,
+                    // NULL limits select the core's defaults, as the Fiddle lane
+                    // passes 0; the gem's own ResourceLimits owns admission.
+                    ptr::null(),
+                    out_buffer,
+                    out_error,
+                )
+            })
+        },
+        // An EMF+ stream is nested in EMF comments; a WMF document carries none.
+        Handle::Wmf(_) => Err(Error::new(
+            ruby.exception_arg_error(),
+            "not an EMF document",
+        )),
+    })?
+}
+
 /// The WMFS v1 snapshot: `[0, binary String, nil]`.
 fn wmf_snapshot(ruby: &Ruby, id: i64) -> Result<RArray, Error> {
     with_document(ruby, id, |handle| match handle {
@@ -425,6 +464,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     engine.define_module_function("record_bytes", function!(record_bytes, 2))?;
     engine.define_module_function("document_snapshot", function!(document_snapshot, 1))?;
     engine.define_module_function("document_snapshot_v3", function!(document_snapshot_v3, 1))?;
+    engine.define_module_function("emf_plus_snapshot", function!(emf_plus_snapshot, 1))?;
     engine.define_module_function("wmf_snapshot", function!(wmf_snapshot, 1))?;
     engine.define_module_function("wmf_rejection", function!(wmf_rejection, 3))?;
     engine.define_module_function("document_free", function!(document_free, 1))?;

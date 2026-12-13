@@ -6,9 +6,10 @@ module Emf
   module Native
     # The magnus lane: the Loader contract the Adapter and the hydrators call —
     # document, snapshot, record_bytes and the WMF entry points — over
-    # Emf::NativeEngine's document ids instead of Fiddle handles. The engine wraps
-    # the same framing core the Fiddle lane dlopens, so the snapshot bytes the
-    # hydrators decode are the same; only the transport differs.
+    # Emf::NativeEngine's document ids instead of Fiddle handles, plus the EMF+
+    # snapshot EmfPlusStream reads (EmfPlusLoader's on the Fiddle lane). The
+    # engine wraps the same framing core the Fiddle lane dlopens, so the snapshot
+    # bytes the hydrators decode are the same; only the transport differs.
     #
     # The engine reports every failure as [status, payload, detail] instead of
     # raising, so this class owns the mapping onto the gem's error contract — the
@@ -36,6 +37,13 @@ module Emf
 
       def record_bytes(document, index)
         checked { @engine.record_bytes(document, index) }
+      end
+
+      # The nested EMF+ snapshot (EPSN, emf-plus-snapshot-v1.md) for the EMF file
+      # `bytes`, framed and typed exactly as the Fiddle lane's EmfPlusLoader asks
+      # for it: the same call, version 2, over a document of the same bytes.
+      def emf_plus_snapshot(bytes)
+        document(bytes) { |document| checked { @engine.emf_plus_snapshot(document) } }
       end
 
       # Yields a WMF document id, released however the block ends.

@@ -69,12 +69,9 @@ module Emf
       require_relative "native/hydrator"
       require_relative "native/header_errors"
       require_relative "native/diagnostic_contract"
-<<<<<<< HEAD
       Adapter.new(Loader.new(path))
-=======
     rescue LoadError => e
       raise Unavailable, "native backend dependencies could not load: #{e.message}"
->>>>>>> b93a045 (Add an in-gem magnus lane over the gem's own framing core)
     end
 
     def self.record_backend(path)
