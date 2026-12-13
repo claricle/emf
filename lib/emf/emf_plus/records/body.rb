@@ -15,7 +15,7 @@ module Emf
         # shared Primitives are no longer reachable by bare name from here.
         # Lookup joins this suffix to every ancestor namespace up to the root,
         # so the root-absolute path also serves anonymously built bodies.
-        search_namespace :"emf_emf_plus_records_primitives"
+        search_namespace :emf_emf_plus_records_primitives
       end
     end
   end
