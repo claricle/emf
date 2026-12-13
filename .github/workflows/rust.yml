@@ -75,6 +75,59 @@ jobs:
           EMF_TEST_NATIVE_LIBRARY="$library" bundle exec rspec \
             spec/emf spec/scripts/installed_wmf_workload_spec.rb
 
+  # The record ABI binding is verified against the emf-rs workspace's own build
+  # of emf-ffi, not against the emf-rs checkout this repository carries.
+  record-abi:
+    name: Record ABI on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      # The emf-rs revision the record ABI specs were written against. Bump it
+      # deliberately: a change there is a change of the ABI this gem binds.
+      EMF_RS_REVISION: aca581471fbbbd30a32a1886e890f33e108ae99c
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out emf-rs at the pinned revision
+        uses: actions/checkout@v4
+        with:
+          repository: claricle/emf-rs
+          ref: ${{ env.EMF_RS_REVISION }}
+          path: emf-rs-upstream
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Build emf-ffi (release)
+        working-directory: emf-rs-upstream
+        run: cargo +stable build --release --locked -p emf-ffi
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Run record ABI specs
+        run: |
+          case "$RUNNER_OS" in
+            Linux) library="$GITHUB_WORKSPACE/emf-rs-upstream/target/release/libemf_ffi.so" ;;
+            macOS) library="$GITHUB_WORKSPACE/emf-rs-upstream/target/release/libemf_ffi.dylib" ;;
+            *) echo "unsupported record ABI host: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          test -f "$library"
+          # With the variable set, spec_helper turns a "library missing" skip
+          # into a failure, so every record ABI example has to run.
+          EMF_TEST_RECORD_ABI_LIBRARY="$library" bundle exec rspec \
+            spec/emf/native/abi_spec.rb \
+            spec/emf/native/record_library_spec.rb \
+            spec/emf/native/record_adapter_spec.rb \
+            spec/emf/native/record_corpus_parity_spec.rb \
+            spec/emf/emr/framed_parser_spec.rb
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

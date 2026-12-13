@@ -34,6 +34,8 @@ RSpec.describe "Bundled native library discovery" do
   it "loads the bundled library through the public backend without an environment override" do
     require "emf/native/loader"
     allow(Emf::Native::LibraryPath).to receive(:new).and_return(Emf::Native::LibraryPath.new(@directory))
+    # The bundled file is a placeholder; a real snapshot ABI library is what it stands for.
+    allow(Emf::Native::Abi).to receive(:detect).with(File.realpath(path)).and_return(Emf::Native::Abi::SNAPSHOT)
     loader = instance_double(Emf::Native::Loader)
     expect(Emf::Native::Loader).to receive(:new).with(File.realpath(path)).and_return(loader)
     expect(Emf::Native.backend).to be_a(Emf::Native::Adapter)

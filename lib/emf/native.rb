@@ -9,6 +9,22 @@ module Emf
       path = LibraryPath.new.call
       raise Unavailable, "native backend is not installed (set EMF_NATIVE_LIBRARY)" if path.nil? || path.empty?
 
+      require_relative "native/abi"
+      backend_for(Abi.detect(path), path)
+    rescue LoadError => e
+      raise Unavailable, "native backend dependencies could not load: #{e.message}"
+    end
+
+    # The binding for the ABI the installed library exports.
+    def self.backend_for(abi, path)
+      case abi
+      when Abi::SNAPSHOT then snapshot_backend(path)
+      when Abi::RECORDS then record_backend(path)
+      else raise Unavailable, "native backend library has an unrecognised ABI: #{path}"
+      end
+    end
+
+    def self.snapshot_backend(path)
       require_relative "native/loader"
       require_relative "native/snapshot"
       require_relative "native/header"
@@ -16,10 +32,17 @@ module Emf
       require_relative "native/header_errors"
       require_relative "native/diagnostic_contract"
       Adapter.new(Loader.new(path))
-    rescue LoadError => e
-      raise Unavailable, "native backend dependencies could not load: #{e.message}"
     end
 
+    def self.record_backend(path)
+      require_relative "native/record_library"
+      require_relative "native/record_adapter"
+      RecordAdapter.new(RecordLibrary.new(path))
+    end
+    private_class_method :backend_for, :snapshot_backend, :record_backend
+
+    # The snapshot ABI: the library decodes the whole document and hands over
+    # one typed snapshot, which the hydrator turns into the model.
     class Adapter
       def initialize(loader)
         @loader = loader
