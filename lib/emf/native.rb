@@ -20,7 +20,7 @@ module Emf
       case abi
       when Abi::SNAPSHOT then snapshot_backend(path)
       when Abi::RECORDS then record_backend(path)
-      else raise Unavailable, "native backend library has an unrecognised ABI: #{path}"
+      else raise Unavailable, "native backend library has an unrecognised ABI (#{path}): #{Abi.missing_markers(path).join('; ')}"
       end
     end
 

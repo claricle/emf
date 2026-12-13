@@ -101,9 +101,11 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal
 
+      # emf-rs commits no lockfile (library convention), so the build resolves
+      # its own; the pinned revision is what keeps it reproducible.
       - name: Build emf-ffi (release)
         working-directory: emf-rs-upstream
-        run: cargo +stable build --release --locked -p emf-ffi
+        run: cargo +stable build --release -p emf-ffi
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1

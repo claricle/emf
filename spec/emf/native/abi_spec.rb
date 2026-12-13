@@ -114,10 +114,21 @@ RSpec.describe Emf::Native::Abi do
       expect(run("auto", unrelated)).to eq("backend" => "ruby", "format" => "emf_plus", "round_trip" => true)
     end
 
+    it "names, for each ABI, the symbols a library that speaks neither is missing" do
+      skip "no loadable Ruby extension is loaded" unless unrelated
+
+      expected = ["missing symbol emf_abi_version (snapshot ABI)",
+                  "missing symbol emf_rs_version, emf_record_payload (record ABI)"]
+      expect(described_class.missing_markers(unrelated)).to eq(expected)
+    end
+
     it "names the unrecognised ABI when native is required" do
       skip "no loadable Ruby extension is loaded" unless unrelated
 
-      expect(run("native", unrelated)).to include("error" => "Emf::Native::Unavailable", "message" => /unrecognised ABI/)
+      result = run("native", unrelated)
+      expect(result).to include("error" => "Emf::Native::Unavailable")
+      expect(result.fetch("message")).to match(/unrecognised ABI \(/)
+      expect(result.fetch("message")).to end_with(described_class.missing_markers(unrelated).join("; "))
     end
 
     it "reports a library that cannot load as unavailable, and falls back in auto mode" do

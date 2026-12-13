@@ -12,16 +12,33 @@ module Emf
     module Abi
       SNAPSHOT = :snapshot
       RECORDS = :records
+      # The symbols that identify each ABI, probed in this order: a library
+      # exporting both is the snapshot one.
+      MARKERS = { SNAPSHOT => %w[emf_abi_version],
+                  RECORDS => %w[emf_rs_version emf_record_payload] }.freeze
+      LABELS = { SNAPSHOT => "snapshot ABI", RECORDS => "record ABI" }.freeze
 
       module_function
 
       # The ABI of the shared library at `path`, or nil when it is neither.
       def detect(path)
-        handle = Fiddle.dlopen(path)
-        return SNAPSHOT if exports?(handle, "emf_abi_version")
-        return RECORDS if exports?(handle, "emf_rs_version") && exports?(handle, "emf_record_payload")
+        with_handle(path) do |handle|
+          MARKERS.find { |_abi, symbols| symbols.all? { |symbol| exports?(handle, symbol) } }&.first
+        end
+      end
 
-        nil
+      # Why `path` speaks neither ABI: the identifying symbols it does not
+      # export, one entry per ABI.
+      def missing_markers(path)
+        with_handle(path) do |handle|
+          MARKERS.map do |abi, symbols|
+            "missing symbol #{symbols.reject { |symbol| exports?(handle, symbol) }.join(', ')} (#{LABELS.fetch(abi)})"
+          end
+        end
+      end
+
+      def with_handle(path)
+        yield Fiddle.dlopen(path)
       rescue Fiddle::DLError => e
         raise Unavailable, "native backend could not load: #{e.message}"
       end
@@ -32,7 +49,7 @@ module Emf
       rescue Fiddle::DLError
         false
       end
-      private_class_method :exports?
+      private_class_method :with_handle, :exports?
     end
   end
 end
