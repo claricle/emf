@@ -15,6 +15,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 * `WireAdapter#values`: a record's field values as plain frozen Ruby objects without BinData field objects, for fixed-layout and point-array records, identical on both backends.
 * Native (Rust) backend, selected automatically when a compatible library is available, with the pure-Ruby parser as fallback (issue #15).
+* Record ABI binding for the library of the `emf-rs` workspace: the ABI of an installed library is detected from the symbols it exports, and a record ABI library frames EMF and EMF+ records in Rust while Ruby reads them, with the Ruby backend's outcome on every input. It parses no faster than Ruby; WMF, serialization and declined inputs stay in Ruby (issue #15).
 * WMF parser (TODO 07).
 * EMF+ structured parser (TODO 12–14).
 * Semantic domain records to replace `WireAdapter` (TODO 10).

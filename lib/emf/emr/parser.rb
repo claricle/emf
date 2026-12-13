@@ -8,14 +8,7 @@ module Emf
       module_function
 
       def call(bytes, deferred_admission: nil)
-        ResourceLimits.check!(:input_bytes, MAX_INPUT_BYTES, bytes.bytesize)
-        raise FormatError, "not an EMF file (signature mismatch)" unless Emf::Detector.call(bytes) == :emf
-
-        io = StringIO.new(bytes, "rb")
-        header_wire = read_header(io)
-        header = Model::Emr::Header.from_wire(header_wire)
-        data = bytes.b.freeze
-        pos = io.pos
+        header, data, pos = start(bytes)
 
         records = []
         errors = []
@@ -51,6 +44,53 @@ module Emf
           end
         end
 
+        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics)
+      end
+
+      # What every EMF parse opens with: the size check, the signature check and
+      # the header, then the frozen bytes and the offset of the first record.
+      def start(bytes)
+        ResourceLimits.check!(:input_bytes, MAX_INPUT_BYTES, bytes.bytesize)
+        raise FormatError, "not an EMF file (signature mismatch)" unless Emf::Detector.call(bytes) == :emf
+
+        io = StringIO.new(bytes, "rb")
+        header_wire = read_header(io)
+        [Model::Emr::Header.from_wire(header_wire), bytes.b.freeze, io.pos]
+      end
+
+      # The metafile for `bytes` whose records were framed elsewhere: `frames`
+      # holds one [type, n_size] pair per record after the header, in record
+      # order, ending with the first EMR_EOF (Emf::Native::RecordAdapter reads
+      # them from the native library). Each record goes through the readers
+      # `call` uses, so the model, its errors and its diagnostics are those of a
+      # Ruby parse; only the walk that finds each record's type and size is not
+      # repeated here.
+      def call_framed(bytes, frames, deferred_admission: nil)
+        header, data, offset = start(bytes)
+        size = data.bytesize
+        records = []
+        errors = []
+        diagnostics = []
+        emf_plus_bytes = +""
+
+        frames.each do |type_id, n_size|
+          if (source = filled_record_at(data, offset, size))
+            records << Model::Emr::Records::WireAdapter.lazy(source: source, offset: offset)
+            offset += source.length
+            next
+          end
+
+          deferred_admission = admit_deferred(data, offset, deferred_admission)
+
+          wire, suffix = read_record_at(data, offset, errors, diagnostics: diagnostics, record_index: records.length + 1)
+          raise Error, "the framer and Ruby disagree on the record at offset #{offset} (type #{type_id})" unless wire
+
+          records << Model::Emr::Records::WireAdapter.new(wire: wire, offset: offset, suffix: suffix)
+          emf_plus_bytes << comment_emf_plus(wire)
+          offset += n_size
+        end
+
+        trailing = offset < size ? data.byteslice(offset..) : "".b
         metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics)
       end
 
