@@ -30,7 +30,7 @@ pub fn parse(input: &[u8], limits: &ParseLimits) -> Result<Document, ParseFailur
     }
 
     let mut reader = Reader::new(input);
-    let (header, header_len) = read_header(&mut reader, &mut budget)?;
+    let (header, header_len) = read_header(input, &mut reader, &mut budget)?;
 
     budget.charge_work((input.len() as u64).div_ceil(16))?;
     budget.charge_alloc(input.len())?;
@@ -134,7 +134,38 @@ fn invalid_when_raw(record_type: u32, payload_len: usize) -> bool {
     }
 }
 
+// MS-EMF 2.3.4.2: variable data starts after the fixed fields that are present.
+fn header_fixed_size(input: &[u8], size: u32) -> u32 {
+    let mut first_data = None;
+    if size >= 88 && input.len() >= 68 {
+        let chars = u32_at(input, 60).unwrap_or_default();
+        let offset = u32_at(input, 64).unwrap_or_default();
+        if chars > 0 && offset >= 88 && u64::from(offset) + u64::from(chars) * 2 <= u64::from(size)
+        {
+            first_data = Some(offset);
+        }
+    }
+    if size >= 100 && input.len() >= 100 && first_data.map_or(true, |offset| offset >= 100) {
+        let bytes = u32_at(input, 88).unwrap_or_default();
+        let offset = u32_at(input, 92).unwrap_or_default();
+        if bytes > 0 && offset >= 100 && u64::from(offset) + u64::from(bytes) <= u64::from(size) {
+            first_data = Some(first_data.map_or(offset, |description| description.min(offset)));
+        }
+    }
+    match first_data {
+        Some(offset) if offset >= 108 => 108,
+        Some(offset) if offset >= 100 => 100,
+        Some(_) => HEADER_FIXED_BYTES as u32,
+        // Preserve the existing layout and short-header errors for headers
+        // without a usable variable-length buffer.
+        None if size > 100 => 108,
+        None if size > 88 => 100,
+        None => HEADER_FIXED_BYTES as u32,
+    }
+}
+
 fn read_header(
+    input: &[u8],
     reader: &mut Reader<'_>,
     budget: &mut Budget<'_>,
 ) -> Result<(EmfHeader, usize), ParseFailure> {
@@ -143,14 +174,7 @@ fn read_header(
         return Err(ParseFailure::BadHeaderType { found: record_type });
     }
     let n_size = reader.u32()?;
-    // Optional fields exist when nSize exceeds 88 / 100, and must fit inside it.
-    let minimum = if n_size > 100 {
-        108
-    } else if n_size as usize > HEADER_FIXED_BYTES {
-        100
-    } else {
-        HEADER_FIXED_BYTES as u32
-    };
+    let minimum = header_fixed_size(input, n_size);
     if n_size < minimum {
         return Err(ParseFailure::HeaderSizeTooSmall {
             declared: n_size,
@@ -190,7 +214,7 @@ fn read_header(
     let device = size(reader)?;
     let millimeters = size(reader)?;
 
-    let pixel_format = if n_size > 88 {
+    let pixel_format = if minimum >= 100 {
         Some(PixelFormatFields {
             cb_pixel_format: reader.u32()?,
             off_pixel_format: reader.u32()?,
@@ -199,7 +223,7 @@ fn read_header(
     } else {
         None
     };
-    let micrometers = if n_size > 100 {
+    let micrometers = if minimum >= 108 {
         Some(size(reader)?)
     } else {
         None

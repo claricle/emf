@@ -77,11 +77,6 @@ module Emf
           zero_pixel_format_reserved(bytes, header)
         end
         pad(bytes)
-        # The parser currently uses the total header size to detect extensions.
-        if explicit && [92, 96, 104].include?(bytes.bytesize)
-          raise SerializeError, "EMF header size #{bytes.bytesize} with an explicit description cannot be parsed"
-        end
-
         bytes[4, 4] = [bytes.bytesize].pack("V")
         bytes
       end

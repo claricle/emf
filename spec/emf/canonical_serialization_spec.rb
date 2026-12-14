@@ -22,7 +22,7 @@ RSpec.describe "Canonical EMF serialization" do
     end
   end
 
-  def build_metafile(slack:, padding:, description: nil)
+  def build_metafile(slack:, padding:, description: nil, fixed_size: 108)
     bounds = Emf::Model::Geometry::Rect.new(left: 0, top: 0, right: 0, bottom: 0)
     size = Emf::Model::Geometry::Size.new(cx: 0, cy: 0)
     header = Emf::Model::Emr::Header.new(
@@ -30,7 +30,7 @@ RSpec.describe "Canonical EMF serialization" do
       n_bytes: slack, n_records: slack, n_handles: slack, s_reserved: slack,
       n_description: 0, off_description: slack, n_pal_entries: 0, device_pixels: size,
       device_mm: size, cb_pixel_format: 0, off_pixel_format: 0, b_open_gl: 0,
-      szl_micrometers: size, n_size: 108, description: description
+      szl_micrometers: size, n_size: fixed_size, description: description
     )
     entries = [
       adapter.build(records::SelectObject, i_type: 37, ih_object: 3),
@@ -57,6 +57,23 @@ RSpec.describe "Canonical EMF serialization" do
     expect(canonical.unpack("V2", offset: 60)).to eq([4, 108])
     expect(canonical.byteslice(108, 8)).to eq([97, 0, 98, 0].pack("v*"))
     expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
+  end
+
+  [[88, "A", 92], [88, "AB", 96], [100, "A", 104]].each do |fixed_size, description, total_size|
+    it "round-trips an explicit description in a #{total_size}-byte header" do
+      metafile = build_metafile(slack: 0, padding: "\0" * 3, description: description, fixed_size: fixed_size)
+      bytes = Emf.serialize(metafile, canonical: true)
+      parsed = Emf.parse(bytes)
+      header = parsed.header
+
+      expect(header.n_size).to eq(total_size)
+      expect(header.off_description).to eq(fixed_size)
+      expect(header.trailing.bytesize).to eq(total_size - fixed_size)
+      expect(header.description_bytes).to eq("#{description}\0".encode(Encoding::UTF_16LE).b)
+      expect([header.cb_pixel_format, header.off_pixel_format, header.b_open_gl].map(&:to_i)).to eq([0, 0, 0])
+      expect(header.pixel_format_bytes).to be_nil
+      expect(Emf.serialize(parsed, canonical: true)).to eq(bytes)
+    end
   end
 
   it "preserves a parsed description with an embedded NUL and double terminator" do

@@ -58,9 +58,9 @@ pub struct EmfHeader {
     pub n_pal_entries: u32,
     pub device: Size,
     pub millimeters: Size,
-    /// Present when `n_size > 88`.
+    /// Present when the MS-EMF HeaderSize rule includes Extension1.
     pub pixel_format: Option<PixelFormatFields>,
-    /// Present when `n_size > 100`.
+    /// Present when the MS-EMF HeaderSize rule includes Extension2.
     pub micrometers: Option<Size>,
 }
 

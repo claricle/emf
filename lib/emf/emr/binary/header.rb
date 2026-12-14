@@ -5,11 +5,8 @@ require "bindata"
 module Emf
   module Emr
     module Binary
-      # EMF metafile header record. The fixed portion is 88 bytes ending at
-      # szlMillimeters. The remaining fields (cbPixelFormat, offPixelFormat,
-      # bOpenGL, szlMicrometers) are optional — present only when nSize is
-      # 100 or 108. An optional UTF-16LE description string follows at
-      # offDescription for nDescription Unicode chars.
+      # EMR_HEADER fixed fields precede any description or pixel format data.
+      # MS-EMF 2.3.4.2 uses the start of variable data to identify extensions.
       class Header < BinData::Record
         endian :little
         uint32 :i_type                # 1
@@ -28,13 +25,52 @@ module Emf
         size_l :szl_device            # reference device size in pixels
         size_l :szl_millimeters       # reference device size in 0.01 mm
         # Win95-and-later fields (absent in 88-byte headers).
-        uint32 :cb_pixel_format, onlyif: -> { n_size > 88 }       # PixelFormatDescriptor size, 0 if none
-        uint32 :off_pixel_format, onlyif: -> { n_size > 88 }      # offset to PixelFormatDescriptor
-        uint32 :b_open_gl, onlyif: -> { n_size > 88 }             # nonzero if OpenGL records present
+        uint32 :cb_pixel_format, onlyif: -> { extension1? }       # PixelFormatDescriptor size, 0 if none
+        uint32 :off_pixel_format, onlyif: -> { extension1? }      # offset to PixelFormatDescriptor
+        uint32 :b_open_gl, onlyif: -> { extension1? }             # nonzero if OpenGL records present
         # Win98-and-later field (absent in 100-byte headers).
-        size_l :szl_micrometers, onlyif: -> { n_size > 100 } # device size in micrometers
+        size_l :szl_micrometers, onlyif: -> { fixed_size >= 108 } # device size in micrometers
         # Capture any trailing bytes beyond the declared optional fields.
         rest :trailing
+
+        def self.fixed_size(size, chars, description, pixel_bytes = 0, pixel_offset = 0)
+          first_data = description if buffer_fits?(size, 88, description, chars * 2)
+          if (first_data.nil? || first_data >= 100) && buffer_fits?(size, 100, pixel_offset, pixel_bytes)
+            first_data = [first_data, pixel_offset].compact.min
+          end
+
+          if first_data
+            return 108 if first_data >= 108
+
+            return first_data >= 100 ? 100 : 88
+          end
+
+          # Keep existing layout and short-header errors for absent or unusable buffers.
+          return 108 if size > 100
+
+          size > 88 ? 100 : 88
+        end
+
+        def self.buffer_fits?(size, minimum, offset, length)
+          length.positive? && offset >= minimum && offset + length <= size
+        end
+        private_class_method :buffer_fits?
+
+        def self.fixed_size_from_bytes(bytes, size)
+          chars, description = bytes.unpack("V2", offset: 60) if bytes.bytesize >= 68 && size >= 88
+          pixel_bytes, pixel_offset = bytes.unpack("V2", offset: 88) if bytes.bytesize >= 100 && size >= 100
+          fixed_size(size, chars.to_i, description.to_i, pixel_bytes.to_i, pixel_offset.to_i)
+        end
+
+        def extension1?
+          self.class.fixed_size(n_size.to_i, n_description.to_i, off_description.to_i) >= 100
+        end
+
+        def fixed_size
+          return 88 unless extension1?
+
+          self.class.fixed_size(n_size.to_i, n_description.to_i, off_description.to_i, cb_pixel_format.to_i, off_pixel_format.to_i)
+        end
       end
     end
   end
