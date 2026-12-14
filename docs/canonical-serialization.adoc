@@ -56,6 +56,8 @@ Status labels used below:
 
 |`nDescription`, `offDescription`
 |Recomputed from the description actually stored; `0`/`0` when there is none.
+ Parsed descriptions are kept as raw UTF-16LE bytes. An explicit description is
+ encoded as UTF-16LE with exactly one NUL terminator, placed right after the fixed header.
 |Target
 |===
 

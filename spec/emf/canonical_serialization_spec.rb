@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+RSpec.describe "Canonical EMF serialization" do
+  let(:fixture_root) { Emf::SpecSupport::FixturePath.fixtures_root }
+  let(:records) { Emf::Emr::Binary::Records }
+  let(:adapter) { Emf::Model::Emr::Records::WireAdapter }
+
+  # These deliberately corrupted fixtures do not parse into a metafile.
+  unreadable = %w[bad_corrupted_2014-12-02-215338.emf bad_corrupted_2014-12-02-215428.emf]
+  Dir.glob(Emf::SpecSupport::FixturePath.fixture("**", "*.emf")).each do |path|
+    if unreadable.include?(File.basename(path))
+      it "cannot canonicalize #{File.basename(path)} because parsing rejects it" do
+        expect { Emf.parse_file(path) }.to raise_error(Emf::FormatError)
+      end
+    else
+      it "is idempotent for #{File.basename(path)}" do
+        canonical = Emf.serialize(Emf.parse_file(path), canonical: true)
+        expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
+      end
+    end
+  end
+
+  def build_metafile(slack:, padding:, description: nil)
+    bounds = Emf::Model::Geometry::Rect.new(left: 0, top: 0, right: 0, bottom: 0)
+    size = Emf::Model::Geometry::Size.new(cx: 0, cy: 0)
+    header = Emf::Model::Emr::Header.new(
+      bounds: bounds, frame: bounds, signature: 0x464d4520, version: 0x10000,
+      n_bytes: slack, n_records: slack, n_handles: slack, s_reserved: slack,
+      n_description: 0, off_description: slack, n_pal_entries: 0, device_pixels: size,
+      device_mm: size, cb_pixel_format: 0, off_pixel_format: 0, b_open_gl: 0,
+      szl_micrometers: size, n_size: 108, description: description
+    )
+    entries = [
+      adapter.build(records::SelectObject, i_type: 37, ih_object: 3),
+      adapter.build(records::SelectObject, i_type: 37, ih_object: 0x8000000f),
+      adapter.build(records::Comment, i_type: 70, cb_data: 1, data: "x#{padding}"),
+      adapter.build(records::Eof, i_type: 14, off_pal_entries: 16, n_size_last: 20)
+    ]
+    Emf::Model::Metafile.new(format: :emf, header: header, records: entries, trailing: "tail")
+  end
+
+  it "writes the same golden bytes despite different header bookkeeping, reserved fields and comment padding" do
+    first = build_metafile(slack: 0, padding: "\0" * 3)
+    second = build_metafile(slack: 41, padding: "\xff".b * 3)
+    header = [1, 108, *Array.new(8, 0), 0x464d4520, 0x10000, 172, 5, 4, *Array.new(12, 0)].pack("V*")
+    body = "#{[37, 12, 3, 37, 12, 0x8000000f, 70, 16, 1].pack('V*')}x\0\0\0#{[14, 20, 0, 16, 20].pack('V*')}tail"
+    expect(Emf.serialize(first, canonical: true)).to eq(header + body)
+    expect(Emf.serialize(second, canonical: true)).to eq(header + body)
+    expect(Emf.serialize(second)).not_to eq(header + body)
+  end
+
+  it "encodes an explicit description after the fixed header with exactly one terminating NUL" do
+    metafile = build_metafile(slack: 0, padding: "\0" * 3, description: "a\0b\0\0")
+    canonical = Emf.serialize(metafile, canonical: true)
+    expect(canonical.unpack("V2", offset: 60)).to eq([4, 108])
+    expect(canonical.byteslice(108, 8)).to eq([97, 0, 98, 0].pack("v*"))
+    expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
+  end
+
+  it "preserves a parsed description with an embedded NUL and double terminator" do
+    metafile = Emf.parse_file(File.join(fixture_root, "emf", "test-007.emf"))
+    canonical = Emf.parse(Emf.serialize(metafile, canonical: true))
+    expected = "Metafile Companion\0Meteo1.emf\0\0".encode(Encoding::UTF_16LE).b
+    expect(canonical.header.description_bytes).to eq(expected)
+    expect(canonical.header.off_description).to eq(88)
+  end
+
+  it "reframes valid EMF+ comments in place and preserves malformed ones and raw records" do
+    header = build_metafile(slack: 0, padding: "\0" * 3).header
+    frame = "#{[0x4001, 0, 16, 1].pack('vvVV')}a\0\0\0"
+    data = "EMF+#{frame}"
+    entries = [
+      adapter.build(records::Comment, i_type: 70, cb_data: data.bytesize, data: "#{data}junk"),
+      adapter.build(records::Comment, i_type: 70, cb_data: 5, data: "EMF+oops"),
+      adapter.build(records::Raw, i_type: 0xffff, payload: "raw!"),
+      adapter.build(records::Comment, i_type: 70, cb_data: data.bytesize, data: data),
+      adapter.build(records::Eof, i_type: 14, off_pal_entries: 16, n_size_last: 20)
+    ]
+    metafile = Emf::Model::Metafile.new(format: :emf_plus, header: header, records: entries)
+    parsed = Emf.parse(Emf.serialize(metafile, canonical: true))
+    expect(parsed.records.map(&:to_binary_s)).to eq([
+                                                      [70, 32, 20].pack("V*") + data, *entries.drop(1).map(&:to_binary_s)
+                                                    ])
+  end
+end
