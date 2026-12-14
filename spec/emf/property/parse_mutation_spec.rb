@@ -10,6 +10,8 @@ RSpec.describe "Parsing seeded hostile metafiles" do
   iterations = Integer(ENV.fetch("EMF_FUZZ_ITERATIONS", "8"), 10)
   raise ArgumentError, "EMF_FUZZ_ITERATIONS must be positive" unless iterations.positive?
 
+  seed_base = Integer(ENV.fetch("EMF_FUZZ_SEED", "20261028"), 10)
+
   root = File.expand_path("../../fixtures", __dir__)
   families = { "emf" => "emf/*.emf", "emf-ea" => "emf-ea/*.emf",
                "wmf" => "wmf/*.wmf", "simple EMF+" => "simple/*.emf" }
@@ -53,7 +55,7 @@ RSpec.describe "Parsing seeded hostile metafiles" do
     raise "No fixtures for #{family}" if fixtures.empty?
 
     iterations.times do |index|
-      seed = 20_261_028 + index
+      seed = seed_base + index
       operation = Emf::SpecSupport::ByteMutator::OPERATIONS[index % 4]
       fixture = fixtures[index % fixtures.length]
 
