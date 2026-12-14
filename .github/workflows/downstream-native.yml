@@ -14,7 +14,7 @@ permissions:
 
 env:
   # Keep in sync with script/downstream_native_goldens (PINNED_REVISION) and bench/emfsvg.md.
-  EMFSVG_REVISION: 408928aa53a69cd1c0ac4296edfe7281d07509ee
+  EMFSVG_REVISION: c7a5339a5468fc575eef42b950c64695ad74813c
 
 jobs:
   downstream:
