@@ -2,7 +2,6 @@
 
 require "spec_helper"
 require "emf/coverage"
-require "net/http"
 require "open3"
 require "tmpdir"
 
@@ -13,15 +12,6 @@ RSpec.describe Emf::Coverage::Counter do
 
   def row(format, code)
     counter.rows.find { |entry| entry.values_at("format", "type") == [format, code] }
-  end
-
-  def shared_schema
-    uri = URI("https://raw.githubusercontent.com/claricle/emf-rs/0e2201fbd76eed6a88f2f1c9f89feceba989f5e9/docs/coverage-schema.json")
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 5) do |http|
-      http.get(uri.request_uri)
-    end
-    response.value
-    JSON.parse(response.body)
   end
 
   def emf_bytes(*records)
@@ -88,7 +78,7 @@ RSpec.describe Emf::Coverage::Counter do
   it "writes the shared schema's required fields, types, enums and bounds" do
     wmf_paths.each { |path| counter.add(Emf::Coverage.parse_file(path)) }
     counter.add(Emf::Emr::Parser.call(emf_bytes([0xFFFF, 8].pack("V*"))))
-    schema = shared_schema
+    schema = JSON.parse(File.read("#{root}/docs/coverage-schema.json"))
     expect(schema.fetch("type")).to eq("array")
     item = schema.fetch("items")
     expect(item.fetch("additionalProperties")).to be(false)
