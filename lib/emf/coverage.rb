@@ -4,7 +4,7 @@ require "emf"
 require "json"
 
 module Emf
-  # Shared report contract: docs/coverage-schema.json.
+  # Shared report contract: docs/coverage-schema.json in claricle/emf-rs.
   module Coverage
     # Spec vocabularies from claricle/emf-rs crates/emf/src/coverage.rs.
     WMF_TYPES = {
