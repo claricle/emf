@@ -1,0 +1,47 @@
+name: Ruby fuzz
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: 'EMF_FUZZ_ITERATIONS per fixture family'
+        required: false
+        default: '2000'
+      seed:
+        description: 'RSpec seed (empty = random)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    name: Property specs (Ruby 3.4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
+      - name: Run property specs
+        env:
+          EMF_FUZZ_ITERATIONS: ${{ inputs.iterations || '2000' }}
+          INPUT_SEED: ${{ inputs.seed }}
+        run: |
+          seed="$INPUT_SEED"
+          if [ -z "$seed" ]; then seed=$(ruby -e 'puts rand(1..99_999)'); fi
+          echo "EMF_FUZZ_ITERATIONS=$EMF_FUZZ_ITERATIONS"
+          echo "RSpec seed: $seed (rerun: bundle exec rspec spec/emf/property --seed $seed)"
+          bundle exec rspec spec/emf/property --seed "$seed"
