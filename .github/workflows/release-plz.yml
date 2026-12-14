@@ -3,7 +3,9 @@
 # On every push to main, release-plz computes the next version from
 # conventional commits, opens the release PR (merging it is the release
 # decision), and publishes the touched publishable crates to crates.io
-# (emf, png-model, dib-model, dib-png; emf-ffi is publish = false).
+# (png-model, dib-model, dib-png; emf-ffi is publish = false).
+# emf publishing is disabled until the trees are merged (#105), so
+# claricle/emf and claricle/emf-rs cannot both publish the same crate name.
 #
 # Publishing authenticates through crates.io Trusted Publishing (RFC 3691):
 # the workflow's OIDC token is exchanged for a 30-minute registry token by
