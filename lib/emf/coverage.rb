@@ -146,8 +146,14 @@ module Emf
     end.freeze
     TYPES = { "wmf" => WMF_TYPES, "emf" => EMF_TYPES, "emfplus" => EMF_PLUS_TYPES }.freeze
 
+    # Use the Ruby decoder so the report measures Ruby coverage under any backend setting.
     def self.parse_file(path)
-      Emf.parse_file(path)
+      bytes = File.binread(path)
+      deferred = ResourceLimits.preflight(bytes, defer: true)
+      case Detector.call(bytes)
+      when :wmf_apm, :wmf_standard then Wmf::Parser.call(bytes)
+      when :emf then Emr::Parser.call(bytes, deferred_admission: deferred)
+      end
     end
 
     class Counter
