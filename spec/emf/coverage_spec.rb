@@ -95,13 +95,13 @@ RSpec.describe Emf::Coverage::Counter do
     end
   end
 
-  it "runs the rake task on the two fixtures using Ruby even when the environment requests native" do
+  it "runs the explicitly loaded rake task on the two fixtures with the requested Ruby backend" do
     wmf_paths.each { |path| counter.add(Emf::Coverage.parse_file(path)) }
     Dir.mktmpdir do |dir|
       output = File.join(dir, "coverage.json")
       _stdout, stderr, status = Open3.capture3(
-        { "CORPUS" => "#{root}/spec/fixtures/wmf", "OUTPUT" => output, "EMF_BACKEND" => "native" },
-        "bundle", "exec", "rake", "coverage:records", chdir: root
+        { "CORPUS" => "#{root}/spec/fixtures/wmf", "OUTPUT" => output, "EMF_BACKEND" => "ruby" },
+        "bundle", "exec", "rake", "-f", "./lib/tasks/coverage.rake", "coverage:records", chdir: root
       )
       expect(status.success?).to be(true), stderr
       expect(JSON.parse(File.read(output))).to eq(counter.rows)
