@@ -13,6 +13,14 @@ module Emf
           uint8 :green
           uint8 :red
           uint8 :alpha
+
+          # The original 8-bit channels in RGBA order.
+          def to_srgb_tuple
+            [red.to_i, green.to_i, blue.to_i, alpha.to_i].freeze
+          end
+
+          # EMF+ ARGB values are stored sRGB; no record marks a colour as linear.
+          def linear? = false
         end
       end
     end
