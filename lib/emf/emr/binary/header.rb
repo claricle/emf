@@ -8,6 +8,8 @@ module Emf
       # EMR_HEADER fixed fields precede any description or pixel format data.
       # MS-EMF 2.3.4.2 uses the start of variable data to identify extensions.
       class Header < BinData::Record
+        optional_parameter :fixed_header_size
+
         endian :little
         uint32 :i_type                # 1
         uint32 :n_size                # total record size in bytes
@@ -34,6 +36,8 @@ module Emf
         rest :trailing
 
         def self.fixed_size(size, chars, description, pixel_bytes = 0, pixel_offset = 0)
+          return size if chars.zero? && [88, 100, 108].include?(size)
+
           first_data = description if buffer_fits?(size, 88, description, chars * 2)
           if (first_data.nil? || first_data >= 100) && buffer_fits?(size, 100, pixel_offset, pixel_bytes)
             first_data = [first_data, pixel_offset].compact.min
@@ -45,7 +49,11 @@ module Emf
             return first_data >= 100 ? 100 : 88
           end
 
-          # Keep existing layout and short-header errors for absent or unusable buffers.
+          legacy_fixed_size(size)
+        end
+
+        # Layout used by constructed headers and by decoders without usable offsets.
+        def self.legacy_fixed_size(size)
           return 108 if size > 100
 
           size > 88 ? 100 : 88
@@ -63,10 +71,13 @@ module Emf
         end
 
         def extension1?
+          return eval_parameter(:fixed_header_size) >= 100 if has_parameter?(:fixed_header_size)
+
           self.class.fixed_size(n_size.to_i, n_description.to_i, off_description.to_i) >= 100
         end
 
         def fixed_size
+          return eval_parameter(:fixed_header_size) if has_parameter?(:fixed_header_size)
           return 88 unless extension1?
 
           self.class.fixed_size(n_size.to_i, n_description.to_i, off_description.to_i, cb_pixel_format.to_i, off_pixel_format.to_i)

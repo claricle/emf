@@ -139,6 +139,9 @@ fn header_fixed_size(input: &[u8], size: u32) -> u32 {
     let mut first_data = None;
     if size >= 88 && input.len() >= 68 {
         let chars = u32_at(input, 60).unwrap_or_default();
+        if chars == 0 && matches!(size, 88 | 100 | 108) {
+            return size;
+        }
         let offset = u32_at(input, 64).unwrap_or_default();
         if chars > 0 && offset >= 88 && u64::from(offset) + u64::from(chars) * 2 <= u64::from(size)
         {

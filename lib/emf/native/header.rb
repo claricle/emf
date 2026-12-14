@@ -22,7 +22,7 @@ module Emf
                       (fields[22].anybits?(1) ? 100 : 88)
                     end
         Model::Emr::Header.new(
-          n_size: fields[0], bounds: rect(fields[1, 4]), frame: rect(fields[5, 4]),
+          n_size: fields[0], fixed_header_size: extension, bounds: rect(fields[1, 4]), frame: rect(fields[5, 4]),
           signature: fields[9], version: fields[10], n_bytes: fields[11], n_records: fields[12],
           n_handles: fields[13], s_reserved: fields[14], n_description: fields[15], off_description: fields[16],
           n_pal_entries: fields[17], device_pixels: size(fields[18, 2]), device_mm: size(fields[20, 2]),

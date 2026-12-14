@@ -23,7 +23,7 @@ RSpec.describe "Canonical EMF serialization" do
     end
   end
 
-  def build_metafile(slack:, padding:, description: nil, fixed_size: 108)
+  def build_metafile(slack:, padding:, description: nil, fixed_size: 108, **header_fields)
     bounds = Emf::Model::Geometry::Rect.new(left: 0, top: 0, right: 0, bottom: 0)
     size = Emf::Model::Geometry::Size.new(cx: 0, cy: 0)
     header = Emf::Model::Emr::Header.new(
@@ -31,7 +31,7 @@ RSpec.describe "Canonical EMF serialization" do
       n_bytes: slack, n_records: slack, n_handles: slack, s_reserved: slack,
       n_description: 0, off_description: slack, n_pal_entries: 0, device_pixels: size,
       device_mm: size, cb_pixel_format: 0, off_pixel_format: 0, b_open_gl: 0,
-      szl_micrometers: size, n_size: fixed_size, description: description
+      szl_micrometers: size, n_size: fixed_size, description: description, **header_fields
     )
     entries = [
       adapter.build(records::SelectObject, i_type: 37, ih_object: 3),
@@ -60,6 +60,28 @@ RSpec.describe "Canonical EMF serialization" do
     expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
   end
 
+  it "preserves the built header layout when description bookkeeping points into its extensions" do
+    built = build_metafile(slack: 0, padding: "\0" * 3, n_description: 2, off_description: 100)
+    metafile = Emf::Model::Metafile.new(format: :emf, header: built.header, records: [built.records.last])
+
+    expect(metafile.header.record_bytes.bytesize).to eq(108)
+    bytes = Emf.serialize(metafile)
+    expect(bytes.bytesize).to eq(128)
+    expect(Emf.parse(bytes).records.map { |record| record.type_id.to_i }).to eq([14])
+  end
+
+  it "uses the built header layout instead of stale bookkeeping for an explicit description" do
+    micrometers = Emf::Model::Geometry::Size.new(cx: 7, cy: 9)
+    options = { slack: 0, padding: "\0" * 3, description: "x", szl_micrometers: micrometers }
+    first = Emf.serialize(build_metafile(**options), canonical: true)
+    stale = build_metafile(**options, n_description: 1, off_description: 88)
+
+    expect(Emf.serialize(stale, canonical: true)).to eq(first)
+    expect(first.unpack1("V", offset: 4)).to eq(112)
+    expect(first.unpack("l<2", offset: 100)).to eq([7, 9])
+    expect(first.unpack1("V", offset: 64)).to eq(108)
+  end
+
   def with_backend(settings)
     previous = settings.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
     ENV.update(settings)
@@ -69,6 +91,19 @@ RSpec.describe "Canonical EMF serialization" do
   end
 
   shared_examples "canonical short headers" do |backend|
+    it "keeps the 108-byte layout without a description when the pixel format overlaps micrometers" do
+      expect(Emf.backend).to eq(backend)
+      header = [1, 108, *Array.new(8, 0), 0x464d4520, 0x10000, 128, 2, 1,
+                *Array.new(7, 0), 8, 100, 0, 11, 12].pack("V*")
+      bytes = header + [14, 20, 0, 16, 20].pack("V*")
+      parsed = Emf.parse(bytes)
+      model = parsed.header
+
+      expect([model.cb_pixel_format.to_i, model.off_pixel_format.to_i, model.szl_micrometers.cx,
+              model.szl_micrometers.cy, model.trailing.bytesize]).to eq([8, 100, 11, 12, 0])
+      expect(Emf.serialize(parsed)).to eq(bytes)
+    end
+
     [[88, "A", 92], [88, "AB", 96], [100, "A", 104]].each do |fixed_size, description, total_size|
       it "round-trips an explicit description in a #{total_size}-byte header" do
         expect(Emf.backend).to eq(backend)
