@@ -82,6 +82,14 @@ RSpec.describe "Canonical EMF serialization" do
     expect(first.unpack1("V", offset: 64)).to eq(108)
   end
 
+  { "binary bytes" => "\xff\xfe".b, "invalid UTF-8" => "a\xffb" }.each do |label, description|
+    it "raises SerializeError for an explicit description containing #{label}" do
+      metafile = build_metafile(slack: 0, padding: "\0" * 3, description: description)
+
+      expect { Emf.serialize(metafile, canonical: true) }.to raise_error(Emf::SerializeError, /description/)
+    end
+  end
+
   def with_backend(settings)
     previous = settings.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
     ENV.update(settings)

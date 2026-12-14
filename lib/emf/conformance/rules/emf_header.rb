@@ -76,10 +76,12 @@ module Emf
 
       # HeaderExtension1 (and with it the pixel format fields) exists only when
       # the variable-length data starts at byte 100 or later (MS-EMF 2.3.4.2,
-      # HeaderSize rule); a description at byte 88 means the original 88-byte header.
+      # HeaderSize rule). Use the declared description offset even when its
+      # length is invalid: bytes there do not become pixel-format fields.
       def extension1?(header)
-        Emr::Binary::Header.fixed_size(header.n_size.to_i, header.n_description.to_i, header.off_description.to_i,
-                                       header.cb_pixel_format.to_i, header.off_pixel_format.to_i) >= 100
+        return header.n_size.to_i >= 100 if header.n_description.to_i.zero?
+
+        header.off_description.to_i >= 100
       end
 
       def pixel_format_bounds(context)

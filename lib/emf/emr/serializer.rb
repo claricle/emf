@@ -90,8 +90,7 @@ module Emf
         end
 
         fixed_size = bytes.bytesize - header.trailing.bytesize
-        text = explicit.encode(Encoding::UTF_8).sub(/\0+\z/, "")
-        description = "#{text}\0".encode(Encoding::UTF_16LE).b
+        description = encode_explicit_description(explicit)
         bytes = bytes.byteslice(0, fixed_size)
         bytes[60, 8] = [description.bytesize / 2, fixed_size].pack("V2")
         pad(bytes << description)
@@ -101,6 +100,15 @@ module Emf
         end
         bytes << pixel_format if pixel_format
         bytes
+      end
+
+      def encode_explicit_description(explicit)
+        text = explicit.encode(Encoding::UTF_8)
+        raise SerializeError, "invalid encoding in explicit EMF description" unless text.valid_encoding?
+
+        "#{text.sub(/\0+\z/, '')}\0".encode(Encoding::UTF_16LE).b
+      rescue EncodingError
+        raise SerializeError, "invalid encoding in explicit EMF description"
       end
 
       def zero_pixel_format_reserved(bytes, header)

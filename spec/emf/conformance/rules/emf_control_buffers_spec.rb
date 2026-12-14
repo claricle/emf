@@ -31,6 +31,15 @@ RSpec.describe "Emf::Conformance control-record buffer rules" do
     expect(fired(bytes)).to be_empty
   end
 
+  %i[strict tolerant].each do |profile|
+    it "reports only the oversized description in the corrupted corpus header under #{profile}" do
+      bytes = Emf::SpecSupport::FixturePath.read_fixture("emf-corrupted", "bad_corrupted_2014-12-14-080539.emf")
+      header_findings = reports(bytes, profile: profile).diagnostics.map(&:requirement_id).grep(/\Aemf\.header\./)
+
+      expect(header_findings).to eq(["emf.header.description_bounds"])
+    end
+  end
+
   it "accepts the GDI layout of an EOF palette at offset 16 and an empty EOF" do
     expect(fired(support.file(header: support.header(n_pal_entries: 0), eof: support.eof(entries: 0)))).to be_empty
     expect(fired(support.file(header: support.header(n_pal_entries: 3), eof: support.eof(entries: 3)))).to be_empty
