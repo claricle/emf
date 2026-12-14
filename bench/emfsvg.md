@@ -9,7 +9,7 @@ EMFSVG_PATH=/path/to/emfsvg ruby bench/emfsvg.rb \
   --output tmp/bench/emfsvg-ruby.json --rss-limit-mb 512
 ```
 
-The default consumer commit is `101356dcf673841fda0693076131bca7a0f34948`.
+The default consumer commit is `408928aa53a69cd1c0ac4296edfe7281d07509ee`.
 `--revision SHA` selects another explicit pin. A different HEAD or tracked consumer
 changes exits 2 before measurements. Both `--backend ruby` and `--backend native`
 force that parser backend in every warm and cold child, overriding `EMF_BACKEND`.

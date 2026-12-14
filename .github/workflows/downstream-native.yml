@@ -14,7 +14,7 @@ permissions:
 
 env:
   # Keep in sync with script/downstream_native_goldens (PINNED_REVISION) and bench/emfsvg.md.
-  EMFSVG_REVISION: 101356dcf673841fda0693076131bca7a0f34948
+  EMFSVG_REVISION: 408928aa53a69cd1c0ac4296edfe7281d07509ee
 
 jobs:
   downstream:
@@ -44,6 +44,25 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true
           working-directory: emfsvg
+
+      # The consumer's golden specs refuse to load unless EMF_FIXTURE_ROOT is a
+      # checkout of emf at the revision its parity manifest pins, the same way
+      # the consumer's own CI materializes it.
+      - name: Materialize the consumer's parity corpus
+        run: |
+          corpus_revision="$(ruby -ryaml -e '
+            manifest = YAML.safe_load_file("emfsvg/spec/fixtures/parity_manifest.yml")
+            revision = manifest.fetch("provenance").fetch("corpus").fetch("revision")
+            abort "Expected a full lowercase corpus SHA" unless /\A[0-9a-f]{40}\z/.match?(revision)
+            puts revision
+          ')"
+          corpus_root="$RUNNER_TEMP/emfsvg-parity-corpus"
+          git init -q "$corpus_root"
+          git -C "$corpus_root" remote add origin https://github.com/claricle/emf.git
+          git -C "$corpus_root" fetch -q --depth 1 origin "$corpus_revision"
+          git -C "$corpus_root" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$corpus_root" rev-parse HEAD)" = "$corpus_revision"
+          echo "EMF_FIXTURE_ROOT=$corpus_root" >> "$GITHUB_ENV"
 
       # The goldens were generated against macOS system fonts; emfsvg resolves glyph indices
       # through fc-match, so this job runs on macOS rather than on Liberation/DejaVu.
