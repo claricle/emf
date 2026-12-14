@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require_relative "../support/native_library_context"
 
 RSpec.describe "Canonical EMF serialization" do
   let(:fixture_root) { Emf::SpecSupport::FixturePath.fixtures_root }
@@ -59,21 +60,52 @@ RSpec.describe "Canonical EMF serialization" do
     expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
   end
 
-  [[88, "A", 92], [88, "AB", 96], [100, "A", 104]].each do |fixed_size, description, total_size|
-    it "round-trips an explicit description in a #{total_size}-byte header" do
-      metafile = build_metafile(slack: 0, padding: "\0" * 3, description: description, fixed_size: fixed_size)
-      bytes = Emf.serialize(metafile, canonical: true)
-      parsed = Emf.parse(bytes)
-      header = parsed.header
+  def with_backend(settings)
+    previous = settings.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
+    ENV.update(settings)
+    yield
+  ensure
+    ENV.update(previous)
+  end
 
-      expect(header.n_size).to eq(total_size)
-      expect(header.off_description).to eq(fixed_size)
-      expect(header.trailing.bytesize).to eq(total_size - fixed_size)
-      expect(header.description_bytes).to eq("#{description}\0".encode(Encoding::UTF_16LE).b)
-      expect([header.cb_pixel_format, header.off_pixel_format, header.b_open_gl].map(&:to_i)).to eq([0, 0, 0])
-      expect(header.pixel_format_bytes).to be_nil
-      expect(Emf.serialize(parsed, canonical: true)).to eq(bytes)
+  shared_examples "canonical short headers" do |backend|
+    [[88, "A", 92], [88, "AB", 96], [100, "A", 104]].each do |fixed_size, description, total_size|
+      it "round-trips an explicit description in a #{total_size}-byte header" do
+        expect(Emf.backend).to eq(backend)
+        metafile = build_metafile(slack: 0, padding: "\0" * 3, description: description, fixed_size: fixed_size)
+        bytes = Emf.serialize(metafile, canonical: true)
+        parsed = Emf.parse(bytes)
+        header = parsed.header
+
+        expect(header.n_size).to eq(total_size)
+        expect(header.off_description).to eq(fixed_size)
+        expect(header.trailing).to eq(bytes.byteslice(fixed_size, total_size - fixed_size))
+        expect(header.description_bytes).to eq("#{description}\0".encode(Encoding::UTF_16LE).b)
+        expect([header.cb_pixel_format, header.off_pixel_format, header.b_open_gl].map(&:to_i)).to eq([0, 0, 0])
+        expect(header.pixel_format_bytes).to be_nil
+        expect(Emf.serialize(parsed, canonical: true)).to eq(bytes)
+      end
     end
+  end
+
+  context "with the Ruby backend" do
+    around { |example| with_backend("EMF_BACKEND" => "ruby") { example.run } }
+
+    include_examples "canonical short headers", :ruby
+  end
+
+  context "with the native snapshot backend" do
+    include_context "with native library"
+
+    around do |example|
+      with_backend("EMF_BACKEND" => "native", "EMF_NATIVE_LIBRARY" => library) { example.run }
+    end
+
+    before do
+      expect(Emf::Native.backend).to be_a(Emf::Native::Adapter)
+    end
+
+    include_examples "canonical short headers", :native
   end
 
   it "preserves a parsed description with an embedded NUL and double terminator" do
