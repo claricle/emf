@@ -43,5 +43,7 @@ jobs:
           seed="$INPUT_SEED"
           if [ -z "$seed" ]; then seed=$(ruby -e 'puts rand(1..99_999)'); fi
           echo "EMF_FUZZ_ITERATIONS=$EMF_FUZZ_ITERATIONS"
-          echo "RSpec seed: $seed (rerun: bundle exec rspec spec/emf/property --seed $seed)"
+          export EMF_FUZZ_SEED="$seed"
+          echo "EMF_FUZZ_SEED=$EMF_FUZZ_SEED"
+          echo "RSpec seed: $seed (rerun: EMF_FUZZ_ITERATIONS=$EMF_FUZZ_ITERATIONS EMF_FUZZ_SEED=$seed bundle exec rspec spec/emf/property --seed $seed)"
           bundle exec rspec spec/emf/property --seed "$seed"
