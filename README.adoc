@@ -8,6 +8,9 @@ metafile formats:
 * **EMF+** — Enhanced Metafile Plus (see MS-EMFPLUS; embedded in EMF
   via `EMR_COMMENT` records)
 
+The native backend uses either the gem's `emf-rs/` snapshot ABI or the primary
+`claricle/emf-rs` engine's record ABI; see link:docs/native-lineage.adoc[native Rust lineage].
+
 It reads binary input into an OOP domain model and serialises the model
 back to binary. It is the parsing half of the upcoming `emfsvg` gem
 (EMF <-> SVG transformation). It replaces the FFI-based `emf2svg-ruby`
@@ -21,7 +24,8 @@ wrapper around the GPLv2 `libemf2svg` C library.
 * **WMF**: standard and placeable headers, records and binary serialization
   are implemented.
 * **Native backend**: two bindings, chosen by the ABI of the installed library
-  (<<Native library ABIs>>). The snapshot ABI binding (Rust decoding and a Ruby
+  (<<Native library ABIs>>; link:docs/native-lineage.adoc[tree lineage]).
+  The gem's `emf-rs/` snapshot ABI binding (Rust decoding and a Ruby
   adapter) matches the Ruby backend on the valid and corrupt fixture corpora,
   every EMF record type and mutated WMF input. The record ABI binding of the
   https://github.com/claricle/emf-rs[emf-rs] workspace frames EMF and EMF+
@@ -89,6 +93,11 @@ ABI library is reached through `EMF_NATIVE_LIBRARY`.
 
 [[Native library ABIs]]
 === Native library ABIs
+
+The snapshot ABI comes from this gem's `emf-rs/` copy; the record ABI comes
+from the primary `claricle/emf-rs` engine repository. See
+link:docs/native-lineage.adoc[native Rust lineage] for the crates, copy direction
+and pinned upstream revision.
 
 The binding is chosen from the symbols the installed library exports, never
 from its file name or version:
