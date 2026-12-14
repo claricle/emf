@@ -101,7 +101,7 @@ RSpec.describe Emf::Coverage::Counter do
       output = File.join(dir, "coverage.json")
       _stdout, stderr, status = Open3.capture3(
         { "CORPUS" => "#{root}/spec/fixtures/wmf", "OUTPUT" => output, "EMF_BACKEND" => "native" },
-        "bundle", "exec", "rake", "-f", "./lib/tasks/coverage.rake", "coverage:records", chdir: root
+        "bundle", "exec", "rake", "coverage:records", chdir: root
       )
       expect(status.success?).to be(true), stderr
       expect(JSON.parse(File.read(output))).to eq(counter.rows)
