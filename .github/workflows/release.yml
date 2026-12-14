@@ -245,7 +245,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: ${{ !inputs.dry_run && inputs.next_version == 'skip' }}
+    if: ${{ !inputs.dry_run }}
     needs: [version, verify]
     runs-on: ubuntu-latest
     permissions:
