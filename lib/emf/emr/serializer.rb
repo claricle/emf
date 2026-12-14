@@ -126,7 +126,7 @@ module Emf
       def canonical_record(record)
         raise SerializeError, "cannot serialize #{record.class}" unless record.is_a?(Model::Emr::Records::WireAdapter)
 
-        bytes = record.to_binary_s
+        bytes = record.to_binary_s.dup
         return bytes if record.wire_class == Binary::Records::Raw
         return canonical_comment(bytes) if record.wire_class == Binary::Records::Comment
 
@@ -134,10 +134,29 @@ module Emf
         data_end = payload_end(bytes, type) || (bytes.bytesize - record.suffix.bytesize)
         alignment = -data_end % 4
         zero_field(bytes, data_end, alignment) if bytes.bytesize == data_end + alignment
+        zero_ext_text_out_w_padding(bytes) if type == 84
         canonical_reserved_fields(bytes, type)
         pad(bytes)
         bytes[4, 4] = [bytes.bytesize].pack("V")
         bytes
+      end
+
+      def zero_ext_text_out_w_padding(bytes)
+        return if bytes.bytesize < 60
+
+        chars, string_offset, options = bytes.unpack("V3", offset: 44)
+        fixed_size = options.anybits?(0x100) ? 60 : 76 # ETO_NO_RECT
+        return if bytes.bytesize < fixed_size || chars.zero? || string_offset < fixed_size
+
+        string_end = string_offset + (chars * 2)
+        alignment = -string_end % 4
+        dx_offset = bytes.unpack1("V", offset: fixed_size - 4)
+        dx_length = chars * (options.anybits?(0x2000) ? 8 : 4) # ETO_PDY
+        # Only the alignment gap immediately before a complete Dx array is
+        # known padding; larger gaps and malformed layouts remain opaque.
+        return unless dx_offset == string_end + alignment && dx_offset + dx_length <= bytes.bytesize
+
+        zero_field(bytes, string_end, alignment)
       end
 
       def canonical_comment(bytes)

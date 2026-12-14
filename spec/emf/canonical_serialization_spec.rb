@@ -60,6 +60,74 @@ RSpec.describe "Canonical EMF serialization" do
     expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
   end
 
+  it "documents the explicit description and opaque header error beside the description rule" do
+    document = File.read(File.expand_path("../../docs/canonical-serialization.adoc", __dir__))
+    description_rule = document.split("|`nDescription`, `offDescription`", 2).last.split("|Target", 2).first
+
+    expect(description_rule).to match(/explicit description.*opaque.*Header#trailing.*raises.*SerializeError/m)
+  end
+
+  it "rejects an explicit description combined with opaque header trailing bytes" do
+    metafile = build_metafile(slack: 0, padding: "\0" * 3, description: "title", trailing: "opaque".b)
+
+    expect { Emf.serialize(metafile, canonical: true) }.to raise_error(Emf::SerializeError, /opaque header bytes/)
+  end
+
+  shared_examples "canonical text padding" do
+    %w[EA-test-file-001.emf EA-test-file-002.emf].each do |fixture|
+      it "zeroes internal EXTTEXTOUTW alignment padding in #{fixture}" do
+        original = File.binread(File.join(fixture_root, "emf-ea", fixture))
+        parsed = Emf.parse(original)
+        index = parsed.records.index do |record|
+          record.type_id.to_i == 84 && record.wire.n_chars.to_i == 51 && record.wire.off_string.to_i == 76
+        end
+        expect(index).not_to be_nil
+        record = parsed.records.fetch(index)
+        expect(record.wire.off_dx.to_i).to eq(180)
+        changed = original.dup
+        changed[record.offset + 178, 2] = "\xab\xcd".b
+        changed_model = Emf.parse(changed)
+        before = changed_model.records.fetch(index).to_binary_s
+
+        canonical = Emf.serialize(changed_model, canonical: true)
+        expect(canonical).to eq(Emf.serialize(parsed, canonical: true))
+        output_record = Emf.parse(canonical).records.fetch(index)
+        expect(output_record.to_binary_s.byteslice(178, 2)).to eq("\0\0".b)
+        expect(output_record.wire.string_bytes).to eq(record.wire.string_bytes)
+        expect(output_record.wire.dx).to eq(record.wire.dx)
+        expect(Emf.serialize(Emf.parse(canonical), canonical: true)).to eq(canonical)
+        expect(changed_model.records.fetch(index).to_binary_s).to eq(before)
+        expect(Emf.serialize(changed_model)).to eq(changed)
+      end
+    end
+  end
+
+  [0, 0x100, 0x2000, 0x2100].each do |options|
+    it "normalizes EXTTEXTOUTW padding with options #{options} without changing text or Dx data" do
+      built = build_metafile(slack: 0, padding: "\0" * 3)
+      fixed_size = options.anybits?(0x100) ? 60 : 76
+      dx = options.anybits?(0x2000) ? [7, 11] : [7]
+      text = adapter.build(records::ExtTextOutW, i_type: 84, n_chars: 1, off_string: fixed_size,
+                                                 f_options: options, off_dx: fixed_size + 4,
+                                                 trailing: "x\0\xab\xcd".b + dx.pack("V*"))
+      metafile = Emf::Model::Metafile.new(format: :emf, header: built.header, records: [text, built.records.last])
+      canonical = Emf.parse(Emf.serialize(metafile, canonical: true)).records.first
+
+      expect(canonical.to_binary_s).to eq(text.to_binary_s.sub("\xab\xcd".b, "\0\0".b))
+      expect(canonical.wire.string_bytes).to eq("x\0".b)
+      expect(canonical.wire.dx).to eq(dx)
+    end
+  end
+
+  it "preserves opaque EXTTEXTOUTW gaps larger than alignment padding" do
+    built = build_metafile(slack: 0, padding: "\0" * 3)
+    text = adapter.build(records::ExtTextOutW, i_type: 84, n_chars: 1, off_string: 76, off_dx: 84,
+                                               trailing: "x\0opaque".b + [7].pack("V"))
+    metafile = Emf::Model::Metafile.new(format: :emf, header: built.header, records: [text, built.records.last])
+
+    expect(Emf.parse(Emf.serialize(metafile, canonical: true)).records.first.to_binary_s).to eq(text.to_binary_s)
+  end
+
   it "preserves the built header layout when description bookkeeping points into its extensions" do
     built = build_metafile(slack: 0, padding: "\0" * 3, n_description: 2, off_description: 100)
     metafile = Emf::Model::Metafile.new(format: :emf, header: built.header, records: [built.records.last])
@@ -135,6 +203,7 @@ RSpec.describe "Canonical EMF serialization" do
     around { |example| with_backend("EMF_BACKEND" => "ruby") { example.run } }
 
     include_examples "canonical short headers", :ruby
+    include_examples "canonical text padding"
   end
 
   context "with the native snapshot backend" do
@@ -149,6 +218,7 @@ RSpec.describe "Canonical EMF serialization" do
     end
 
     include_examples "canonical short headers", :native
+    include_examples "canonical text padding"
   end
 
   it "preserves a parsed description with an embedded NUL and double terminator" do
