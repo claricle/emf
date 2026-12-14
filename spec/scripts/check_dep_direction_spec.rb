@@ -14,7 +14,7 @@ RSpec.describe "script/check_dep_direction" do
   end
 
   def metadata_with(edges)
-    members = %w[emf-core emf-ffi png-model dib-model dib-png]
+    members = %w[emf emf-ffi png-model dib-model dib-png]
     dependencies = Hash.new { |hash, crate| hash[crate] = [] }
     edges.each do |from, to, kind|
       dependencies[from] << { "name" => to, "kind" => kind == "normal" ? nil : kind, "path" => "/#{to}", "optional" => false }

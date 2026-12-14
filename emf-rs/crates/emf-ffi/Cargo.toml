@@ -1,14 +1,15 @@
 [package]
 name = "emf-ffi"
-version = "0.0.0"
+version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
-description = "C interface to the EMF framing core"
+repository.workspace = true
+publish = false
+description = "C interface to the EMF model"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-emf-core = { path = "../emf-core" }
+emf = { path = "../emf", version = "0.1.0" }

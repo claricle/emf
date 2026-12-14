@@ -38,16 +38,16 @@ same revision, followed by the phase-wide checks below.
 
 | Path | Planned responsibility |
 | --- | --- |
-| `emf-rs/Cargo.toml` | Workspace containing `crates/emf-core` and `crates/emf-ffi` |
+| `emf-rs/Cargo.toml` | Workspace containing `crates/emf` and `crates/emf-ffi` |
 | `emf-rs/Cargo.lock` | Locked build dependencies |
-| `emf-rs/crates/emf-core/src/lib.rs` | Rust parse, detect and serialize entry points |
-| `emf-rs/crates/emf-core/src/model.rs` | Owned document, header, typed record, raw record and diagnostic types |
-| `emf-rs/crates/emf-core/src/limits.rs` | Input, allocation and work budgets shared by readers |
-| `emf-rs/crates/emf-core/src/reader.rs` | Checked little-endian reads, slicing and budget accounting |
-| `emf-rs/crates/emf-core/src/emf/` | EMF header, record-family parsers and serialization |
-| `emf-rs/crates/emf-core/tests/fixture_parity.rs` | Shared manifest-driven integration tests |
+| `emf-rs/crates/emf/src/lib.rs` | Rust parse, detect and serialize entry points |
+| `emf-rs/crates/emf/src/model.rs` | Owned document, header, typed record, raw record and diagnostic types |
+| `emf-rs/crates/emf/src/limits.rs` | Input, allocation and work budgets shared by readers |
+| `emf-rs/crates/emf/src/reader.rs` | Checked little-endian reads, slicing and budget accounting |
+| `emf-rs/crates/emf/src/emf/` | EMF header, record-family parsers and serialization |
+| `emf-rs/crates/emf/tests/fixture_parity.rs` | Shared manifest-driven integration tests |
 
-`emf-core` must contain no Ruby, BinData, Fiddle or C ABI types and must build and
+`emf` must contain no Ruby, BinData, Fiddle or C ABI types and must build and
 test without a Ruby runtime. `emf-ffi` depends on it; the reverse dependency is
 forbidden. Proposed Rust entry points are `detect_format(&[u8])`,
 `parse(&[u8], &ParseLimits) -> Result<Document, ParseFailure>`, and
@@ -118,8 +118,8 @@ make allocator aborts or process-wide exhaustion catchable.
 ```sh
 cargo fmt --manifest-path emf-rs/Cargo.toml --all -- --check
 cargo clippy --manifest-path emf-rs/Cargo.toml --workspace --all-targets -- -D warnings
-cargo test --manifest-path emf-rs/Cargo.toml -p emf-core
-cargo test --manifest-path emf-rs/Cargo.toml -p emf-core --test fixture_parity
+cargo test --manifest-path emf-rs/Cargo.toml -p emf
+cargo test --manifest-path emf-rs/Cargo.toml -p emf --test fixture_parity
 ```
 
 Formatting, Clippy and standalone core tests run against the implemented workspace.
@@ -129,7 +129,7 @@ all 231 fixture files match the checked-in hash/length inventory, and independen
 SHA-256 known-answer controls pass. This establishes standalone unchanged-byte
 preservation, not complete typed-field or malformed-input parity. Index
 regeneration and corpus-selection rules are documented in
-`emf-rs/crates/emf-core/tests/support/README.md`. Current bounded test results
+`emf-rs/crates/emf/tests/support/README.md`. Current bounded test results
 are recorded in [progress](10-progress.md).
 Acceptance requires all 208 valid fixtures to retain exact bytes, complete typed
 coverage against the inventory, reviewed malformed-input differences, passing

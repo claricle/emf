@@ -1,7 +1,7 @@
 //! Shared real fuzz entry points, also executable by the stable corpus driver.
 pub mod bitmap;
 
-use emf_core::{emf_plus, wmf, ParseLimits};
+use emf::{emf_plus, wmf, ParseLimits};
 use emf_ffi::*;
 use std::{mem::size_of, ptr, slice};
 
@@ -18,8 +18,8 @@ pub fn limits() -> ParseLimits {
 
 pub fn parse(data: &[u8]) {
     let limits = limits();
-    let _ = emf_core::detect_format(data);
-    if let Ok(document) = emf_core::parse(data, &limits) {
+    let _ = emf::detect_format(data);
+    if let Ok(document) = emf::parse(data, &limits) {
         // Exercise nested comments and typed object decoders within their budgets.
         let _ = document.structured_emf_plus(&limits);
     }
@@ -31,11 +31,11 @@ pub fn parse(data: &[u8]) {
 
 pub fn serialize(data: &[u8]) {
     let limits = limits();
-    if let Ok(document) = emf_core::parse(data, &limits) {
-        let bytes = emf_core::serialize(&document).expect("unchanged EMF serializes");
+    if let Ok(document) = emf::parse(data, &limits) {
+        let bytes = emf::serialize(&document).expect("unchanged EMF serializes");
         // Native framing retains recovered/unframed/trailing bytes too.
         assert_eq!(bytes, data);
-        let reparsed = emf_core::parse(&bytes, &limits).expect("EMF reparses");
+        let reparsed = emf::parse(&bytes, &limits).expect("EMF reparses");
         assert_eq!(reparsed, document);
     }
     if let Ok(document) = wmf::parse(data, &limits) {

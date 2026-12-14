@@ -1,10 +1,10 @@
 [package]
 name = "png-model"
-version = "0.0.0"
+version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
 description = "PNG chunk-tree model: strict decode, pixel surface, and byte-faithful serializer"
 
 [dependencies]

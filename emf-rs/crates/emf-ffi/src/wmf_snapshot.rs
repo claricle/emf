@@ -2,7 +2,7 @@
 //! Only Ruby's public WMF model families receive payloads. Other records retain
 //! their source spans and remain opaque, even when the native core knows more.
 use super::*;
-use emf_core::wmf::{
+use emf::wmf::{
     bitmap::BitmapRecord as M, brush::BrushRecord as B, geometry::GeometryRecord as G,
     objects::ObjectIssue, objects::ObjectKind, region::RegionRecord as R, state::StateRecord as S,
     text::TextRecord as T, DiagnosticKind as D, Document, Record, TypedRecord,
@@ -711,10 +711,7 @@ fn ruby_text_view(doc: &Document) -> Result<Option<Document>, Failure> {
     for record in doc.records().iter().filter(|r| needs_view(r)) {
         bytes[record.offset() + 13] &= !0x20;
     }
-    Ok(Some(emf_core::wmf::parse(
-        &bytes,
-        &emf_core::ParseLimits::default(),
-    )?))
+    Ok(Some(emf::wmf::parse(&bytes, &emf::ParseLimits::default())?))
 }
 
 /// Return an owned WMFS v1 snapshot of the current WMF document. Output is
@@ -741,8 +738,8 @@ pub unsafe extern "C" fn emf_wmf_document_snapshot(
             .document;
         let current;
         let doc = if doc.is_edited() {
-            let bytes = emf_core::wmf::serialize(doc)?;
-            current = emf_core::wmf::parse(&bytes, &emf_core::ParseLimits::default())?;
+            let bytes = emf::wmf::serialize(doc)?;
+            current = emf::wmf::parse(&bytes, &emf::ParseLimits::default())?;
             &current
         } else {
             doc
@@ -780,7 +777,7 @@ mod tests {
         }
         let size = source.len() as u32 / 2;
         source[6..10].copy_from_slice(&size.to_le_bytes());
-        let doc = emf_core::wmf::parse(&source, &emf_core::ParseLimits::default()).unwrap();
+        let doc = emf::wmf::parse(&source, &emf::ParseLimits::default()).unwrap();
         let bytes = encode(&doc, 395, doc.source()).unwrap_or_else(|e| panic!("{:?}", e.message));
         assert_eq!(bytes.len(), 395);
         assert_eq!(
@@ -794,7 +791,7 @@ mod tests {
             1, 0, 9, 0, 0, 3, 18, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0x42, 1, 3, 0, 0xff,
             0xff, 0x80, 0, 3, 0, 0, 0, 0, 0,
         ];
-        let doc = emf_core::wmf::parse(&source, &emf_core::ParseLimits::default()).unwrap();
+        let doc = emf::wmf::parse(&source, &emf::ParseLimits::default()).unwrap();
         let bytes = encode(&doc, 214, doc.source()).unwrap_or_else(|e| panic!("{:?}", e.message));
         assert_eq!(bytes.len(), 214);
         assert_eq!(
@@ -809,7 +806,7 @@ mod tests {
         ];
         source.extend_from_slice(&[0; 18]);
         source.extend_from_slice(&[0x80, 0xff, 3, 0, 0, 0, 0, 0]);
-        let doc = emf_core::wmf::parse(&source, &emf_core::ParseLimits::default()).unwrap();
+        let doc = emf::wmf::parse(&source, &emf::ParseLimits::default()).unwrap();
         let bytes = encode(&doc, 246, doc.source()).unwrap_or_else(|e| panic!("{:?}", e.message));
         assert_eq!(bytes.len(), 246);
         assert_eq!(
@@ -822,7 +819,7 @@ mod tests {
         let source = [
             1, 0, 9, 0, 0, 3, 12, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0,
         ];
-        let doc = emf_core::wmf::parse(&source, &emf_core::ParseLimits::default()).unwrap();
+        let doc = emf::wmf::parse(&source, &emf::ParseLimits::default()).unwrap();
         let bytes = encode(&doc, 160, doc.source()).unwrap_or_else(|e| panic!("{:?}", e.message));
         assert_eq!(bytes.len(), 160);
         assert_eq!(

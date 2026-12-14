@@ -40,7 +40,7 @@ without redesigning its contracts:
 ```text
 emf-rs/
   Cargo.toml, Cargo.lock, rust-toolchain.toml
-  crates/emf-core/           # owned bytes, typed records, validation, serialization
+  crates/emf/           # owned bytes, typed records, validation, serialization
   crates/emf-ffi/            # C ABI and generated/checked public header
   fuzz/                     # fuzz targets and seed manifest for existing fixtures
 lib/emf/

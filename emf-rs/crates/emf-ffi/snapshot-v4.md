@@ -9,7 +9,7 @@ Where snapshot v1→v3 transport the EMF MODEL out of `emf-ffi`, schema 4
 transports the TRANSFORMER OUTPUT in: EMF metafile bytes go in, the emfsvg
 renderer's SVG bytes come out. The conversion itself lives in the
 conversion-hub workspace (claricle/vectory, `vectory-rs/crates/eikogram-ffi`),
-which composes the landed pipeline — `emf-core` (the EMF model) →
+which composes the landed pipeline — `emf` (the EMF model) →
 `emf-to-eikogram` (the VIM) → `eikogram-to-svg` (the SVG model through the
 `EmfsvgSvgBuilder` serialize profile) → bytes. This crate adds no rendering
 semantics; this document specifies the ABI surface it must keep.
@@ -58,7 +58,7 @@ constructs the named error from them.
 | --- | --- | --- |
 | 0 | success | — |
 | 1 | bad call (unreadable input pointer) | `ArgumentError` |
-| 2 | the emf-core parse failed | `ParseError` |
+| 2 | the emf parse failed | `ParseError` |
 | 3 | the transformer raised | `RenderError`, `ResourceLimitError` |
 | 4 | the SVG model refused serialization | `RenderError` |
 

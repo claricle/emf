@@ -33,6 +33,7 @@ module Emf
         DATA_BLEND_FACTORS_H = 0x08
         DATA_BLEND_FACTORS_V = 0x10
         DATA_FOCUS_SCALES = 0x40
+        DATA_GAMMA_CORRECTED = 0x80
 
         P = Records::Primitives
         private_constant :P
@@ -283,7 +284,31 @@ module Emf
         def image = body.parts[:image]
         def unknown_data = body.parts[:unknown_data]
 
+        # Explicit brush colors in field order, followed by any preset blend colors.
+        # Texture pixels are part of the image, so texture brushes return no colors.
+        def colors
+          case brush_type
+          when SOLID then [data.solid_color]
+          when HATCH then [data.fore_color, data.back_color]
+          when LINEAR_GRADIENT then [data.start_color, data.end_color, *preset_colors]
+          when PATH_GRADIENT then [data.center_color, *surrounding_colors.surrounding_color, *preset_colors]
+          else []
+          end
+        end
+
+        # The gamma flag describes interpolation and leaves the stored colors unchanged.
+        def gamma_corrected?
+          case brush_type
+          when TEXTURE, LINEAR_GRADIENT, PATH_GRADIENT
+            brush_data_flags.anybits?(DATA_GAMMA_CORRECTED)
+          else
+            false
+          end
+        end
+
         private
+
+        def preset_colors = blend_colors&.blend_colors
 
         def read_body(data, logical)
           Reader.new(data).read

@@ -632,7 +632,7 @@ fn normalized_drawing_and_text_cover_operations_encodings_arrays_and_presence() 
 
 #[test]
 fn normalized_effects_preserve_all_subtypes_guid_bits_counts_and_unknown_buffers() {
-    use emf_core::emf_plus::Effect;
+    use emf::emf_plus::Effect;
     // GUID selection uses core's public identity; expected payloads are built from
     // explicit wire values independently of the FFI encoder.
     let effects = [
@@ -836,14 +836,12 @@ fn word_array(values: &[u32]) -> Vec<u8> {
 }
 fn add_object_case(
     cases: &mut Vec<(Vec<u8>, u32, Vec<u8>)>,
-    value: emf_core::emf_plus::ObjectData,
+    value: emf::emf_plus::ObjectData,
     expected: Vec<u8>,
 ) {
     let index = cases.len();
     let object_type = value.object_type();
-    let body = value
-        .serialize(&emf_core::SerializeLimits::default())
-        .unwrap();
+    let body = value.serialize(&emf::SerializeLimits::default()).unwrap();
     let mut typed = object_prefix(index, index, None, true);
     typed.extend(words(&[7, object_type as u32]));
     typed.extend(expected);
@@ -856,7 +854,7 @@ fn add_object_case(
 
 #[test]
 fn normalized_objects_cover_scalars_strings_images_unknown_and_redefinitions() {
-    use emf_core::emf_plus::*;
+    use emf::emf_plus::*;
     let mut cases = vec![];
     let version = 0xdbc01002;
     let bits = 0x7fc12345;
@@ -1068,7 +1066,7 @@ fn normalized_object_chains_emit_once_at_first_fragment_and_keep_raw_bytes() {
 
 #[test]
 fn normalized_objects_cover_nested_paths_regions_gradients_caps_and_pen_brushes() {
-    use emf_core::emf_plus::*;
+    use emf::emf_plus::*;
     let version = 0xdbc01002;
     let nan = 0x7fc12345;
     let matrix = [nan, 0x80000000, 1, 2, 3, 4];
@@ -1382,7 +1380,7 @@ fn normalized_objects_cover_nested_paths_regions_gradients_caps_and_pen_brushes(
 
 #[test]
 fn normalized_object_optional_empty_values_and_texture_image_variants() {
-    use emf_core::emf_plus::*;
+    use emf::emf_plus::*;
     let version = 0xdbc01002;
     let mut cases = vec![];
     let pixel = PixelBitmap {
@@ -1517,12 +1515,12 @@ fn aggregate_budget_includes_retained_stages_and_output() {
         .collect::<Vec<_>>();
     // Each standalone stage fits this cap: resetting between them bypassed the
     // cumulative retained-buffer ceiling before the shared-budget integration.
-    let core_limits = emf_core::ParseLimits {
+    let core_limits = emf::ParseLimits {
         max_allocated_bytes: 100000,
         max_work_units: 4000,
         ..Default::default()
     };
-    let core_doc = emf_core::parse(&input(&[&logical]), &Default::default()).unwrap();
+    let core_doc = emf::parse(&input(&[&logical]), &Default::default()).unwrap();
     let embedded = core_doc.structured_emf_plus(&core_limits).unwrap();
     let definitions = embedded.stream.object_definitions(&core_limits).unwrap();
     for definition in definitions {

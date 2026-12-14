@@ -1,4 +1,4 @@
-use emf_core::Document;
+use emf::Document;
 
 pub const EMF_ABI_VERSION: u32 = 1;
 pub const EMF_OK: i32 = 0;
@@ -83,7 +83,7 @@ pub struct EmfErrorInfo {
 /// Owned WMF handle, distinct from an EMF document handle.
 #[repr(C)]
 pub struct WmfDocument {
-    pub(crate) document: emf_core::wmf::Document,
+    pub(crate) document: emf::wmf::Document,
 }
 
 /// Structured resource detail, independent of error message text.
