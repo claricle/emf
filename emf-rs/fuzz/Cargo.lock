@@ -27,29 +27,44 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
-name = "dib-model"
+name = "claricle-dib"
+version = "0.1.0"
+dependencies = [
+ "eikopixel",
+]
+
+[[package]]
+name = "claricle-emf"
 version = "0.1.0"
 
 [[package]]
-name = "emf"
+name = "claricle-png"
+version = "0.1.0"
+dependencies = [
+ "eikopixel",
+ "libz-sys",
+]
+
+[[package]]
+name = "eikopixel"
 version = "0.1.0"
 
 [[package]]
 name = "emf-ffi"
 version = "0.1.0"
 dependencies = [
- "emf",
+ "claricle-emf",
 ]
 
 [[package]]
 name = "emf-fuzz"
 version = "0.0.0"
 dependencies = [
- "dib-model",
- "emf",
+ "claricle-dib",
+ "claricle-emf",
+ "claricle-png",
  "emf-ffi",
  "libfuzzer-sys",
- "png-model",
 ]
 
 [[package]]
@@ -112,13 +127,6 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
-
-[[package]]
-name = "png-model"
-version = "0.1.0"
-dependencies = [
- "libz-sys",
-]
 
 [[package]]
 name = "r-efi"

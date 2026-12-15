@@ -14,7 +14,7 @@ pub use wmf_rejection::*;
 pub use wmf_snapshot::*;
 pub use wmf_view::*;
 
-use emf::{Document, Format, ParseFailure, ParseLimits, SerializeFailure};
+use claricle_emf::{Document, Format, ParseFailure, ParseLimits, SerializeFailure};
 use std::{
     fmt,
     mem::size_of,
@@ -220,7 +220,7 @@ pub unsafe extern "C" fn emf_detect(
         if out_format.is_null() {
             return Err(Failure::invalid("out_format is NULL"));
         }
-        let format = emf::detect_format(input(data, len)?)?;
+        let format = claricle_emf::detect_format(input(data, len)?)?;
         out_format.write(match format {
             Format::Emf => 1,
             Format::WmfApm => 2,
@@ -248,7 +248,7 @@ pub unsafe extern "C" fn emf_parse(
             return Err(Failure::invalid("out_document is NULL"));
         }
         let limits = limits(parse_limits)?;
-        let document = emf::parse(input(data, len)?, &limits)?;
+        let document = claricle_emf::parse(input(data, len)?, &limits)?;
         out_document.write(Box::into_raw(Box::new(EmfDocument { document })));
         Ok(())
     })
@@ -456,7 +456,7 @@ pub unsafe extern "C" fn emf_serialize(
             .as_ref()
             .ok_or_else(|| Failure::invalid("document is NULL"))?
             .document;
-        let bytes = emf::serialize(document)?;
+        let bytes = claricle_emf::serialize(document)?;
         out_buffer.write(Box::into_raw(Box::new(EmfBuffer { bytes })));
         Ok(())
     })
@@ -560,14 +560,14 @@ pub unsafe extern "C" fn emf_error_free(error: *mut EmfError) {
     }
 }
 
-fn resource_code(kind: emf::LimitKind) -> u32 {
+fn resource_code(kind: claricle_emf::LimitKind) -> u32 {
     match kind {
-        emf::LimitKind::InputBytes => 1,
-        emf::LimitKind::RecordBytes => 2,
-        emf::LimitKind::RecordCount => 3,
-        emf::LimitKind::AllocatedBytes => 4,
-        emf::LimitKind::WorkUnits => 5,
-        emf::LimitKind::OutputBytes => 6,
+        claricle_emf::LimitKind::InputBytes => 1,
+        claricle_emf::LimitKind::RecordBytes => 2,
+        claricle_emf::LimitKind::RecordCount => 3,
+        claricle_emf::LimitKind::AllocatedBytes => 4,
+        claricle_emf::LimitKind::WorkUnits => 5,
+        claricle_emf::LimitKind::OutputBytes => 6,
     }
 }
 
@@ -610,7 +610,7 @@ mod tests {
 
     #[test]
     fn resource_accessor_preserves_each_parse_limit_and_ignores_unrelated_failures() {
-        use emf::LimitKind;
+        use claricle_emf::LimitKind;
         let kinds = [
             LimitKind::InputBytes,
             LimitKind::RecordBytes,
@@ -679,27 +679,27 @@ mod tests {
         bytes[..4].copy_from_slice(&1u32.to_le_bytes());
         bytes[4..8].copy_from_slice(&88u32.to_le_bytes());
         bytes[40..44].copy_from_slice(&0x464d4520u32.to_le_bytes());
-        let document = emf::parse(&bytes, &ParseLimits::default()).unwrap();
-        assert_eq!(emf::serialize(&document).unwrap(), bytes);
+        let document = claricle_emf::parse(&bytes, &ParseLimits::default()).unwrap();
+        assert_eq!(claricle_emf::serialize(&document).unwrap(), bytes);
         for (kind, requested, limits) in [
             (
-                emf::LimitKind::OutputBytes,
+                claricle_emf::LimitKind::OutputBytes,
                 88,
-                emf::SerializeLimits {
+                claricle_emf::SerializeLimits {
                     max_output_bytes: 0,
                     ..Default::default()
                 },
             ),
             (
-                emf::LimitKind::WorkUnits,
+                claricle_emf::LimitKind::WorkUnits,
                 2,
-                emf::SerializeLimits {
+                claricle_emf::SerializeLimits {
                     max_work_units: 0,
                     ..Default::default()
                 },
             ),
         ] {
-            let failure = emf::serialize_with_limits(&document, &limits).unwrap_err();
+            let failure = claricle_emf::serialize_with_limits(&document, &limits).unwrap_err();
             assert_eq!(
                 failure,
                 SerializeFailure::LimitExceeded {

@@ -1,9 +1,10 @@
-# Release pipeline for the emf crates (etassia-rs approach).
+# Release pipeline for the claricle emf crates (etassia-rs approach).
 #
 # On every push to main, release-plz computes the next version from
 # conventional commits, opens the release PR (merging it is the release
 # decision), and publishes the touched publishable crates to crates.io
-# (emf, png-model, dib-model, dib-png; emf-ffi is publish = false).
+# (claricle-emf, claricle-png, claricle-dib, eikopixel; emf-ffi is
+# publish = false).
 #
 # Publishing authenticates through crates.io Trusted Publishing (RFC 3691):
 # the workflow's OIDC token is exchanged for a 30-minute registry token by

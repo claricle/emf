@@ -14,7 +14,7 @@ RSpec.describe "script/check_dep_direction" do
   end
 
   def metadata_with(edges)
-    members = %w[emf emf-ffi png-model dib-model dib-png]
+    members = %w[claricle-emf emf-ffi claricle-png claricle-dib eikopixel]
     dependencies = Hash.new { |hash, crate| hash[crate] = [] }
     edges.each do |from, to, kind|
       dependencies[from] << { "name" => to, "kind" => kind == "normal" ? nil : kind, "path" => "/#{to}", "optional" => false }
@@ -33,15 +33,15 @@ RSpec.describe "script/check_dep_direction" do
     expect(output).to include("self-test: all cases pass")
   end
 
-  it "fails when a format model depends on a transformer, naming the illegal edge" do
-    metadata = metadata_with([%w[png-model dib-png dev]])
+  it "fails when a format model depends on another format model, naming the illegal edge" do
+    metadata = metadata_with([%w[claricle-png claricle-dib dev]])
     Dir.mktmpdir do |dir|
       path = File.join(dir, "metadata.json")
       File.write(path, JSON.generate(metadata))
       output, status = run_script("--metadata-file", path)
       expect(status).not_to be_success
-      expect(output).to include("ILLEGAL EDGE: png-model --(dev)--> dib-png")
-      expect(output).to include("models must not depend on transformers, engines, bindings, or other models")
+      expect(output).to include("ILLEGAL EDGE: claricle-png --(dev)--> claricle-dib")
+      expect(output).to include("it may depend only on its own super-model")
     end
   end
 end

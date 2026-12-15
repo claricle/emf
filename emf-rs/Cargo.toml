@@ -1,11 +1,11 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/emf",
+    "crates/claricle-emf",
+    "crates/claricle-png",
+    "crates/claricle-dib",
+    "crates/eikopixel",
     "crates/emf-ffi",
-    "crates/png-model",
-    "crates/dib-model",
-    "crates/dib-png",
 ]
 
 [workspace.package]

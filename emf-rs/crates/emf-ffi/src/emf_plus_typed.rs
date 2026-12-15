@@ -2,13 +2,13 @@
 mod object;
 use super::emf_plus_snapshot::overflow;
 use crate::Failure;
-use emf::emf_plus::{
+use claricle_emf::emf_plus::{
     Drawing, Effect, ImageSource, PointData, Rectangle, RelativeCoordinate, TSClip, TSGraphics,
     Text,
 };
 
 pub(super) struct Sink<'a, 'b, 'c> {
-    pub budget: &'b mut emf::ParseBudget<'c>,
+    pub budget: &'b mut claricle_emf::ParseBudget<'c>,
     pub len: usize,
     pub out: Option<&'a mut Vec<u8>>,
 }

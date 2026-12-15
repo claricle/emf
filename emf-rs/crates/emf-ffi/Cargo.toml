@@ -12,4 +12,4 @@ description = "C interface to the EMF model"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-emf = { path = "../emf", version = "0.1.0" }
+claricle-emf = { path = "../claricle-emf", version = "0.1.0" }
