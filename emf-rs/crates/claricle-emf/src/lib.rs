@@ -3,9 +3,12 @@
 //!
 //! A small typed record slice supports checked edits. The [`wmf`] module adds
 //! bounded WMF framing with opaque drawing records and checked raw edits.
+//! The [`eikogram`] module implements the eikogram super-model projection
+//! (`ToDrawing` / `FromDrawing`) for the EMF [`Document`].
 
 mod bitmap;
 mod detect;
+pub mod eikogram;
 pub mod emf_plus;
 mod error;
 mod gradient;

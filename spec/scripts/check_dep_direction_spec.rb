@@ -13,8 +13,8 @@ RSpec.describe "script/check_dep_direction" do
     Open3.capture2e(RbConfig.ruby, script, *arguments, chdir: root)
   end
 
-  def metadata_with(edges)
-    members = %w[claricle-emf emf-ffi claricle-png claricle-dib eikopixel]
+  def metadata_with(edges, extra_members: [])
+    members = %w[claricle-emf emf-ffi claricle-png claricle-dib eikopixel] + extra_members
     dependencies = Hash.new { |hash, crate| hash[crate] = [] }
     edges.each do |from, to, kind|
       dependencies[from] << { "name" => to, "kind" => kind == "normal" ? nil : kind, "path" => "/#{to}", "optional" => false }
@@ -27,10 +27,32 @@ RSpec.describe "script/check_dep_direction" do
     }
   end
 
+  def run_on(metadata)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "metadata.json")
+      File.write(path, JSON.generate(metadata))
+      run_script("--metadata-file", path)
+    end
+  end
+
   it "passes its own negative self-tests" do
     output, status = run_script("--self-test")
     expect(status).to be_success
     expect(output).to include("self-test: all cases pass")
+  end
+
+  it "allows the EMF model to project through the eikogram super-model" do
+    metadata = metadata_with([%w[claricle-emf eikogram normal]], extra_members: ["eikogram"])
+    output, status = run_on(metadata)
+    expect(status).to be_success, output
+    expect(output).to include("workspace edge(s) checked - OK")
+  end
+
+  it "rejects the EMF model depending on the raster super-model instead" do
+    metadata = metadata_with([%w[claricle-emf eikopixel normal]])
+    output, status = run_on(metadata)
+    expect(status).not_to be_success
+    expect(output).to include("ILLEGAL EDGE: claricle-emf --(normal)--> eikopixel")
   end
 
   it "fails when a format model depends on another format model, naming the illegal edge" do

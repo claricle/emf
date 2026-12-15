@@ -1,8 +1,9 @@
 # Rust EMF core
 
-`claricle-emf` is a standalone, dependency-free EMF header and record parsing
-crate. It detects EMF, Aldus placeable WMF and standard WMF signatures; parsing
-WMF returns `UnsupportedFormat`.
+`claricle-emf` is the EMF header and record model: lossless parsing, a
+byte-faithful serializer, and the eikogram projection (`ToDrawing` /
+`FromDrawing`). It detects EMF, Aldus placeable WMF and standard WMF
+signatures; parsing WMF returns `UnsupportedFormat`.
 
 ```sh
 cargo test --manifest-path emf-rs/Cargo.toml -p claricle-emf
@@ -42,6 +43,18 @@ mirroring emfsvg's DibDecoder) implement `ToSurface` / `FromSurface` for their
 own models. DIB ⇄ PNG is composition through `Surface` — there is no pair
 crate — and both halves are byte-exact against the Ruby chain on the captured
 corpus fixtures under `fixtures/capture/`.
+
+The `eikogram` module implements the vector super-model projection
+(claricle/claricle#125) for the EMF model: `eikogram::ToDrawing` for `Document`
+and `eikogram::FromDrawing` for `Document`, carrying the ported EMF-model ↔
+Eikogram Drawing Model conversion (the former `emf-to-eikogram` /
+`eikogram-to-emf` pair crates; entry points `render` / `RenderOptions` and
+`drawing_to_emf` stay public for the parity harnesses). The eikogram crate is a
+rev-pinned git dependency until it publishes; the projection's vendored DIB/PNG
+raster machinery links stock zlib through `libz-sys`, the same codec dependency
+`claricle-png` carries. Format models never import one another, so the raster
+machinery stays inside this crate rather than calling `claricle-png` /
+`claricle-dib`.
 
 The remaining record families, structured EMF+, Ruby binding and full fixture
 parity remain open in `TODO.plan/03-rust-core.md`. An initial owned C ABI is

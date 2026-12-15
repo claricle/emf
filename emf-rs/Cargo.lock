@@ -23,6 +23,10 @@ dependencies = [
 [[package]]
 name = "claricle-emf"
 version = "0.1.0"
+dependencies = [
+ "eikogram",
+ "libz-sys",
+]
 
 [[package]]
 name = "claricle-png"
@@ -32,6 +36,11 @@ dependencies = [
  "libz-sys",
  "serde_json",
 ]
+
+[[package]]
+name = "eikogram"
+version = "0.1.0"
+source = "git+https://github.com/claricle/vectory?rev=3afa57ef4d87c63d8bc929232700254bd01c8f5d#3afa57ef4d87c63d8bc929232700254bd01c8f5d"
 
 [[package]]
 name = "eikopixel"
