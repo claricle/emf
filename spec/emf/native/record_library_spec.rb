@@ -24,7 +24,7 @@ RSpec.describe Emf::Native::RecordLibrary do
   end
 
   describe "#version" do
-    it "is the version of the emf crate the library wraps" do
+    it "is the version of the claricle-emf crate the library wraps" do
       expect(library.version).to match(/\A\d+\.\d+\.\d+\z/)
     end
   end

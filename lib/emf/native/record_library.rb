@@ -48,7 +48,7 @@ module Emf
         raise Unavailable, "native backend could not load: #{e.message}"
       end
 
-      # The version of the emf crate the library wraps.
+      # The version of the claricle-emf crate the library wraps.
       def version
         read_string(invoke(:emf_rs_version))
       end

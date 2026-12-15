@@ -1,0 +1,8 @@
+[package]
+name = "eikopixel"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Eikogram Pixel Model: format-free raster surface and projection traits"

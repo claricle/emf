@@ -1,5 +1,5 @@
 use super::{point, rect, u32_field, u64_field, wire_len, Error};
-use emf::{GradientFill, GradientMesh};
+use claricle_emf::{GradientFill, GradientMesh};
 
 pub(super) fn len(value: &GradientFill) -> Result<usize, Error> {
     let indexes = match &value.mesh {

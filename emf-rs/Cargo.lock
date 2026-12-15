@@ -13,27 +13,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "dib-model"
-version = "0.1.0"
-
-[[package]]
-name = "dib-png"
+name = "claricle-dib"
 version = "0.1.0"
 dependencies = [
- "dib-model",
- "png-model",
+ "eikopixel",
  "serde_json",
 ]
 
 [[package]]
-name = "emf"
+name = "claricle-emf"
+version = "0.1.0"
+
+[[package]]
+name = "claricle-png"
+version = "0.1.0"
+dependencies = [
+ "eikopixel",
+ "libz-sys",
+ "serde_json",
+]
+
+[[package]]
+name = "eikopixel"
 version = "0.1.0"
 
 [[package]]
 name = "emf-ffi"
 version = "0.1.0"
 dependencies = [
- "emf",
+ "claricle-emf",
 ]
 
 [[package]]
@@ -77,13 +85,6 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
-
-[[package]]
-name = "png-model"
-version = "0.1.0"
-dependencies = [
- "libz-sys",
-]
 
 [[package]]
 name = "proc-macro2"

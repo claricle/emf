@@ -2,7 +2,7 @@
 //! pattern-brush target, Escape subtypes, embedded EMF). They are independent of
 //! WMFS and never alter a document; callers compare them with another decoder.
 use super::*;
-use emf::wmf::{
+use claricle_emf::wmf::{
     bitmap::BitmapImage,
     brush::BrushRecord,
     dib::{Bitmap16, ColorTable, Dib, DibHeader},

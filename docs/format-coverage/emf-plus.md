@@ -11,7 +11,7 @@ rendering semantics or complete specification conformance.
 
 The specification enumerates 58 record types (0x4001–0x403A): 54 have record
 sections, three are reserved and StrokeFillPath has no normative record section.
-The native opt-in module is `emf-rs/crates/emf/src/emf_plus/`.
+The native opt-in module is `emf-rs/crates/claricle-emf/src/emf_plus/`.
 
 | Family / identifiers | Typed implementation | Public regression files under `emf/tests/` | Remaining boundary |
 | --- | --- | --- | --- |
@@ -105,7 +105,7 @@ is claimed by this checkpoint.
 The public C-clear typed assertion fails on base `70e141d` because the record is
 opaque. With `tsclip.rs`, all six focused tests pass, together with 22 existing
 EMF+, container and terminal-server graphics preservation tests (28 total).
-Commands: `cargo test --manifest-path emf-rs/Cargo.toml -p emf --test
+Commands: `cargo test --manifest-path emf-rs/Cargo.toml -p claricle-emf --test
 emf_plus_tsclip --test emf_plus_tsgraphics --test emf_plus --test
 emf_plus_container`, using the existing local target and one build job. These
 are macOS arm64 debug checks, not release/platform or full-corpus acceptance.
