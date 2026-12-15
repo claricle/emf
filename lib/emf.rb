@@ -22,6 +22,7 @@ module Emf
   autoload :Emr, "emf/emr"
   autoload :EmfPlus, "emf/emf_plus"
   autoload :Conformance, "emf/conformance"
+  autoload :FontInventory, "emf/font_inventory"
 
   class << self
     def backend
@@ -34,6 +35,11 @@ module Emf
 
     def parse_file(path)
       parse(File.read(path, mode: "rb"))
+    end
+
+    # Read-only font declarations from a parsed EMF, EMF+ or WMF metafile.
+    def font_inventory(metafile)
+      FontInventory.call(metafile)
     end
 
     def serialize(metafile)
