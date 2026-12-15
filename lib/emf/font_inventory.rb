@@ -19,10 +19,7 @@ module Emf
         if record.is_a?(Model::Wmf::Records::CreateFontIndirect)
           add(fonts, record.face_name.split("\0", 2).first || "".b, record, [record.offset])
         elsif record.type_id == 82 && record.respond_to?(:wire)
-          font = record.wire.elw
-          font = font.log_font if font.respond_to?(:log_font)
-          units = font.facename.to_a.take_while { |unit| !unit.zero? }
-          add(fonts, Text::Utf16.decode(units.pack("v*")).string, font, [record.offset])
+          add_emr(fonts, record.wire, record.offset)
         end
       end
       add_plus(fonts, metafile.emf_plus_stream) if metafile.emf_plus_stream
@@ -32,6 +29,17 @@ module Emf
       end
       fonts.values.freeze
     end
+
+    def add_emr(fonts, wire, offset)
+      # Recovery keeps the original type ID even when the wire is Raw.
+      return unless wire.is_a?(Emr::Binary::Records::CreateFontIndirectW)
+
+      font = wire.elw
+      font = font.log_font if font.respond_to?(:log_font)
+      units = font.facename.to_a.take_while { |unit| !unit.zero? }
+      add(fonts, Text::Utf16.decode(units.pack("v*")).string, font, [offset])
+    end
+    private_class_method :add_emr
 
     def add(fonts, name, font, offsets)
       store(fonts, name, font.weight.to_i, !font.italic.to_i.zero?, font.char_set.to_i, offsets)

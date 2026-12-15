@@ -22,6 +22,15 @@ RSpec.describe Emf::FontInventory do
     expect(attributes(fixture("test-000"))).to eq(expected)
   end
 
+  it "skips a recovered raw font record and keeps every valid declaration on either side" do
+    path = File.expand_path("../fixtures/emf-corrupted/bad_corrupted_2014-12-13-105759.emf", __dir__)
+    metafile = Emf.parse_file(path)
+    offsets = metafile.records.filter_map { |record| record.offset if record.type_id == 82 }
+    expect(offsets.delete(99_368)).to eq(99_368)
+    expect(offsets.size).to eq(107)
+    expect(Emf.font_inventory(metafile).flat_map(&:offsets)).to match_array(offsets)
+  end
+
   it "includes both EMR and UTF-16LE EMF+ family names from a text fixture" do
     metafile = fixture("test-182")
     original = Emf.serialize(metafile)
