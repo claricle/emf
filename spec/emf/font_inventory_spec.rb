@@ -6,12 +6,16 @@ require_relative "../support/native_wmf"
 RSpec.describe Emf::FontInventory do
   include NativeWmfSupport
 
+  it "does not expose a top-level font inventory method" do
+    expect(Emf).not_to respond_to(:font_inventory)
+  end
+
   def fixture(name)
     Emf.parse_file(File.expand_path("../fixtures/emf/#{name}.emf", __dir__))
   end
 
   def attributes(metafile)
-    Emf.font_inventory(metafile).map(&:to_h)
+    Emf::FontInventory.call(metafile).map(&:to_h)
   end
 
   it "groups repeated EMR font declarations with their file offsets" do
@@ -28,7 +32,7 @@ RSpec.describe Emf::FontInventory do
     offsets = metafile.records.filter_map { |record| record.offset if record.type_id == 82 }
     expect(offsets.delete(99_368)).to eq(99_368)
     expect(offsets.size).to eq(107)
-    expect(Emf.font_inventory(metafile).flat_map(&:offsets)).to match_array(offsets)
+    expect(Emf::FontInventory.call(metafile).flat_map(&:offsets)).to match_array(offsets)
   end
 
   it "includes both EMR and UTF-16LE EMF+ family names from a text fixture" do
@@ -44,7 +48,7 @@ RSpec.describe Emf::FontInventory do
   end
 
   it "keeps weight and italic variants separate" do
-    entries = Emf.font_inventory(Emf.parse_file(File.expand_path("../fixtures/emf-ea/EA-test-file-001.emf", __dir__)))
+    entries = Emf::FontInventory.call(Emf.parse_file(File.expand_path("../fixtures/emf-ea/EA-test-file-001.emf", __dir__)))
     expected = [
       ["Carlito", 700, false, 1], ["Carlito", 0, false, 1], ["Calibri", 400, false, 0], ["Calibri", 700, true, 0]
     ]
@@ -59,7 +63,7 @@ RSpec.describe Emf::FontInventory do
     bytes = name.encode("UTF-16LE").b
     data = [0xDBC01001, 12.0, 0, 3, 0, bytes.bytesize / 2].pack("VeV4") + bytes
     edited = stream.with_record(handle, handle.record.with(object_data: data)).to_metafile
-    entry = Emf.font_inventory(Emf.parse(Emf.serialize(edited))).find { |font| font.charset.nil? }
+    entry = Emf::FontInventory.call(Emf.parse(Emf.serialize(edited))).find { |font| font.charset.nil? }
     expect(entry).to have_attributes(face_name: name, weight: 700, italic: true, status: :referenced, offsets: [32_860])
   end
 
@@ -80,7 +84,7 @@ RSpec.describe Emf::FontInventory do
 
   it "returns deeply frozen results without freezing the source font" do
     metafile = fixture("test-000")
-    entries = Emf.font_inventory(metafile)
+    entries = Emf::FontInventory.call(metafile)
     expect { entries.clear }.to raise_error(FrozenError)
     expect { entries.first.weight = 700 }.to raise_error(FrozenError)
     expect { entries.first.face_name << " changed" }.to raise_error(FrozenError)
@@ -88,12 +92,12 @@ RSpec.describe Emf::FontInventory do
     source = metafile.records.find { |record| record.type_id == 82 }.wire.elw
     source = source.log_font if source.respond_to?(:log_font)
     source.weight = 700
-    expect(Emf.font_inventory(metafile).first.weight).to eq(700)
+    expect(Emf::FontInventory.call(metafile).first.weight).to eq(700)
     expect(entries.first.weight).to eq(400)
   end
 
   it "returns an empty frozen inventory when no fonts are declared" do
     metafile = Emf.parse(native_wmf_bytes([]))
-    expect(Emf.font_inventory(metafile)).to eq([]).and be_frozen
+    expect(Emf::FontInventory.call(metafile)).to eq([]).and be_frozen
   end
 end

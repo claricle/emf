@@ -37,11 +37,6 @@ module Emf
       parse(File.read(path, mode: "rb"))
     end
 
-    # Read-only font declarations from a parsed EMF, EMF+ or WMF metafile.
-    def font_inventory(metafile)
-      FontInventory.call(metafile)
-    end
-
     def serialize(metafile)
       Backend.serialize(metafile)
     end
