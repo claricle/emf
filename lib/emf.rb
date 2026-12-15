@@ -22,6 +22,7 @@ module Emf
   autoload :Emr, "emf/emr"
   autoload :EmfPlus, "emf/emf_plus"
   autoload :Conformance, "emf/conformance"
+  autoload :FontInventory, "emf/font_inventory"
 
   class << self
     def backend
