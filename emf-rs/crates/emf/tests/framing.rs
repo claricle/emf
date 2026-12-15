@@ -100,6 +100,42 @@ fn extended_header_fields_by_size() {
 }
 
 #[test]
+fn variable_data_follows_the_fixed_header() {
+    for (fixed, description) in [(88, &[65u16, 0][..]), (88, &[65, 66, 0]), (100, &[65, 0])] {
+        let mut h = header(fixed);
+        h[60..64].copy_from_slice(&(description.len() as u32).to_le_bytes());
+        h[64..68].copy_from_slice(&fixed.to_le_bytes());
+        if fixed == 100 {
+            h[88..100].fill(0);
+        }
+        for unit in description {
+            h.extend_from_slice(&unit.to_le_bytes());
+        }
+        h.resize(h.len().div_ceil(4) * 4, 0);
+        let size = h.len() as u32;
+        h[4..8].copy_from_slice(&size.to_le_bytes());
+
+        let doc = round_trip(&cat(&[&h, &eof()]));
+        assert_eq!(doc.header().off_description, fixed);
+        assert_eq!(doc.header().n_description as usize, description.len());
+        assert!(doc.header().micrometers.is_none());
+        if fixed == 100 {
+            let pixel = doc.header().pixel_format.as_ref().unwrap();
+            assert_eq!(
+                (
+                    pixel.cb_pixel_format,
+                    pixel.off_pixel_format,
+                    pixel.b_open_gl
+                ),
+                (0, 0, 0)
+            );
+        } else {
+            assert!(doc.header().pixel_format.is_none());
+        }
+    }
+}
+
+#[test]
 fn header_sizes_between_shapes_fail() {
     for n in [89u32, 96, 101, 107] {
         let input = cat(&[&header(n), &eof()]);

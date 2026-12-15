@@ -101,10 +101,7 @@ module Emf
 
       input = Payload.new(bytes, 0, bytes.bytesize)
       header_size = input.u32(4)
-      minimum = if header_size > 100 then 108
-                elsif header_size > 88 then 100
-                else 88
-                end
+      minimum = Emr::Binary::Header.fixed_size_from_bytes(bytes, header_size)
       return true if header_size < minimum
 
       check(:record_bytes, header_size)

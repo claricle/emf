@@ -29,11 +29,7 @@ module Emf
         return if bytes.bytesize < 8
 
         size = bytes.unpack1("V", offset: 4)
-        minimum = if size > 100
-                    108
-                  else
-                    size > 88 ? 100 : 88
-                  end
+        minimum = Emr::Binary::Header.fixed_size_from_bytes(bytes, size)
         return if size < minimum
 
         # The native header checks its claimed size before reading its body.

@@ -10,7 +10,7 @@ module Emf
                        n_handles:, s_reserved:, n_description:, off_description:,
                        n_pal_entries:, device_pixels:, device_mm:, cb_pixel_format:,
                        off_pixel_format:, b_open_gl:, szl_micrometers:,
-                       n_size: 100, trailing: +"", description: nil)
+                       n_size: 100, trailing: +"", description: nil, fixed_header_size: nil)
           @bounds = bounds
           @frame = frame
           @signature = signature
@@ -29,6 +29,8 @@ module Emf
           @b_open_gl = b_open_gl
           @szl_micrometers = szl_micrometers
           @n_size = n_size
+          # Parsed headers retain the decoded layout. Built headers use their declared size.
+          @fixed_header_size = fixed_header_size || Emf::Emr::Binary::Header.legacy_fixed_size(n_size.to_i)
           @trailing = trailing
           @description = description
         end
@@ -82,8 +84,7 @@ module Emf
             off_pixel_format: wire.off_pixel_format,
             b_open_gl: wire.b_open_gl,
             szl_micrometers: Geometry::Size.from_wire(wire.szl_micrometers),
-            n_size: wire.n_size,
-            trailing: wire.trailing.to_s
+            n_size: wire.n_size, trailing: wire.trailing.to_s, fixed_header_size: wire.fixed_size
           )
         end
 
@@ -94,7 +95,7 @@ module Emf
         end
 
         def to_wire
-          Emf::Emr::Binary::Header.new(
+          fields = {
             i_type: 1,
             n_size: n_size,
             rcl_bounds: bounds.to_wire,
@@ -115,7 +116,8 @@ module Emf
             b_open_gl: b_open_gl,
             szl_micrometers: szl_micrometers.to_wire,
             trailing: trailing
-          )
+          }
+          Emf::Emr::Binary::Header.new(fields, fixed_header_size: @fixed_header_size)
         end
 
         private

@@ -36,7 +36,9 @@ module Emf
       parse(File.read(path, mode: "rb"))
     end
 
-    def serialize(metafile)
+    def serialize(metafile, canonical: false)
+      return Emr::Serializer.canonical(metafile) if canonical && %i[emf emf_plus].include?(metafile.format)
+
       Backend.serialize(metafile)
     end
 
