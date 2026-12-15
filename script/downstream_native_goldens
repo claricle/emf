@@ -17,7 +17,11 @@ require "optparse"
 require "tmpdir"
 
 module DownstreamNativeGoldens
-  PINNED_REVISION = "101356dcf673841fda0693076131bca7a0f34948"
+  # The consumer's golden specs read their fixtures from an external parity
+  # corpus (its spec/fixtures/parity_manifest.yml pins the emf revision) and
+  # refuse to load without EMF_FIXTURE_ROOT pointing at that checkout; the
+  # workflow materializes it.
+  PINNED_REVISION = "0348432beb6f19f55026908132d248f497ac9554"
   DEFAULT_SPECS = %w[spec/golden_spec.rb spec/round_trip_spec.rb spec/round_trip_golden_spec.rb].freeze
   BACKENDS = %w[ruby native].freeze
   SELECTED_CLASS = { "ruby" => "Emf::Backend::Ruby", "native" => "Emf::Native::Adapter" }.freeze
