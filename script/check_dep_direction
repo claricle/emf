@@ -29,7 +29,8 @@ module DepDirection
 
   RULES = {
     "eikopixel" => { role: "super-model", note: "raster super-model (Eikogram Pixel Model)" },
-    "claricle-emf" => { role: "model", allowed: %w[eikogram], note: "EMF model (eikogram trait impl lands with claricle/vectory#143)" },
+    "eikogram" => { role: "super-model", note: "vector super-model (Eikogram Drawing Model, pinned git dependency)" },
+    "claricle-emf" => { role: "model", allowed: %w[eikogram], note: "EMF model (implements the eikogram projection)" },
     "claricle-png" => { role: "model", allowed: %w[eikopixel], note: "PNG chunk-tree model" },
     "claricle-dib" => { role: "model", allowed: %w[eikopixel], note: "DIB model" },
     "emf-ffi" => { role: "binding", allowed: %w[claricle-emf], note: "C interface to the EMF model" }
@@ -122,13 +123,24 @@ module DepDirection
   # Synthetic graphs exercising every rule arm of {check}; an empty
   # `expected` list asserts zero violations (the legal shape).
   def self_test_cases(rules)
-    members = %w[claricle-emf emf-ffi claricle-png claricle-dib eikopixel]
-    legal_edges = [%w[claricle-png eikopixel normal], %w[claricle-dib eikopixel normal], %w[emf-ffi claricle-emf normal]]
+    members = %w[claricle-emf emf-ffi claricle-png claricle-dib eikopixel eikogram]
+    # eikogram is the external vector super-model (a pinned git dependency,
+    # not a workspace member), so the metadata graph does not enumerate its
+    # edge; the self-test pins the allowed edge directly.
+    legal_edges = [
+      %w[claricle-png eikopixel normal],
+      %w[claricle-dib eikopixel normal],
+      %w[claricle-emf eikogram normal],
+      %w[emf-ffi claricle-emf normal]
+    ]
     [
       { description: "the current graph shape is legal", members: members, edges: legal_edges, expected: [] },
       { description: "a model may depend only on its own super-model, not a sibling model (foreign-format concepts stay apart)",
         members: members, edges: [%w[claricle-dib claricle-png normal]],
         expected: [/ILLEGAL EDGE: claricle-dib --\(normal\)--> claricle-png/] },
+      { description: "a model may not depend on a foreign super-model (the raster super-model is not the EMF model's)",
+        members: members, edges: [%w[claricle-emf eikopixel normal]],
+        expected: [/ILLEGAL EDGE: claricle-emf --\(normal\)--> eikopixel/] },
       { description: "a model may not depend on a binding, not even as a dev-dependency",
         members: members, edges: [%w[claricle-png emf-ffi dev]],
         expected: [/ILLEGAL EDGE: claricle-png --\(dev\)--> emf-ffi/] },

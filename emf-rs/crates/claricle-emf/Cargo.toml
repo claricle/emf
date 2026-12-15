@@ -8,6 +8,15 @@ repository.workspace = true
 description = "Claricle EMF (Enhanced Metafile) model: lossless record parsing and a byte-faithful serializer"
 
 [dependencies]
+# The Eikogram Drawing Model super-model (claricle/claricle#125): the EMF
+# projection implements its ToDrawing / FromDrawing traits in `src/eikogram/`.
+# Pre-publication cross-repo pin — the existing org precedent; flips to the
+# crates.io dep when the vectory workspace publishes.
+eikogram = { git = "https://github.com/claricle/vectory", rev = "3afa57ef4d87c63d8bc929232700254bd01c8f5d" }
+# Stock zlib (vendored static build) — the deflate/inflate codec the EMF
+# projection's vendored DIB/PNG raster machinery needs for byte parity with
+# the Ruby chain (the same dependency claricle-png carries).
+libz-sys = "1.1"
 
 [[bench]]
 name = "parser"
