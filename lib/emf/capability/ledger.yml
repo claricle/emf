@@ -8,7 +8,7 @@
 baseline:
   svg:
     converter: emfsvg
-    revision: c7a5339a5468fc575eef42b950c64695ad74813c
+    revision: 0348432beb6f19f55026908132d248f497ac9554
   raster:
     converter: svgpng
     revision: 0a3403beacd58cbca2b4a47714c1c9cff6c4f79a
