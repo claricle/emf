@@ -3,7 +3,9 @@
 # Automatic versioning and changelog generation from conventional commits.
 # See: https://release-plz.dev/docs/config
 #
-# Publishable crates: emf (the EMF model), png-model, dib-model, dib-png.
+# Publishable crates: png-model, dib-model, dib-png.
+# Do not publish emf from claricle/emf while claricle/emf-rs owns the same
+# crate name; keep publishing disabled until the two trees are merged (#105).
 # emf-ffi is publish = false: the cdylib ships through the rubygems
 # platform gems (release.yml), matching the etassia-ffi handling.
 
@@ -13,6 +15,10 @@ git_release_enable = true
 
 # Update dependencies with `cargo update`
 dependencies_update = true
+
+[[package]]
+name = "emf"
+publish = false
 
 [changelog]
 # Include commit body in changelog
