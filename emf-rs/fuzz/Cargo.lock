@@ -52,7 +52,8 @@ dependencies = [
 [[package]]
 name = "eikogram"
 version = "0.1.0"
-source = "git+https://github.com/claricle/vectory?rev=3afa57ef4d87c63d8bc929232700254bd01c8f5d#3afa57ef4d87c63d8bc929232700254bd01c8f5d"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "99299f34e318b05063659a8f7b9b27c974d7cff38016e6026cc99fa12945325c"
 
 [[package]]
 name = "eikopixel"
