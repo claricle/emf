@@ -385,14 +385,12 @@ fn defilter(raw: &[u8], width: usize, height: usize, channels: usize) -> Result<
 /// through libz (the same dependency the forward lane compresses with).
 fn inflate(data: &[u8], expected: usize) -> Result<Vec<u8>, String> {
     let mut dest = vec![0u8; expected];
-    let mut dest_len = u64::try_from(expected).map_err(|_| "size overflow".to_string())?;
+    let mut dest_len =
+        libz_sys::uLong::try_from(expected).map_err(|_| "size overflow".to_string())?;
+    let source_len =
+        libz_sys::uLong::try_from(data.len()).map_err(|_| "size overflow".to_string())?;
     let status = unsafe {
-        libz_sys::uncompress(
-            dest.as_mut_ptr(),
-            &mut dest_len,
-            data.as_ptr(),
-            data.len() as u64,
-        )
+        libz_sys::uncompress(dest.as_mut_ptr(), &mut dest_len, data.as_ptr(), source_len)
     };
     if status != 0 {
         return Err("inflate failed".to_string());
