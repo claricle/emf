@@ -1,4 +1,11 @@
-# Rust EMF core
+# Gem's Rust workspace
+
+This directory is the `claricle/emf` gem's own Rust copy. The primary engine
+repository is [claricle/emf-rs](https://github.com/claricle/emf-rs), and shared
+changes flow from that engine into this copy by default. This workspace supplies
+the gem's snapshot ABI, while upstream supplies the separate record ABI.
+See [native Rust lineage](../docs/native-lineage.adoc) for both crate inventories,
+the upstream CI pin, and the snapshot v1-v4 contract distinction.
 
 `claricle-emf` is the EMF header and record model: lossless parsing, a
 byte-faithful serializer, and the eikogram projection (`ToDrawing` /
@@ -56,8 +63,8 @@ raster machinery links stock zlib through `libz-sys`, the same codec dependency
 machinery stays inside this crate rather than calling `claricle-png` /
 `claricle-dib`.
 
-The remaining record families, structured EMF+, Ruby binding and full fixture
-parity remain open in `TODO.plan/03-rust-core.md`. An initial owned C ABI is
-provided by `emf-ffi`; see its README and public header for the raw-framing scope
-and pointer contracts. One existing fixture and synthetic typed cases are
-exercised here; the complete valid corpus is not an acceptance claim.
+`emf-ffi` supplies the owned snapshot C ABI used by the gem's Ruby native adapter.
+See the [gem README](../README.adoc) for current adapter and corpus claims and
+[native record coverage](../docs/native-record-coverage.md) for remaining
+qualification work. The [public header](crates/emf-ffi/include/emf.h) defines
+the entry points and pointer contracts.
