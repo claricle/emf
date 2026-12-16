@@ -9,4 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release
+- Claricle-emf / claricle-png / claricle-dib + eikopixel super-model (claricle/emf#123)
+
+### Other
+
 - Claricle-emf / claricle-png / claricle-dib + eikopixel super-model (claricle/emf#123)

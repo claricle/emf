@@ -13,5 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Depend on the published eikogram 0.1.0 (drop the git pin)
+- Release
+- Eikogram ToDrawing/FromDrawing impl — the EMF projections move into the format model (claricle/emf#123)
+- Claricle-emf / claricle-png / claricle-dib + eikopixel super-model (claricle/emf#123)
+
+### Fixed
+
+- Use libz uLong for inflate sizes (Windows GNU build)
+
+### Other
+
 - Eikogram ToDrawing/FromDrawing impl — the EMF projections move into the format model (claricle/emf#123)
 - Claricle-emf / claricle-png / claricle-dib + eikopixel super-model (claricle/emf#123)
