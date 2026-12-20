@@ -7,6 +7,8 @@ require "open3"
 require "rbconfig"
 require "emf/native/emf_plus_source"
 require "emf/native/emf_plus_stream"
+require "emf/native/magnus_loader"
+require "emf/native/snapshot"
 require_relative "../../support/native_library_context"
 require_relative "../../support/emf_plus_native_stream_support"
 
@@ -125,7 +127,24 @@ RSpec.describe "Emf magnus lane" do
       expect(record.encoding).to eq(Encoding::ASCII_8BIT)
       expect(record.byteslice(0, 4).unpack1("V")).to eq(17)
       expect(bytes.include?(record)).to be(true)
-      expect(engine.record_bytes(document, 9999)).to eq([1, nil, { message: "record index is out of range" }])
+      status, payload, _detail = engine.record_bytes(document, 9999)
+      expect([status, payload]).to eq([1, nil])
+    ensure
+      engine.document_free(document) if document
+    end
+
+    it "reports a failure detail as a typed Detail object with accessors" do
+      document = engine.parse_document(bytes)[1]
+      _status, _payload, detail = engine.record_bytes(document, 9999)
+      expect(detail).to be_a(Emf::NativeEngine::Detail)
+      expect(detail.message).to eq("record index is out of range")
+      expect(detail.resource).to be_nil
+      expect(detail.limit).to be_nil
+      expect(detail.actual).to be_nil
+
+      loader = Emf::Native::MagnusLoader.new(engine)
+      expect { loader.record_bytes(document, 9999) }
+        .to raise_error(Emf::Error, "record index is out of range")
     ensure
       engine.document_free(document) if document
     end

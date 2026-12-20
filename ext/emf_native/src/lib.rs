@@ -13,7 +13,8 @@
 //! life of one parse; no pointer crosses the boundary. Every fallible operation
 //! reports `[status, payload, detail]` rather than raising, so
 //! `lib/emf/native/magnus_loader.rb` owns the mapping onto the gem's error
-//! contract (format error, resource limit, internal error).
+//! contract (format error, resource limit, internal error). `detail` is a
+//! typed `Emf::NativeEngine::Detail` value object, `nil` when there is none.
 
 use std::{
     collections::HashMap,
@@ -31,7 +32,7 @@ use emf_ffi::{
     EmfPlusSnapshotOptions, EmfResourceInfo, WmfDocument, EMF_ABI_VERSION, EMF_OK,
     EMF_PLUS_SNAPSHOT_VERSION_2,
 };
-use magnus::{function, prelude::*, Error, RArray, RString, Ruby, Value};
+use magnus::{function, method, prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 
 /// ABI version of the emf-ffi surface this extension was built against.
 const ABI_VERSION: i32 = EMF_ABI_VERSION as i32;
@@ -117,9 +118,48 @@ fn info_struct() -> EmfInfo {
 }
 
 /// The error detail emf-ffi reports, read out of an owned handle before freeing it.
+///
+/// Exposed to Ruby as `Emf::NativeEngine::Detail`: the message plus, on a
+/// resource failure, the resource kind, its limit and the requested amount.
+#[magnus::wrap(class = "Emf::NativeEngine::Detail", free_immediately, size)]
 struct Detail {
     message: Vec<u8>,
     resource: Option<(u32, u64, u64)>,
+}
+
+impl Detail {
+    /// The emf-ffi error message.
+    fn message(ruby: &Ruby, rb_self: &Detail) -> RString {
+        let message = String::from_utf8_lossy(&rb_self.message);
+        ruby.str_new(&message)
+    }
+
+    /// The resource kind whose limit was exceeded (`:input_bytes`,
+    /// `:record_bytes`, `:record_count`, `:allocated_bytes`, `:work_units` or
+    /// `:output_bytes`), or `nil` when the failure is not a resource limit.
+    fn resource(ruby: &Ruby, rb_self: &Detail) -> Option<Symbol> {
+        let (code, _, _) = rb_self.resource?;
+        let name = match code {
+            1 => "input_bytes",
+            2 => "record_bytes",
+            3 => "record_count",
+            4 => "allocated_bytes",
+            5 => "work_units",
+            6 => "output_bytes",
+            _ => return None,
+        };
+        Some(ruby.to_symbol(name))
+    }
+
+    /// The exceeded limit, or `nil` when the failure is not a resource limit.
+    fn limit(&self) -> Option<i64> {
+        self.resource.map(|(_, limit, _)| saturate(limit))
+    }
+
+    /// The requested amount, or `nil` when the failure is not a resource limit.
+    fn actual(&self) -> Option<i64> {
+        self.resource.map(|(_, _, actual)| saturate(actual))
+    }
 }
 
 unsafe fn read_error(error: *mut EmfError) -> Option<Detail> {
@@ -168,9 +208,9 @@ fn saturate(value: u64) -> i64 {
 
 /// The lane's one reporting shape: `[status, payload, detail]`.
 ///
-/// `payload` is a document id or a binary String, `detail` a Hash carrying the
-/// emf-ffi message and, for a resource failure, the resource code, the limit and
-/// the requested amount. Both are nil where they do not apply.
+/// `payload` is a document id or a binary String, `detail` a `Detail` value
+/// carrying the emf-ffi message and, for a resource failure, the resource kind,
+/// the limit and the requested amount. Both are nil where they do not apply.
 unsafe fn outcome(
     ruby: &Ruby,
     status: i32,
@@ -185,24 +225,10 @@ unsafe fn outcome(
         None => array.push(ruby.qnil())?,
     }
     match detail {
-        Some(detail) => array.push(detail_hash(ruby, &detail)?)?,
+        Some(detail) => array.push(detail)?,
         None => array.push(ruby.qnil())?,
     }
     Ok(array)
-}
-
-fn detail_hash(ruby: &Ruby, detail: &Detail) -> Result<magnus::RHash, Error> {
-    let hash = ruby.hash_new();
-    hash.aset(
-        ruby.sym_new("message"),
-        ruby.str_from_slice(&detail.message),
-    )?;
-    if let Some((resource, limit, actual)) = detail.resource {
-        hash.aset(ruby.sym_new("resource"), saturate(u64::from(resource)))?;
-        hash.aset(ruby.sym_new("limit"), saturate(limit))?;
-        hash.aset(ruby.sym_new("actual"), saturate(actual))?;
-    }
-    Ok(hash)
 }
 
 /// Copies an owned emf-ffi buffer into a binary Ruby String and frees it.
@@ -468,5 +494,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     engine.define_module_function("wmf_snapshot", function!(wmf_snapshot, 1))?;
     engine.define_module_function("wmf_rejection", function!(wmf_rejection, 3))?;
     engine.define_module_function("document_free", function!(document_free, 1))?;
+
+    let detail = engine.define_class("Detail", ruby.class_object())?;
+    detail.define_method("message", method!(Detail::message, 0))?;
+    detail.define_method("resource", method!(Detail::resource, 0))?;
+    detail.define_method("limit", method!(Detail::limit, 0))?;
+    detail.define_method("actual", method!(Detail::actual, 0))?;
     Ok(())
 }

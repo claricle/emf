@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "resource_failure"
-
 module Emf
   module Native
     # The magnus lane: the Loader contract the Adapter and the hydrators call —
@@ -12,11 +10,12 @@ module Emf
     # bytes the hydrators decode are the same; only the transport differs.
     #
     # The engine reports every failure as [status, payload, detail] instead of
-    # raising, so this class owns the mapping onto the gem's error contract — the
-    # same status table Emf::Native::Loader uses.
+    # raising, where detail is an Emf::NativeEngine::Detail value object (its
+    # message and, for a resource failure, resource, limit and actual
+    # accessors), so this class owns the mapping onto the gem's error contract —
+    # the same status table Emf::Native::Loader uses.
     class MagnusLoader
       STATUS_ERRORS = { 2 => FormatError, 4 => SerializeError }.freeze
-      RESOURCES = ResourceFailure::RESOURCES
       RESOURCE_FAILURE = 3
 
       def initialize(engine)
@@ -73,19 +72,18 @@ module Emf
       end
 
       def failure(status, detail)
-        detail ||= {}
-        return resource_failure(detail) if status == RESOURCE_FAILURE
+        return resource_failure(detail) if status == RESOURCE_FAILURE && detail
 
-        STATUS_ERRORS.fetch(status, Error).new(detail[:message].to_s)
+        STATUS_ERRORS.fetch(status, Error).new(detail&.message.to_s)
       end
 
       # A resource failure carries the structured detail (which limit, how much was
       # asked for); without it the status and message are all the lane can report.
       def resource_failure(detail)
-        resource = RESOURCES[detail[:resource]]
-        return FormatError.new(detail[:message].to_s) unless resource
+        resource = detail.resource
+        return FormatError.new(detail.message.to_s) unless resource
 
-        ResourceLimitError.new(resource: resource, limit: detail[:limit], actual: detail[:actual])
+        ResourceLimitError.new(resource: resource, limit: detail.limit, actual: detail.actual)
       end
     end
   end

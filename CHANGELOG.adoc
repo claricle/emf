@@ -9,10 +9,12 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Changed
 
+* The magnus lane reports failures through a typed `Emf::NativeEngine::Detail` object (`message`, `resource`, `limit`, `actual` accessors) instead of a Symbol-keyed Hash; `Emf::Native::MagnusLoader` builds the error contract from the accessors instead of hash keys (issue #130).
 * YAML handling moved from Psych to `yeptris` (new runtime dependency, `~> 0.6.36`): conformance manifests load through `Yeptris::Psych.safe_load` and `Report#to_yaml` emits through `Yeptris::Psych.dump`. `lib/` no longer references `yaml` or `Psych`; a spec enforces this (issue #79).
 
 === Added
 
+* In-gem magnus lane (`ext/emf_native`, `Emf::NativeEngine`) over the gem's own framing core, preferred before the Fiddle lane and the Ruby parser; the EMF+ nested stream is served from it too.
 * `WireAdapter#values`: a record's field values as plain frozen Ruby objects without BinData field objects, for fixed-layout and point-array records, identical on both backends.
 * Native (Rust) backend, selected automatically when a compatible library is available, with the pure-Ruby parser as fallback (issue #15).
 * Record ABI binding for the library of the `emf-rs` workspace: the ABI of an installed library is detected from the symbols it exports, and a record ABI library frames EMF and EMF+ records in Rust while Ruby reads them, with the Ruby backend's outcome on every input. It parses no faster than Ruby; WMF, serialization and declined inputs stay in Ruby (issue #15).
