@@ -8,7 +8,6 @@ module Emf
     autoload :MagnusLoader, "emf/native/magnus_loader"
 
     def self.backend
-      require_hydrators
       magnus_backend || fiddle_backend
     end
 
@@ -41,13 +40,16 @@ module Emf
     def self.magnus_backend
       require_relative "native/engine"
       require_relative "native/magnus_loader"
-      Adapter.new(MagnusLoader.new(Engine.resolve))
+      engine = Engine.resolve
+      require_hydrators
+      Adapter.new(MagnusLoader.new(engine))
     rescue Unavailable, LoadError
       nil
     end
 
     def self.snapshot_backend(path)
       require_relative "native/loader"
+      require_hydrators
       Adapter.new(Loader.new(path))
     rescue LoadError => e
       raise Unavailable, "native backend dependencies could not load: #{e.message}"
