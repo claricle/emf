@@ -25,9 +25,7 @@ write_noop_makefile!(RUBY_ENGINE) if RUBY_ENGINE != "ruby"
 
 require "mkmf"
 
-unless ENV["EMF_NATIVE"] == "1" || find_executable("cargo")
-  write_noop_makefile!("no cargo on PATH")
-end
+write_noop_makefile!("no cargo on PATH") unless ENV["EMF_NATIVE"] == "1" || find_executable("cargo")
 
 require "rb_sys/mkmf"
 
@@ -38,9 +36,7 @@ create_rust_makefile("emf/emf_native") do |rust|
   # resolves ruby symbols from the host process at load time, so every link must
   # tolerate undefined symbols. extconf runs as a subprocess, so the flag has to
   # be baked into the Makefile.
-  if RbConfig::CONFIG["host_os"].include?("darwin")
-    rust.extra_rustflags = %w[-C link-arg=-Wl,-undefined,dynamic_lookup]
-  end
+  rust.extra_rustflags = %w[-C link-arg=-Wl,-undefined,dynamic_lookup] if RbConfig::CONFIG["host_os"].include?("darwin")
 
   rust.use_stable_api_compiled_fallback = true
   rust.force_install_rust_toolchain = false
