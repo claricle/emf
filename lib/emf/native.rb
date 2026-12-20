@@ -12,14 +12,6 @@ module Emf
       magnus_backend || fiddle_backend
     end
 
-    # The in-gem extension, when it is compiled and switched on: same framing core
-    # as the platform library, without a dlopen or a platform manifest.
-    def self.magnus_backend
-      Adapter.new(MagnusLoader.new(Engine.resolve))
-    rescue Unavailable
-      nil
-    end
-
     def self.fiddle_backend
       require_relative "native/library_path"
       path = LibraryPath.new.call
@@ -69,7 +61,6 @@ module Emf
       require_relative "native/hydrator"
       require_relative "native/header_errors"
       require_relative "native/diagnostic_contract"
-      Adapter.new(Loader.new(path))
     rescue LoadError => e
       raise Unavailable, "native backend dependencies could not load: #{e.message}"
     end
