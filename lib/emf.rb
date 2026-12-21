@@ -25,6 +25,7 @@ module Emf
   autoload :FontInventory, "emf/font_inventory"
   autoload :TextInventory, "emf/text_inventory"
   autoload :Coverage, "emf/coverage"
+  autoload :Lossiness, "emf/lossiness"
 
   class << self
     def backend

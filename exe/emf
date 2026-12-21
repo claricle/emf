@@ -117,8 +117,8 @@ module Emf
         exit 2
       end
 
-      report = Emf::Capability::Report.call(Emf.parse_file(path), target: target)
-      json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
+      report = Emf::Lossiness.report(Emf.parse_file(path), target: target)
+      json ? puts(report.to_json) : print_lossiness_table(report)
     rescue Emf::Error, SystemCallError => e
       warn "emf: #{e.message}"
       exit 1
