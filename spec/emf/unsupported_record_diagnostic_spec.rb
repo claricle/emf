@@ -35,10 +35,15 @@ RSpec.describe "Unknown record diagnostics (one per format)" do
     %w[EMF_BACKEND EMF_NATIVE_LIBRARY].each { |key| ENV[key] = previous[key] }
   end
 
-  def expect_single(metafile, bytes, index:, code:, offset:, type:)
+  def expect_single(metafile, bytes, index:, code:, offset:, type:, format:)
     expect(metafile.diagnostics.map(&:to_h)).to eq(
       [{ record_index: index, record_code: code, record_type: type, byte_offset: offset, disposition: :preserved_raw }]
     )
+    # A pipeline filters on the kind; it carries the format and the spec citation.
+    typed = metafile.diagnostics.select { |diagnostic| diagnostic.kind == :unsupported_record }
+    expect(typed.length).to eq(1)
+    expect(typed.first).to have_attributes(format: format, record_code: code, byte_offset: offset)
+    expect(typed.first.citation).to match(/\AMS-#{format.to_s.delete('_').upcase}\b.*RecordType Enumeration\z/)
     expect(Emf.serialize(metafile)).to eq(bytes)
   end
 
@@ -59,17 +64,26 @@ RSpec.describe "Unknown record diagnostics (one per format)" do
   each_backend do
     it "reports an unknown EMR record type" do
       expect_single(parse(emf_bytes), emf_bytes, index: 1, code: 0x7FFF0001, offset: crafted::HEADER_SIZE,
-                                                 type: "UNKNOWN(0x7FFF0001)")
+                                                 type: "UNKNOWN(0x7FFF0001)", format: :emf)
+    end
+
+    it "does not type a record that was preserved because it failed to parse" do
+      bytes = File.binread(Emf::SpecSupport::FixturePath.fixture("diagnostics", "recovery.bin"))
+      preserved = parse(bytes).diagnostics.select { |diagnostic| diagnostic.disposition == :preserved_raw }
+
+      expect(preserved).not_to be_empty
+      expect(preserved.map(&:kind)).to all(be_nil)
+      expect(preserved.map(&:citation)).to all(be_nil)
     end
 
     it "reports an unknown WMF record function" do
       expect_single(parse(wmf_bytes), wmf_bytes, index: 2, code: 0x80FE, offset: wmf_offset,
-                                                 type: "WMF_UNKNOWN(0x80FE)")
+                                                 type: "WMF_UNKNOWN(0x80FE)", format: :wmf)
     end
 
     it "reports an unknown EMF+ record type" do
       expect_single(parse(emf_plus_bytes), emf_plus_bytes, index: 1, code: 0x7FFF, offset: emf_plus_offset,
-                                                           type: "EMFPLUS_UNKNOWN(0x7FFF)")
+                                                           type: "EMFPLUS_UNKNOWN(0x7FFF)", format: :emf_plus)
     end
   end
 end

@@ -48,7 +48,8 @@ module Emf
 
           # EMR header, cbData, and the EMF+ identifier occupy 16 bytes.
           Model::Diagnostic.new(format: :emf_plus, record_index: record_index, record_code: frame.type,
-                                byte_offset: comment_offset + 16 + frame.offset, disposition: :preserved_raw)
+                                byte_offset: comment_offset + 16 + frame.offset, disposition: :preserved_raw,
+                                    kind: Model::Diagnostic::UNSUPPORTED_RECORD)
         end
       end
 

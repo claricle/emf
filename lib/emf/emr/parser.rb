@@ -329,7 +329,9 @@ module Emf
         end
 
         # A type with no wire class is kept verbatim as Raw; record that it is unsupported.
-        diagnostic(diagnostics, record_index, type_id, offset, :preserved_raw) unless Emf::Emr::Binary::Records::TYPE_TO_NAME.key?(type_id)
+        unless Emf::Emr::Binary::Records::TYPE_TO_NAME.key?(type_id)
+          diagnostic(diagnostics, record_index, type_id, offset, :preserved_raw, kind: Model::Diagnostic::UNSUPPORTED_RECORD)
+        end
         read_typed(type_id, n_size, data, offset)
       rescue ResourceLimitError
         raise
@@ -368,11 +370,11 @@ module Emf
         [type_id, n_size]
       end
 
-      def diagnostic(diagnostics, record_index, type_id, offset, disposition)
+      def diagnostic(diagnostics, record_index, type_id, offset, disposition, kind: nil)
         return unless diagnostics
 
         diagnostics << Model::Diagnostic.new(record_index: record_index, record_code: type_id,
-                                             byte_offset: offset, disposition: disposition)
+                                             byte_offset: offset, disposition: disposition, kind: kind)
       end
 
       def read_typed(type_id, n_size, data, offset)

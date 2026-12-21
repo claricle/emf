@@ -25,7 +25,8 @@ module Emf
           type = entry[3] & Snapshot::TYPE_MASK
           next if known.key?(type)
 
-          Model::Diagnostic.new(record_index: index + 1, record_code: type, byte_offset: entry[1], disposition: :preserved_raw)
+          Model::Diagnostic.new(record_index: index + 1, record_code: type, byte_offset: entry[1], disposition: :preserved_raw,
+                                kind: Model::Diagnostic::UNSUPPORTED_RECORD)
         end
       end
 
