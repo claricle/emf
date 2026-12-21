@@ -1,8 +1,9 @@
 = emf: parser for WMF, EMF, and EMF+ metafiles
 
-`emf` is a clean-room Ruby parser with an optional Rust native backend (built from the
-vendored `emf-rs/` tree, not the claricle/emf-rs engine; see <<Native lineage>>) for the three Microsoft Windows
-metafile formats:
+`emf` is a clean-room Ruby parser with an optional Rust native backend (the
+snapshot ABI binding and the magnus lane are built from the vendored `emf-rs/`
+tree, the record ABI binding from claricle/emf-rs at the pinned revision; see
+<<Native lineage>>) for the three Microsoft Windows metafile formats:
 
 * **WMF** — Windows Metafile (see MS-WMF, kaitai `wmf.ksy`)
 * **EMF** — Enhanced Metafile (see MS-EMF)

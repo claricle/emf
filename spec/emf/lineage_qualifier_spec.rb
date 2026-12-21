@@ -34,6 +34,39 @@ RSpec.describe "native lineage qualifiers" do
     expect(status).to include("<<Native lineage>>").and match(/vendored/)
   end
 
+  # A blanket "vendored, not claricle/emf-rs" qualifier is wrong: the record
+  # ABI binding is built from claricle/emf-rs at the LINEAGE.yml pin.
+  shared_examples "a scoped lineage qualifier" do
+    # The path and its tree must sit in the same clause, in either order.
+    def same_clause(path, tree)
+      /#{path}[^.;)]*#{tree}|#{tree}[^.;),]*#{path}/i
+    end
+
+    it "credits the record ABI binding to claricle/emf-rs" do
+      expect(text).to match(same_clause("record ABI binding", "claricle/emf-rs"))
+    end
+
+    it "names vendored emf-rs/ only for the snapshot ABI binding and the magnus lane" do
+      expect(text).to match(same_clause("snapshot ABI binding and the magnus lane", "vendored"))
+    end
+
+    it "does not deny claricle/emf-rs for the whole native backend" do
+      expect(text).not_to match(%r{not the claricle/emf-rs engine})
+    end
+  end
+
+  describe "the README intro" do
+    let(:text) { readme.split("\n\n")[1].tr("\n", " ") }
+
+    it_behaves_like "a scoped lineage qualifier"
+  end
+
+  describe "the gemspec description" do
+    let(:text) { gemspec.description }
+
+    it_behaves_like "a scoped lineage qualifier"
+  end
+
   it "does not repeat the 40-hex pin in the README" do
     pin = YAML.safe_load_file(File.join(root, "emf-rs", "LINEAGE.yml")).dig("upstream", "record_abi_revision")
     expect(readme).not_to include(pin)
