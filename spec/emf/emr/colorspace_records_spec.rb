@@ -104,6 +104,17 @@ RSpec.describe "EMF colour-management records" do
     expect(wire.to_binary_s).to eq(record.call(112, body))
   end
 
+  it "reads a zero-length profile name as an empty name, ANSI or wide, with or without profile data" do
+    [[r::SetIcmProfileA, 112, [0x11, 0, 0].pack("V3")],
+     [r::SetIcmProfileA, 112, [0x11, 0, 3].pack("V3") + "abc".b],
+     [r::SetIcmProfileW, 113, [1, 0, 0].pack("V3")],
+     [r::ColorMatchToTargetW, 121, [2, 1, 0, 0].pack("V4")]].each do |klass, type, body|
+      name = klass.read(record.call(type, body)).profile_name
+      expect(name).to eq(""), klass.name
+      expect(name.encoding).to eq(Encoding::UTF_8), klass.name
+    end
+  end
+
   it "re-reads the typed fields when the body is assigned" do
     wire = r::ColorMatchToTargetW.new(i_type: 121, n_size: 8, body: "".b)
     expect { wire.dw_action }.to raise_error(ArgumentError)

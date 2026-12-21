@@ -149,8 +149,9 @@ module Emf
         # A NUL-terminated ANSI name, read as Windows-1252 (the ANSI code page
         # MS-EMF leaves to the writer).
         def ansi_text(bytes)
-          bytes.b.split("\0".b, 2).first.to_s.force_encoding(Encoding::Windows_1252)
-               .encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+          raw = bytes.b
+          raw.byteslice(0, raw.index("\0".b) || raw.bytesize).force_encoding(Encoding::Windows_1252)
+             .encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
         end
 
         # A NUL-terminated UTF-16LE name.
