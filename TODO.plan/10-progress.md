@@ -22,7 +22,7 @@ do not close native, performance or installed-platform acceptance.
   3.4 source/native installation and workload checks at `ba7a0ed`. These three
   revision-bound cells do not certify the full platform matrix or later inputs.
   See [08](08-platform-delivery.md).
-- **Integrated CI:** [PR33](https://github.com/claricle/emf/pull/33) merged as
+- **Integrated CI:** [PR33](https://github.com/eikogram/eikogram-emf-ruby/pull/33) merged as
   `5408248` after all 33 checks passed on `c5a56fa`. That closes its CI failures;
   it does not close the remaining performance, coverage, downstream and delivery
   requirements or replace the final whole-issue review.
@@ -110,7 +110,7 @@ A run certifies only its recorded source, artifact and workload identities.
 
 ### Ruby API and mutable wire controls
 
-`bundle exec rspec spec/emf/backend_parity_spec.rb` records the existing Ruby
+`bundle exec rspec spec/eikogram/emf/backend_parity_spec.rb` records the existing Ruby
 behavior for EMF detection versus EMF+ model format, header bytes, file API return
 values, binary output and format-error messages. Scalar, nested and array edits
 are serialized after prior reads and serialization, then reparsed. The controls
@@ -143,7 +143,7 @@ The timeout cause remains undetermined. An earlier capture also timed out on
 seven additional inputs; those failures remain historical observations.
 
 The initial capture contains 229 fixtures: 220 parsed without diagnostics, seven
-recovered with diagnostics and two rejected with `Emf::FormatError`. No child
+recovered with diagnostics and two rejected with `Eikogram::Emf::FormatError`. No child
 safety failures or unexpected backend exceptions were observed. These counts
 describe Ruby outcomes, not a classification of valid versus corrupt input.
 
@@ -211,7 +211,7 @@ structured EMF+, corpus parity or full Ruby native model hydration.
 operation. Automatic fallback applies only when native setup is unavailable;
 operation errors propagate. Forced Ruby execution avoids loading native support.
 Invalid selection raises `ArgumentError`, and forced unavailable native execution
-raises `Emf::Native::Unavailable`.
+raises `Eikogram::Emf::Native::Unavailable`.
 
 Commit `14fb505` integrates this dispatch with 45 focused policy, API, detector,
 CLI and mutable-model examples passing. The initial native adapter is available
@@ -221,7 +221,7 @@ unknown raw records from native snapshots without invoking the Ruby parser or
 wire readers. Unsupported typed families raise a format error rather than silently
 changing the model. Ruby serialization preserves mutable model edits.
 
-`bundle exec rspec spec/emf/native` passed 29 examples under Ruby 3.4 Bundler
+`bundle exec rspec spec/eikogram/emf/native` passed 29 examples under Ruby 3.4 Bundler
 at `a077952`, including full-wire canonical equality, forced-native fresh-process use, edits, malformed
 record recovery, invalid span rejection and disposal on failures. Four existing
 parser examples also passed. Hydration uses checked input spans, removing per-record
@@ -235,7 +235,7 @@ do not establish a Ruby speed advantage or the issue performance target.
 
 ### Initial C ABI
 
-The `emf-ffi` crate provides versioned C layouts, owned document, buffer and error
+The `eikogram-emf-ffi` crate provides versioned C layouts, owned document, buffer and error
 handles, detection, raw record batches and unchanged serialization. Output-reset,
 limits, lifecycle and panic-boundary tests accompany a separately compiled C11
 client linked to the actual library. Six ABI tests and the C client passed locally
@@ -278,7 +278,7 @@ clip offset and move-to. Ruby models hydrate directly from signed fields, retain
 mutable wires, and match the Ruby canonical observations for this cohort.
 
 `cargo test --workspace --locked` passed 69 tests; strict clippy, formatting and
-`sh crates/emf-ffi/tests/run-c-smoke.sh` passed. The focused native/backend Ruby suite
+`sh crates/eikogram-emf-ffi/tests/run-c-smoke.sh` passed. The focused native/backend Ruby suite
 passed 35 examples. These are cohort checks, not complete-corpus parity or a
 performance result. The subsequent color and rectangle cohort is integrated below.
 
@@ -332,7 +332,7 @@ Commit `252b4b7` adds core PolyDraw/PolyDraw16 models and serialization; native
 snapshot and Ruby mapping landed in `2ea1d9f`. Shared point/type counts, opaque
 u8 type values, signed extrema, empty arrays, edits, unknown siblings and
 malformed Raw recovery are covered. `cargo test --workspace --locked` passed
-113 tests and `bundle exec rspec spec/emf/native` passed 59 examples with the
+113 tests and `bundle exec rspec spec/eikogram/emf/native` passed 59 examples with the
 compiled debug library. Strict Clippy, formatting, the linked C smoke client
 and changed-file Ruby lint passed. These results do not establish full registry,
 fixture-corpus, performance or platform acceptance.
@@ -376,7 +376,7 @@ retain the current Ruby opaque-body contract; semantic fields remain open.
 
 `cargo test --workspace` passed 128 tests. Strict workspace Clippy, formatting
 and the linked C smoke client passed. The compiled native library passed
-65 examples with `bundle exec rspec spec/emf/native`; changed Ruby lint passed.
+65 examples with `bundle exec rspec spec/eikogram/emf/native`; changed Ruby lint passed.
 Checks cover direct hydration, edits, malformed Raw recovery, owned snapshot
 lifetimes and opaque-body length validation. Full corpus parity remains open.
 

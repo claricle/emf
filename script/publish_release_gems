@@ -18,7 +18,7 @@ require "optparse"
 require "tmpdir"
 
 class ReleaseGemPublisher
-  GEM_NAME = "emf"
+  GEM_NAME = "eikogram-emf"
   # The refusal text rubygems.org sends for an existing version; `gem push` prints
   # the response body and exits non-zero. Anything else is treated as a failure.
   EXISTING_VERSION = /Repushing of gem versions is not allowed/i
@@ -53,7 +53,7 @@ class ReleaseGemPublisher
     raise Failure, "missing SHA256SUMS in #{@directory}" unless File.file?(manifest)
 
     checksums = File.readlines(manifest, chomp: true).each_with_object({}) do |line, entries|
-      match = %r{\A([0-9a-f]{64})  (emf-[^\s/\\]+\.gem)\z}.match(line)
+      match = %r{\A([0-9a-f]{64})  (eikogram-emf-[^\s/\\]+\.gem)\z}.match(line)
       raise Failure, "invalid SHA256SUMS entry: #{line.inspect}" unless match && FILE_NAME.match?(match[2])
       raise Failure, "duplicate checksum for #{match[2]}" if entries.key?(match[2])
 

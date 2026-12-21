@@ -35,8 +35,8 @@ jobs:
           seed=$(ruby -e 'puts rand(1..99_999)')
           export EMF_FUZZ_SEED="$seed"
           echo "EMF_FUZZ_ITERATIONS=$EMF_FUZZ_ITERATIONS EMF_FUZZ_SEED=$EMF_FUZZ_SEED"
-          echo "Replay: EMF_FUZZ_ITERATIONS=$EMF_FUZZ_ITERATIONS EMF_FUZZ_SEED=$seed bundle exec rspec spec/emf/property --seed $seed"
-          bundle exec rspec spec/emf/property --seed "$seed"
+          echo "Replay: EMF_FUZZ_ITERATIONS=$EMF_FUZZ_ITERATIONS EMF_FUZZ_SEED=$seed bundle exec rspec spec/eikogram/emf/property --seed $seed"
+          bundle exec rspec spec/eikogram/emf/property --seed "$seed"
 
       - name: Run rubocop
         run: bundle exec rubocop

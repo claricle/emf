@@ -3,8 +3,8 @@
 
 # Usage: script/check_native_package --directory DIR [--revision SHA]
 #
-# Opens every .gem in DIR and checks its contents against emf.gemspec and,
-# for platform gems, against the generated lib/emf/native/platforms.json and
+# Opens every .gem in DIR and checks its contents against eikogram-emf.gemspec and,
+# for platform gems, against the generated lib/eikogram/emf/native/platforms.json and
 # provenance.json. With --revision SHA the recorded git revision must equal it;
 # source gems must also match the checkout's Cargo.lock and crate version.
 # Prints one line per violation and exits 1 if there is any.
@@ -19,7 +19,7 @@ load File.expand_path("build_source_release_gem", __dir__)
 
 class NativePackageChecker
   ROOT = File.expand_path("..", __dir__)
-  NATIVE_DIR = "lib/emf/native"
+  NATIVE_DIR = "lib/eikogram/emf/native"
   LIBRARY = /\.(so|dylib|dll)\z/
   RUST_FILE = %r{(\A|/)(Cargo\.(toml|lock)|[^/]+\.rs)\z}
 
@@ -33,7 +33,7 @@ class NativePackageChecker
 
     @directory = directory
     @revision = revision
-    @source_files = Dir.chdir(ROOT) { Gem::Specification.load("emf.gemspec").files }
+    @source_files = Dir.chdir(ROOT) { Gem::Specification.load("eikogram-emf.gemspec").files }
   end
 
   def violations
@@ -62,7 +62,7 @@ class NativePackageChecker
   end
 
   def missing_source_files(contents)
-    (@source_files - contents).map { |file| "missing #{file} listed by emf.gemspec" }
+    (@source_files - contents).map { |file| "missing #{file} listed by eikogram-emf.gemspec" }
   end
 
   def source_problems(spec, contents)

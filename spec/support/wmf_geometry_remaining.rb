@@ -7,6 +7,6 @@ module WmfGeometryRemainingSupport
   end
 
   def remaining_geometry_metafile(record)
-    geometry_with_records(Emf.parse(geometry_file([])), [record, Emf::Model::Wmf::Records::Eof.new])
+    geometry_with_records(Eikogram::Emf.parse(geometry_file([])), [record, Eikogram::Emf::Model::Wmf::Records::Eof.new])
   end
 end

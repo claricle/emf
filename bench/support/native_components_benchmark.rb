@@ -13,7 +13,7 @@ module NativeComponentsBenchmark
     "hydration" => "Hydrator.call: construct the Ruby model with lazy wires",
     "cleanup" => "Loader.document block exit to return: document cleanup and block unwinding",
     "component_total" => "Cached-loader document entry through cleanup, including component instrumentation",
-    "public_parse" => "Emf.parse(bytes): forced native selection/loading, format detection and complete adapter parse"
+    "public_parse" => "Eikogram::Emf.parse(bytes): forced native selection/loading, format detection and complete adapter parse"
   }.freeze
 
   BOUNDARIES = [
@@ -63,15 +63,15 @@ module NativeComponentsBenchmark
     private
 
     def validity
-      raise ParserBenchmark::UsageError, "component snapshots support EMF/EMF+ only" unless Emf.detect_format(@bytes) == :emf
+      raise ParserBenchmark::UsageError, "component snapshots support EMF/EMF+ only" unless Eikogram::Emf.detect_format(@bytes) == :emf
 
-      Emf::Native.backend # Load and validate native dependencies; never fall back.
-      @components = Components.new(loader: Emf::Native::Loader.new(Emf::Native::LibraryPath.new.call),
-                                   snapshot: Emf::Native::Snapshot, hydrator: Emf::Native::Hydrator)
+      Eikogram::Emf::Native.backend # Load and validate native dependencies; never fall back.
+      @components = Components.new(loader: Eikogram::Emf::Native::Loader.new(Eikogram::Emf::Native::LibraryPath.new.call),
+                                   snapshot: Eikogram::Emf::Native::Snapshot, hydrator: Eikogram::Emf::Native::Hydrator)
       model, = @components.call(@bytes) # Document cleanup has completed before any consumer.
-      output = Emf.serialize(model)
-      native = Emf.serialize(Emf.parse(@bytes))
-      ruby = Emf::Emr::Serializer.call(Emf::Emr::Parser.call(@bytes))
+      output = Eikogram::Emf.serialize(model)
+      native = Eikogram::Emf.serialize(Eikogram::Emf.parse(@bytes))
+      ruby = Eikogram::Emf::Emr::Serializer.call(Eikogram::Emf::Emr::Parser.call(@bytes))
       unless output == @bytes && output == native && output == ruby && model.errors.empty?
         raise ParserBenchmark::InputMismatch, "component model differs from fixture or public native/Ruby baseline"
       end
@@ -79,7 +79,7 @@ module NativeComponentsBenchmark
       @mutation = ParserBenchmark::WireMutation.new(model)
       if @mutation.supported?
         @mutation.apply(model)
-        @mutation.verify(Emf.serialize(model), @bytes)
+        @mutation.verify(Eikogram::Emf.serialize(model), @bytes)
       end
       { "record_count" => model.records.size, "parse_error_count" => model.errors.size, "format" => model.format.to_s,
         "round_trip_identical" => true, "public_native_ruby_parity" => true, "consumers_after_document_cleanup" => true }
@@ -89,7 +89,7 @@ module NativeComponentsBenchmark
       GC.start
       _, durations = @components.call(@bytes)
       results = durations.transform_values { |ns| { "ns" => ns } }
-      measure(results, "public_parse") { Emf.parse(@bytes) }
+      measure(results, "public_parse") { Eikogram::Emf.parse(@bytes) }
       results
     end
 
@@ -147,12 +147,12 @@ module NativeComponentsBenchmark
 
     def library_identity
       previous = ENV.fetch("EMF_NATIVE_LIBRARY", nil)
-      require "emf"
-      require_relative "../../lib/emf/native/library_path"
-      path = Emf::Native::LibraryPath.new.call
+      require "eikogram/emf"
+      require_relative "../../lib/eikogram/emf/native/library_path"
+      path = Eikogram::Emf::Native::LibraryPath.new.call
       ENV["EMF_NATIVE_LIBRARY"] = path if path
       ParserBenchmark::BackendDescription.new("native").native_library
-    rescue Emf::Native::Unavailable => e
+    rescue Eikogram::Emf::Native::Unavailable => e
       { "identity_error" => e.message }
     ensure
       ENV["EMF_NATIVE_LIBRARY"] = previous if defined?(previous)
