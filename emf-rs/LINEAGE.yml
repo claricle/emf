@@ -1,0 +1,31 @@
+# Where the vendored emf-rs/ workspace comes from (claricle/emf-ruby#105).
+# Guarded by spec/emf/lineage_spec.rb: every [workspace] member in
+# emf-rs/Cargo.toml must be classified here, and nothing else may be listed.
+upstream:
+  repo: claricle/emf-rs
+  # Must equal EMF_RS_REVISION in .github/workflows/rust.yml.
+  record_abi_revision: aca581471fbbbd30a32a1886e890f33e108ae99c
+# Which way changes flow between emf-rs/ and claricle/emf-rs.
+sync_direction: "undecided: interim pin"
+# origin: vendored-only (exists only in this repo) | mirrored (copied from upstream)
+# abi: what the crate exports to C callers, or none.
+crates:
+  claricle-emf:
+    origin: vendored-only
+    abi: none
+  claricle-png:
+    origin: vendored-only
+    abi: none
+  claricle-dib:
+    origin: vendored-only
+    abi: none
+  eikopixel:
+    origin: vendored-only
+    abi: none
+  emf-ffi:
+    origin: vendored-only
+    abi: snapshot
+    exports:
+      - emf_abi_version
+    not_exported:
+      - emf_record_payload
