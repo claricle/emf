@@ -81,6 +81,33 @@ RSpec.describe Emf::TextInventory do
       expect(entry.font).to have_attributes(handle: 0x8000000D, face_name: nil)
     end
 
+    it "restores the font selected before SaveDC after RestoreDC" do
+      save = [33, 8].pack("V2")
+      restore = [34, 12, -1].pack("VVl<")
+      bytes = emr_file(font_record(1, "Arial"), select_record(1), save, font_record(2, "Courier"),
+                       select_record(2), ext_text_out_w([0x41]), restore, ext_text_out_w([0x42]))
+      fonts = inventory(bytes).map { |entry| entry.font.face_name }
+      expect(fonts).to eq(%w[Courier Arial])
+    end
+
+    it "has no font after RestoreDC when none was selected before SaveDC" do
+      bytes = emr_file(font_record(1, "Arial"), [33, 8].pack("V2"), font_record(2, "Courier"), select_record(2),
+                       [34, 12, -1].pack("VVl<"), ext_text_out_w([0x41]))
+      expect(inventory(bytes).first.font).to be_nil
+    end
+
+    it "reports an ExtTextOutW whose nChars exceeds its data as a :truncated entry" do
+      [5000, 0xFFFFFFFF].each do |count|
+        record = ext_text_out_w([0x41])
+        record[44, 4] = [count].pack("V")
+        entries = inventory(emr_file(font_record(1, "Arial"), select_record(1), record))
+        expect(entries.size).to eq(1)
+        expect(entries.first).to have_attributes(kind: :ext_text_out_w, text: nil)
+        expect(entries.first.font).to have_attributes(face_name: "Arial")
+        expect(entries.first.diagnostics).to contain_exactly(have_attributes(code: :truncated))
+      end
+    end
+
     it "returns a frozen list of frozen entries" do
       entries = inventory(file)
       expect(entries).to be_frozen
