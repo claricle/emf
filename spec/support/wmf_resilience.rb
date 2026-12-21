@@ -9,7 +9,7 @@ require_relative "process_supervisor"
 # child exits 0 within the wall and RSS limits, reports the expected outcome (parsed, recovered or rejected), keeps the
 # source bytes through serialize/reparse/serialize for parsed input, repairs a recovered input to a clean fixed point,
 # and survives a deterministic battery of truncations and
-# byte mutations whose every result is a parsed document or an Emf::Error.
+# byte mutations whose every result is a parsed document or an Eikogram::Emf::Error.
 module WmfResilience
   SEED_DIR = "emf-rs/fuzz/seeds/wmf-resilience"
   BACKENDS = %w[native ruby].freeze
@@ -23,32 +23,32 @@ module WmfResilience
   end
 
   # Parsed means a document that serializes back to the input; recovered means a document that carries parse errors
-  # and serializes to a repaired file whose reparse gains no error, with the same records; rejected means an Emf::Error.
+  # and serializes to a repaired file whose reparse gains no error, with the same records; rejected means an Eikogram::Emf::Error.
   # Nothing else is defined.
   def classify(bytes)
-    require "emf"
-    document = Emf.parse(bytes)
+    require "eikogram/emf"
+    document = Eikogram::Emf.parse(bytes)
     return classify_recovered(document) unless document.errors.empty?
 
-    again = Emf.serialize(Emf.parse(Emf.serialize(document)))
-    { "outcome" => "parsed", "round_trip" => Emf.serialize(document) == bytes && again == bytes ? "ok" : "bytes_changed" }
-  rescue Emf::Native::Unavailable => e
-    # An Emf::Error subclass, but a missing library is a setup failure, never a verdict on the bytes.
+    again = Eikogram::Emf.serialize(Eikogram::Emf.parse(Eikogram::Emf.serialize(document)))
+    { "outcome" => "parsed", "round_trip" => Eikogram::Emf.serialize(document) == bytes && again == bytes ? "ok" : "bytes_changed" }
+  rescue Eikogram::Emf::Native::Unavailable => e
+    # An Eikogram::Emf::Error subclass, but a missing library is a setup failure, never a verdict on the bytes.
     { "outcome" => "undefined", "exception" => e.class.name }
-  rescue Emf::Error => e
+  rescue Eikogram::Emf::Error => e
     { "outcome" => "rejected", "exception" => e.class.name }
   rescue StandardError, NotImplementedError => e
     { "outcome" => "undefined", "exception" => e.class.name, "message" => e.message.byteslice(0, 256) }
   end
 
   def classify_recovered(document)
-    repaired = Emf.serialize(document)
-    reparsed = Emf.parse(repaired)
+    repaired = Eikogram::Emf.serialize(document)
+    reparsed = Eikogram::Emf.parse(repaired)
     same_records = record_state(reparsed) == record_state(document)
     # Drift and the checksum are repaired; a record kept verbatim (a negative text length) keeps its error on reparse.
     # A reparse may keep an error the input had, never gain one.
     kept = reparsed.errors.map { |error| error.evidence.check } - document.errors.map { |error| error.evidence.check }
-    fixed = kept.empty? && Emf.serialize(reparsed) == repaired && same_records
+    fixed = kept.empty? && Eikogram::Emf.serialize(reparsed) == repaired && same_records
     { "outcome" => "recovered", "round_trip" => fixed ? "ok" : "bytes_changed" }
   end
 

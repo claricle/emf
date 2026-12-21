@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "emf"
+require "eikogram/emf"
 require_relative "support/native_library_required"
 
 RSpec.configure do |config|
@@ -23,24 +23,26 @@ RSpec.configure do |config|
   config.order = :random
   Kernel.srand config.seed
 
-  config.include Emf::SpecSupport::NativeLibraryRequired
+  config.include Eikogram::Emf::SpecSupport::NativeLibraryRequired
 end
 
-module Emf
-  module SpecSupport
-    module FixturePath
-      module_function
+module Eikogram
+  module Emf
+    module SpecSupport
+      module FixturePath
+        module_function
 
-      def fixtures_root
-        File.expand_path("fixtures", __dir__) # spec/spec_helper.rb -> spec/fixtures
-      end
+        def fixtures_root
+          File.expand_path("fixtures", __dir__) # spec/spec_helper.rb -> spec/fixtures
+        end
 
-      def fixture(*parts)
-        File.join(fixtures_root, *parts)
-      end
+        def fixture(*parts)
+          File.join(fixtures_root, *parts)
+        end
 
-      def read_fixture(*parts)
-        File.read(fixture(*parts), mode: "rb")
+        def read_fixture(*parts)
+          File.read(fixture(*parts), mode: "rb")
+        end
       end
     end
   end

@@ -112,7 +112,7 @@ RSpec.describe ParserBenchmark::CLI do
     expect(report.fetch("backend")).to eq("native")
     expect(report.fetch("failures").size).to eq(2)
     expect(report.fetch("failures").map { |failure| failure.dig("failure", "class") }).to eq(
-      ["Emf::Native::Unavailable", "Emf::Native::Unavailable"]
+      ["Eikogram::Emf::Native::Unavailable", "Eikogram::Emf::Native::Unavailable"]
     )
     expect(report.fetch("slowest_measured_case")).to be_nil
     expect(report.dig("method", "stages", "parse")).to include("ABI", "hydration")
@@ -204,7 +204,7 @@ RSpec.describe ParserBenchmark::CLI do
   end
 
   it "uses the opted-in deadline for warm and cold children and completes a tiny requested series" do
-    bytes = Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108, d_signature: 0x464D4520, n_version: 0x10000).to_binary_s +
+    bytes = Eikogram::Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108, d_signature: 0x464D4520, n_version: 0x10000).to_binary_s +
             [17, 12, 8, 14, 20, 0, 0, 20].pack("V*")
     path = File.join(tmpdir, "tiny.emf")
     File.binwrite(path, bytes)
@@ -285,7 +285,7 @@ RSpec.describe ParserBenchmark::WarmWorker do
   let(:tmpdir) { Dir.mktmpdir("parser-benchmark-mutation") }
   let(:path) { File.join(tmpdir, "input.emf") }
   let(:header) do
-    Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108, d_signature: 0x464D4520, n_version: 0x10000).to_binary_s
+    Eikogram::Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108, d_signature: 0x464D4520, n_version: 0x10000).to_binary_s
   end
   let(:eof) { [14, 20, 0, 0, 20].pack("V*") }
   let(:bytes) { header + [17, 12, 8].pack("V*") + eof }
@@ -299,7 +299,7 @@ RSpec.describe ParserBenchmark::WarmWorker do
   it "measures a real edit on fresh models and preserves the original file and no-edit stages" do
     outputs = []
     edited_models = []
-    allow(Emf).to receive(:serialize).and_wrap_original do |original, metafile|
+    allow(Eikogram::Emf).to receive(:serialize).and_wrap_original do |original, metafile|
       edited_models << metafile if metafile.records.first.wire.map_mode.to_i == 1
       original.call(metafile).tap { |output| outputs << output }
     end
@@ -310,7 +310,7 @@ RSpec.describe ParserBenchmark::WarmWorker do
     expect(outputs).to include(bytes, expected)
     expect(outputs.uniq).to contain_exactly(bytes, expected)
     expect(edited_models.map(&:object_id).uniq.size).to eq(3)
-    expect(Emf.parse(expected).records.first.wire.map_mode.to_i).to eq(1)
+    expect(Eikogram::Emf.parse(expected).records.first.wire.map_mode.to_i).to eq(1)
     expect(result.fetch("mutation")).to include(
       "record_index" => 0, "type_id" => 17, "before" => 8, "after" => 1,
       "output_sha256" => Digest::SHA256.hexdigest(expected), "reparsed_value" => 1
@@ -328,11 +328,11 @@ RSpec.describe ParserBenchmark::WarmWorker do
       traversed << metafile
       original.call(metafile)
     end
-    allow_any_instance_of(Emf::Visitors::Dump).to receive(:visit_all).and_wrap_original do |original, metafile|
+    allow_any_instance_of(Eikogram::Emf::Visitors::Dump).to receive(:visit_all).and_wrap_original do |original, metafile|
       dumped << metafile
       original.call(metafile)
     end
-    allow(Emf).to receive(:serialize).and_wrap_original do |original, metafile|
+    allow(Eikogram::Emf).to receive(:serialize).and_wrap_original do |original, metafile|
       serialized << metafile
       original.call(metafile)
     end
@@ -390,13 +390,13 @@ RSpec.describe ParserBenchmark::WarmWorker do
   end
 
   it "fails a supported edit when serialization discards the changed value" do
-    allow(Emf).to receive(:serialize).and_return(bytes)
+    allow(Eikogram::Emf).to receive(:serialize).and_return(bytes)
 
     expect(worker.call).to include("status" => "error", "error" => include("class" => "ParserBenchmark::MutationError"))
   end
 
   it "fails a supported edit when changed output reparses with the wrong value" do
-    allow(Emf).to receive(:serialize).and_return(header + [17, 12, 2].pack("V*") + eof)
+    allow(Eikogram::Emf).to receive(:serialize).and_return(header + [17, 12, 2].pack("V*") + eof)
 
     expect(worker.call).to include("status" => "error", "error" => include(
       "class" => "ParserBenchmark::MutationError", "message" => /reparsing/
@@ -430,7 +430,7 @@ RSpec.describe ParserBenchmark::Run do
 
   it "includes cold child failures in the report and exit status" do
     failure = { "safety_failure" => { "kind" => "timeout" } }
-    error = { "status" => "error", "error" => { "class" => "Emf::FormatError", "message" => "invalid input" } }
+    error = { "status" => "error", "error" => { "class" => "Eikogram::Emf::FormatError", "message" => "invalid input" } }
     allow(runner).to receive(:child).and_call_original
     allow(runner).to receive(:child).with(%w[--worker cold], anything).and_return(failure, error)
 

@@ -2,7 +2,7 @@
 
 module WmfGeometrySupport
   def geometry_with_records(metafile, records)
-    Emf::Model::Metafile.new(format: :wmf, header: metafile.header, records: records, trailing: metafile.trailing)
+    Eikogram::Emf::Model::Metafile.new(format: :wmf, header: metafile.header, records: records, trailing: metafile.trailing)
   end
 
   def geometry_record(function, values)

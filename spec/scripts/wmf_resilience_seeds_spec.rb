@@ -25,10 +25,10 @@ RSpec.describe WmfResilienceSeeds do
 
   it "round-trips every valid seed through the Ruby WMF parser" do
     seeds.select { |seed| seed.fetch("expected_outcome") == "parsed" }.each do |seed|
-      metafile = Emf::Wmf::Parser.call(seed.fetch("bytes"))
+      metafile = Eikogram::Emf::Wmf::Parser.call(seed.fetch("bytes"))
 
       expect(metafile.format).to eq(:wmf), seed.fetch("name")
-      expect(Emf::Wmf::Serializer.call(metafile)).to eq(seed.fetch("bytes")), seed.fetch("name")
+      expect(Eikogram::Emf::Wmf::Serializer.call(metafile)).to eq(seed.fetch("bytes")), seed.fetch("name")
     end
   end
 
@@ -42,21 +42,21 @@ RSpec.describe WmfResilienceSeeds do
          bitmap-short-record]
     )
     expected_errors = {
-      "header-size" => [Emf::FormatError, /HeaderSize/],
-      "zero-record" => [Emf::ParseError, /invalid record length/],
-      "missing-eof" => [Emf::ParseError, /missing EOF/],
-      "bitmap-short-record" => [Emf::ParseError, /truncated bitmap transfer prefix/]
+      "header-size" => [Eikogram::Emf::FormatError, /HeaderSize/],
+      "zero-record" => [Eikogram::Emf::ParseError, /invalid record length/],
+      "missing-eof" => [Eikogram::Emf::ParseError, /missing EOF/],
+      "bitmap-short-record" => [Eikogram::Emf::ParseError, /truncated bitmap transfer prefix/]
     }
     # The parser recovers these and records the departure in Metafile#errors.
     drift = { "file-size" => :header_file_size_invalid, "max-record" => :max_record_mismatch,
               "negative-text-count" => :text_length_negative, "placeable-checksum" => :placeable_checksum_mismatch }
     malformed.select { |seed| drift.key?(seed.fetch("name")) }.each do |seed|
-      expect(Emf::Wmf::Parser.call(seed.fetch("bytes")).errors.map { |error| error.evidence.check })
+      expect(Eikogram::Emf::Wmf::Parser.call(seed.fetch("bytes")).errors.map { |error| error.evidence.check })
         .to eq([drift.fetch(seed.fetch("name"))])
     end
     malformed.reject { |seed| drift.key?(seed.fetch("name")) }.each do |seed|
       error_class, message = expected_errors.fetch(seed.fetch("name"))
-      expect { Emf::Wmf::Parser.call(seed.fetch("bytes")) }.to raise_error(error_class, message)
+      expect { Eikogram::Emf::Wmf::Parser.call(seed.fetch("bytes")) }.to raise_error(error_class, message)
     end
   end
 

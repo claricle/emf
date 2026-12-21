@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "emf"
+require "eikogram/emf"
 require_relative "backend_parity"
 require_relative "native_corpus_parity"
 
@@ -26,7 +26,7 @@ module RecordVariants
   end
   EOF_RECORD = [14, 20, 0, 0, 20].pack("V5")
   HEADER_BYTES = lambda do
-    Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108, d_signature: 0x464D4520).to_binary_s
+    Eikogram::Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108, d_signature: 0x464D4520).to_binary_s
   end
 
   # Field builders shared by every catalog.

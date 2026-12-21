@@ -40,7 +40,7 @@ jobs:
         run: cargo +${{ matrix.toolchain }} test --workspace --locked
 
       - name: Run linked C client
-        run: sh crates/emf-ffi/tests/run-c-smoke.sh
+        run: sh crates/eikogram-emf-ffi/tests/run-c-smoke.sh
 
       - name: Replay stable fuzz corpus
         if: matrix.toolchain == 'stable'
@@ -64,19 +64,19 @@ jobs:
         working-directory: .
         run: |
           case "$RUNNER_OS" in
-            Linux) library="$CARGO_TARGET_DIR/debug/libemf_ffi.so" ;;
-            macOS) library="$CARGO_TARGET_DIR/debug/libemf_ffi.dylib" ;;
+            Linux) library="$CARGO_TARGET_DIR/debug/libeikogram_emf_ffi.so" ;;
+            macOS) library="$CARGO_TARGET_DIR/debug/libeikogram_emf_ffi.dylib" ;;
             *) echo "unsupported native adapter host: $RUNNER_OS" >&2; exit 1 ;;
           esac
           test -f "$library"
-          # All of spec/emf (not a native-only subset) so a native branch added
+          # All of spec/eikogram/emf (not a native-only subset) so a native branch added
           # anywhere under it runs here; with the variable set, spec_helper turns
           # a "library missing" skip into a failure.
           EMF_TEST_NATIVE_LIBRARY="$library" bundle exec rspec \
-            spec/emf spec/scripts/installed_wmf_workload_spec.rb
+            spec/eikogram/emf spec/scripts/installed_wmf_workload_spec.rb
 
   # The record ABI binding is verified against the emf-rs workspace's own build
-  # of emf-ffi, not against the emf-rs checkout this repository carries.
+  # of eikogram-emf-ffi, not against the emf-rs checkout this repository carries.
   record-abi:
     name: Record ABI on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -103,7 +103,7 @@ jobs:
       - name: Check out emf-rs at the pinned revision
         uses: actions/checkout@v4
         with:
-          repository: claricle/emf-rs
+          repository: eikogram/eikogram-emf-rs
           ref: ${{ env.EMF_RS_REVISION }}
           path: emf-rs-upstream
 
@@ -127,11 +127,11 @@ jobs:
           # With the variable set, spec_helper turns a "library missing" skip
           # into a failure, so every record ABI example has to run.
           EMF_TEST_RECORD_ABI_LIBRARY="$library" bundle exec rspec \
-            spec/emf/native/abi_spec.rb \
-            spec/emf/native/record_library_spec.rb \
-            spec/emf/native/record_adapter_spec.rb \
-            spec/emf/native/record_corpus_parity_spec.rb \
-            spec/emf/emr/framed_parser_spec.rb
+            spec/eikogram/emf/native/abi_spec.rb \
+            spec/eikogram/emf/native/record_library_spec.rb \
+            spec/eikogram/emf/native/record_adapter_spec.rb \
+            spec/eikogram/emf/native/record_corpus_parity_spec.rb \
+            spec/eikogram/emf/emr/framed_parser_spec.rb
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

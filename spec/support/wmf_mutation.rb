@@ -62,20 +62,20 @@ module WmfMutation
   end
 
   def observe_current(bytes)
-    metafile = Emf.parse(bytes)
+    metafile = Eikogram::Emf.parse(bytes)
     return [:nil_result] unless metafile
 
     [:parsed, metafile.format, dump(metafile.header), metafile.records.map { |record| dump(record) }, metafile.trailing,
      serialized(metafile)]
-  rescue Emf::ParseError => e
+  rescue Eikogram::Emf::ParseError => e
     [:parse_error, e.class.name, e.offset, e.record_code, e.message]
-  rescue Emf::Error => e
+  rescue Eikogram::Emf::Error => e
     [:error, e.class.name, e.message]
   end
 
   def serialized(metafile)
-    Emf.serialize(metafile)
-  rescue Emf::Error => e
+    Eikogram::Emf.serialize(metafile)
+  rescue Eikogram::Emf::Error => e
     [:serialize_error, e.class.name, e.message]
   end
 
