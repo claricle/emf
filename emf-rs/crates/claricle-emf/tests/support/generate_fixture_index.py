@@ -14,7 +14,7 @@ import re
 ROOT = Path(__file__).resolve().parents[5]
 MANIFEST = ROOT / "spec/fixtures/manifest.json"
 INDEX = Path(__file__).with_name("fixture_manifest.tsv")
-COUNTS = {"emf": 186, "emf-ea": 21, "simple": 1, "emf-corrupted": 21, "wmf": 2}
+COUNTS = {"emf": 186, "emf-ea": 21, "simple": 1, "emf-corrupted": 21, "wmf": 2, "emf-color-text": 10}
 
 
 def render(raw):
@@ -65,7 +65,7 @@ def main():
     if args.check:
         if INDEX.read_text() != generated:
             parser.error("stale index; run " + str(Path(__file__)))
-        print("Standalone Rust fixture index matches the manifest (231 entries).")
+        print("Standalone Rust fixture index matches the manifest (241 entries).")
     else:
         INDEX.write_text(generated)
 
