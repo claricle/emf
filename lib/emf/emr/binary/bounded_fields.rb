@@ -38,7 +38,12 @@ module Emf
 
           def bounded(type, name, ends:, read_only: false, **params)
             bounded_specs[name] = { type: type, ends: ends, read_only: read_only, element: params[:type] }
-            send(type, name, onlyif: -> { bounded_present?(name) }, **params)
+            # A Symbol, not a lambda: BinData keeps field parameters on every
+            # record, and a Proc there would make the record unmarshalable.
+            present = :"bounded_#{name}_present?"
+            define_method(present) { bounded_present?(name) }
+            private present
+            send(type, name, onlyif: present, **params)
             define_bounded_reader(name)
             define_bounded_writer(name) unless read_only
           end

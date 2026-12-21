@@ -72,6 +72,16 @@ RSpec.describe "EMF colour-management records" do
         expect(built.to_binary_s).to eq(bytes)
       end
 
+      it "survives Marshal, whole, padded and short" do
+        [bytes, record.call(type, body + tail), record.call(type, body.byteslice(0, 3))].each do |input|
+          copy = Marshal.load(Marshal.dump(klass.read(input)))
+          expect(copy).to be_a(klass)
+          expect(copy.to_binary_s).to eq(input)
+          expect(copy.body).to eq(input.byteslice(8..))
+        end
+        expect(Marshal.load(Marshal.dump(klass.new(i_type: type, n_size: bytes.bytesize, **fields))).to_binary_s).to eq(bytes)
+      end
+
       it "keeps a body too short for its fields as trailing bytes of the same class" do
         short = record.call(type, body.byteslice(0, 3))
         wire = Emf::Emr::Parser.call("#{Emf::Emr::Binary::Header.new(i_type: 1, n_size: 108,
