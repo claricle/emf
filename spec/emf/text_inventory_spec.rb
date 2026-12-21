@@ -113,6 +113,15 @@ RSpec.describe Emf::TextInventory do
       expect(entry.diagnostics).to contain_exactly(have_attributes(code: :unpaired_surrogate, byte_offset: 2))
     end
 
+    it "reports a truncated DrawString (kept as an unknown record) with a :truncated diagnostic" do
+      body = [0, 0, 50].pack("V3") + [0, 0, 10, 10].pack("e4") + [0x41, 0x42].pack("v*")
+      entries = inventory(fixtures.single_comment(fixtures.record(0x401C, body, flags: 0x8000 | 9)))
+      expect(entries.size).to eq(1)
+      expect(entries.first).to have_attributes(kind: :emf_plus_draw_string, text: nil)
+      expect(entries.first.font).to have_attributes(handle: 9, face_name: nil)
+      expect(entries.first.diagnostics).to contain_exactly(have_attributes(code: :truncated))
+    end
+
     it "returns the text of a DrawDriverString only under CmapLookup" do
       glyphs = [0x48, 0x69]
       body = lambda do |options|

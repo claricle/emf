@@ -28,6 +28,7 @@ module Emf
     EMR_DELETE_OBJECT = 40
     EMR_CREATE_FONT_INDIRECT_W = 82
     STOCK_FONTS = [0x8000000A, 0x8000000B, 0x8000000C, 0x8000000D, 0x8000000E, 0x80000010, 0x80000011].freeze
+    PLUS_KINDS = { 0x401C => :emf_plus_draw_string, 0x4036 => :emf_plus_draw_driver_string }.freeze
     SMALL_CHARS = 0x200
     truncated = Text::Utf16::Problem.new(code: :truncated, byte_offset: 0).freeze
     TRUNCATED = [truncated].freeze
@@ -165,13 +166,18 @@ module Emf
 
     def plus_text(record, fonts, offset)
       kind = case record
-             when EmfPlus::Records::DrawString then :emf_plus_draw_string
-             when EmfPlus::Records::DrawDriverString then :emf_plus_draw_driver_string
+             when EmfPlus::Records::DrawString, EmfPlus::Records::DrawDriverString then PLUS_KINDS.fetch(record.class::TYPE)
+             when EmfPlus::Records::Unknown then PLUS_KINDS[record.type]
              end
       return unless kind
 
-      id = record.font_object_id
+      id = record.flags & 0x00FF
       font = FontRef.new(handle: id, face_name: fonts[id]).freeze
+      if record.is_a?(EmfPlus::Records::Unknown)
+        # The parser kept a damaged text record as raw bytes: the string is unreadable.
+        return Entry.new(kind: kind, text: nil, font: font, offset: offset, diagnostics: TRUNCATED.dup)
+      end
+
       Entry.new(kind: kind, text: record.text, font: font, offset: offset, diagnostics: record.text_diagnostics)
     end
     private_class_method :plus_text
