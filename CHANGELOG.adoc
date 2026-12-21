@@ -14,6 +14,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Added
 
+* The release workflow runs `bundle exec rake coverage:report` and attaches its JSON to the GitHub release as `coverage.json`, so every release carries per-format record coverage counters (parsed, modeled, serialized, opaque).
 * In-gem magnus lane (`ext/emf_native`, `Emf::NativeEngine`) over the gem's own framing core, preferred before the Fiddle lane and the Ruby parser; the EMF+ nested stream is served from it too.
 * `WireAdapter#values`: a record's field values as plain frozen Ruby objects without BinData field objects, for fixed-layout and point-array records, identical on both backends.
 * Native (Rust) backend, selected automatically when a compatible library is available, with the pure-Ruby parser as fallback (issue #15).

@@ -355,6 +355,26 @@ the original `.docx` files and per-chapter GFM markdown under
 `scripts/convert_docs.rb` (rubyzip + nokogiri). Re-run when the spec
 revision bumps.
 
+== Record coverage counters
+
+`bundle exec rake coverage:report` measures, for every record type in the
+MS-WMF, MS-EMF and MS-EMFPLUS type tables, how far the gem handles it. It
+prints JSON on stdout and a markdown summary table on stderr. The release
+workflow runs it and attaches the JSON to the GitHub release as
+`coverage.json`.
+
+The JSON has one key per format (`wmf`, `emf`, `emf_plus`). Each holds:
+
+* `totals`: the counts `total`, `parsed`, `modeled`, `serialized` and `opaque`.
+* `records`: one object per record type with `name`, `code`, `id` (the
+  display form of the code) and the booleans `parsed`, `modeled`,
+  `serialized` and `opaque`.
+
+`parsed` is true for every type (unknown or untyped records are kept
+verbatim). `modeled` means a typed class exposes the record's fields.
+`serialized` is currently taken from `modeled`. `opaque` means only an
+untyped body is kept and re-emitted verbatim.
+
 == Development
 
   git clone https://github.com/claricle/emf
