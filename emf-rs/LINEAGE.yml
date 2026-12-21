@@ -1,6 +1,7 @@
-# Where the vendored emf-rs/ workspace comes from (claricle/emf-ruby#105).
+# Where the vendored emf-rs/ workspace comes from (eikogram/emf-ruby#105).
 # Guarded by spec/emf/lineage_spec.rb: every [workspace] member in
-# emf-rs/Cargo.toml must be classified here, and nothing else may be listed.
+# emf-rs/Cargo.toml must be classified here, and nothing else may be listed;
+# every native lane below names a classified crate or the upstream pin.
 upstream:
   repo: claricle/emf-rs
   # The emf-rs revision the record ABI specs were written against; the
@@ -30,4 +31,30 @@ crates:
     exports:
       - emf_abi_version
     not_exported:
+      - emf_record_payload
+# Which engine each native lane binds. A lane's lineage is either
+# `crate: <name>` (vendored emf-rs/crates/<name>, built from this repo) or
+# `upstream: record_abi_revision` (claricle/emf-rs at upstream.record_abi_revision).
+# `abi` is the C ABI the lane speaks; `markers` are the symbols that tell it
+# (the README ABI table lists the same markers).
+lanes:
+  snapshot:
+    # Fiddle: the packaged platform cdylib built from vendored emf-ffi.
+    crate: emf-ffi
+    abi: snapshot
+    markers:
+      - emf_abi_version
+  magnus:
+    # In-gem extension: ext/emf_native/Cargo.toml path-depends on these crates.
+    crate: emf-ffi
+    abi: snapshot
+    markers:
+      - emf_abi_version
+    path_dependencies:
+      - emf-ffi
+  record_abi:
+    upstream: record_abi_revision
+    abi: record
+    markers:
+      - emf_rs_version
       - emf_record_payload

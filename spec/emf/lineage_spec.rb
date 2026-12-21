@@ -45,4 +45,59 @@ RSpec.describe "emf-rs lineage manifest" do
     ffi["exports"].each { |sym| expect(header).to match(/\b#{sym}\s*\(/) }
     ffi["not_exported"].each { |sym| expect(header).not_to match(/\b#{sym}\b/) }
   end
+
+  describe "native lanes" do
+    let(:lanes) { manifest["lanes"] }
+    let(:ext_dir) { File.join(root, "ext", "emf_native") }
+    let(:ext_cargo) { File.read(File.join(ext_dir, "Cargo.toml")) }
+    let(:path_deps) do
+      deps = ext_cargo[/^\[dependencies\]\s*$(.*?)(?=^\[|\z)/m, 1]
+      deps.scan(/path\s*=\s*"([^"]+)"/).flatten.map { |path| File.expand_path(path, ext_dir) }
+    end
+
+    it "names the snapshot, magnus and record_abi lanes" do
+      expect(lanes).to be_a(Hash)
+      expect(lanes.keys).to match_array(%w[snapshot magnus record_abi])
+      lanes.each_value { |lane| expect(lane["abi"]).to be_a(String).and(satisfy { |s| !s.empty? }) }
+    end
+
+    it "binds every lane to a classified crate or the upstream pin" do
+      lanes.each do |name, lane|
+        if lane.key?("crate")
+          expect(manifest["crates"]).to have_key(lane["crate"]), "lane #{name}: unknown crate #{lane['crate']}"
+        else
+          expect(lane["upstream"]).to eq("record_abi_revision")
+          expect(manifest.dig("upstream", "record_abi_revision")).to match(/\A[0-9a-f]{40}\z/)
+        end
+      end
+    end
+
+    it "resolves every ext/emf_native path dependency to a classified crate listed under the magnus lane" do
+      expect(path_deps).not_to be_empty
+      crates_dir = File.join(root, "emf-rs", "crates") + File::SEPARATOR
+      names = path_deps.map do |dir|
+        expect(dir).to start_with(crates_dir), "path dependency #{dir} is outside emf-rs/crates"
+        dir.delete_prefix(crates_dir)
+      end
+      expect(names - manifest["crates"].keys).to eq([])
+      expect(lanes.dig("magnus", "path_dependencies")).to match_array(names)
+    end
+
+    it "gives each crate-bound lane the ABI and markers its crate exports" do
+      lanes.each_value do |lane|
+        next unless lane["crate"]
+
+        expect(manifest.dig("crates", lane["crate"], "abi")).to eq(lane["abi"])
+        expect(lane["markers"]).to eq(manifest.dig("crates", lane["crate"], "exports"))
+      end
+    end
+
+    it "keeps the record_abi markers equal to the README ABI table markers" do
+      readme = File.read(File.join(root, "README.adoc"))
+      row = readme[/^\|Record ABI\s*\n\|(.*)$/, 1]
+      expect(row).not_to be_nil
+      expect(lanes.dig("record_abi", "markers")).to eq(row.scan(/`([^`]+)`/).flatten)
+      expect(lanes.dig("record_abi", "markers")).to eq(%w[emf_rs_version emf_record_payload])
+    end
+  end
 end
