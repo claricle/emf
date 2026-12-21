@@ -1,10 +1,10 @@
-# Release-plz configuration for the claricle emf crates (ported from etassia-rs).
+# Release-plz configuration for the eikogram emf crates (ported from etassia-rs).
 #
 # Automatic versioning and changelog generation from conventional commits.
 # See: https://release-plz.dev/docs/config
 #
-# Publishable crates: claricle-emf (the EMF model), claricle-png, claricle-dib,
-# eikopixel (the raster super-model). emf-ffi is publish = false: the cdylib
+# Publishable crates: eikogram-emf (the EMF model), eikopixel-png, eikopixel-dib,
+# eikopixel (the raster super-model). eikogram-emf-ffi is publish = false: the cdylib
 # ships through the rubygems platform gems (release.yml), matching the
 # etassia-ffi handling.
 

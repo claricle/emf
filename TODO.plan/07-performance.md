@@ -4,9 +4,9 @@ Status: **In progress — harnesses and informational downstream comparison impl
 
 ## Problem and evidence needed
 
-The roughly 12-second fixture mentioned in [issue #15](https://github.com/claricle/emf/issues/15) has not been identified or reproduced. A subsecond end-to-end result is a target to verify on the identified workload, not an existing benchmark result. Rust parse time alone cannot establish it: the Ruby model, BinData wire compatibility, serialization and real downstream rendering can dominate.
+The roughly 12-second fixture mentioned in [issue #15](https://github.com/eikogram/eikogram-emf-ruby/issues/15) has not been identified or reproduced. A subsecond end-to-end result is a target to verify on the identified workload, not an existing benchmark result. Rust parse time alone cannot establish it: the Ruby model, BinData wire compatibility, serialization and real downstream rendering can dominate.
 
-`lib/emf/emr/parser.rb` constructs wire adapters and `lib/emf/model/metafile.rb` exposes the model. Consumers can inspect and mutate wire objects. Improvements must preserve those operations, byte round-trips, error/recovery behavior and downstream output. Parsanol is an architectural reference, not a dependency or a substitute benchmark.
+`lib/eikogram/emf/emr/parser.rb` constructs wire adapters and `lib/eikogram/emf/model/metafile.rb` exposes the model. Consumers can inspect and mutate wire objects. Improvements must preserve those operations, byte round-trips, error/recovery behavior and downstream output. Parsanol is an architectural reference, not a dependency or a substitute benchmark.
 
 ## Current workload evidence
 
@@ -27,7 +27,7 @@ Later measurements on the same pinned workload (Ruby backend, process CPU, noisy
 ## Implemented measurement surface
 
 - `bench/parser.rb` and [its guide](../bench/README.md) measure format detection, public parse, first/repeated wire traversal, dump, serialization, representative EMF wire mutation/serialization, parse-to-serialize and parse-file. Unsupported mutation workloads are explicit rather than successful timings.
-- The dependency-free `claricle-emf` native kernel CLI (`emf-rs/crates/claricle-emf/benches/parser.rs`, [guide](../bench/native-kernels.md)) measures isolated in-memory parse, unchanged serialize, parse/serialize and guarded typed-edit serialization. It records exact round-trip guards, input SHA-256 and median/p95 distributions; unsupported edits are explicit. Implementation is present; compilation, CLI controls and runtime measurement validation remain pending the explicit build pause. No native kernel timing result is claimed.
+- The dependency-free `eikogram-emf` native kernel CLI (`emf-rs/crates/eikogram-emf/benches/parser.rs`, [guide](../bench/native-kernels.md)) measures isolated in-memory parse, unchanged serialize, parse/serialize and guarded typed-edit serialization. It records exact round-trip guards, input SHA-256 and median/p95 distributions; unsupported edits are explicit. Implementation is present; compilation, CLI controls and runtime measurement validation remain pending the explicit build pause. No native kernel timing result is claimed.
 - `bench/native_components.rb` separates the available native adapter boundaries: parse handle, snapshot copy/decode, hydration and cleanup, with separate public parse samples. It is an EMF/EMF+ diagnostic; it does not isolate a Rust serialization kernel or support WMF.
 - `bench/emfsvg.rb` and [its guide](../bench/emfsvg.md) force Ruby/native conversion against a pinned clean consumer and exact golden SVGs. Cold loading and first calls are separate from warm conversion distributions.
 - `bench/compare_emfsvg.rb` validates saved downstream identities, method, samples and golden results before emitting informational native-over-Ruby ratios. See [the saved evidence and reproduction commands](../docs/performance/downstream-comparison.md).
@@ -52,10 +52,10 @@ Current harness commands, after provisioning the pinned consumer/runtime gems an
 ```sh
 mkdir -p tmp/bench
 bundle exec ruby bench/parser.rb --manifest spec/fixtures/manifest.json --backend ruby --rss-limit-mb 2048 --output tmp/bench/ruby.json
-EMF_NATIVE_LIBRARY=/path/to/libemf_ffi.dylib bundle exec ruby bench/parser.rb --manifest spec/fixtures/manifest.json --backend native --rss-limit-mb 2048 --output tmp/bench/native.json
-EMF_NATIVE_LIBRARY=/path/to/libemf_ffi.dylib bundle exec ruby bench/native_components.rb --manifest spec/fixtures/manifest.json --fixture spec/fixtures/simple/image1.emf --rss-limit-mb 2048 --output tmp/bench/components.json
+EMF_NATIVE_LIBRARY=/path/to/libeikogram_emf_ffi.dylib bundle exec ruby bench/parser.rb --manifest spec/fixtures/manifest.json --backend native --rss-limit-mb 2048 --output tmp/bench/native.json
+EMF_NATIVE_LIBRARY=/path/to/libeikogram_emf_ffi.dylib bundle exec ruby bench/native_components.rb --manifest spec/fixtures/manifest.json --fixture spec/fixtures/simple/image1.emf --rss-limit-mb 2048 --output tmp/bench/components.json
 EMFSVG_PATH=/path/to/emfsvg bundle exec ruby bench/emfsvg.rb --manifest spec/fixtures/manifest.json --backend ruby --rss-limit-mb 2048 --output tmp/bench/emfsvg-ruby.json
-EMFSVG_PATH=/path/to/emfsvg EMF_NATIVE_LIBRARY=/path/to/libemf_ffi.dylib bundle exec ruby bench/emfsvg.rb --manifest spec/fixtures/manifest.json --backend native --rss-limit-mb 2048 --output tmp/bench/emfsvg-native.json
+EMFSVG_PATH=/path/to/emfsvg EMF_NATIVE_LIBRARY=/path/to/libeikogram_emf_ffi.dylib bundle exec ruby bench/emfsvg.rb --manifest spec/fixtures/manifest.json --backend native --rss-limit-mb 2048 --output tmp/bench/emfsvg-native.json
 bundle exec ruby bench/compare_emfsvg.rb --ruby tmp/bench/emfsvg-ruby.json --native tmp/bench/emfsvg-native.json --output tmp/bench/emfsvg-comparison.json
 ```
 
@@ -75,7 +75,7 @@ Source `5c45ab9faf6abd53b18df359e3379e038fe92f7e`, pinned emfsvg
 `101356dcf673841fda0693076131bca7a0f34948`, Ruby 3.4.8 and an Apple M2
 were measured sequentially, with five warmups and 20 measured samples per
 backend. The manifest parser digest matched the measured source. The native
-library was built with `cargo build --release --locked --offline -p emf-ffi`
+library was built with `cargo build --release --locked --offline -p eikogram-emf-ffi`
 using the workspace manifest, one build job and the existing toolchain. Its
 SHA-256 was `4ccad2f46996a0a2f42c344942a48ea9607b9e2fe339aa0591bc40dc8231d766`.
 

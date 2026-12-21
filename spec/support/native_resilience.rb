@@ -35,12 +35,12 @@ module NativeResilience
   # reparsed and serialized again; the oracle is that none of those steps raises and the two serializations are
   # byte-identical and equal to the original input, including recovered records and trailing bytes.
   def observe(path)
-    require "emf"
+    require "eikogram/emf"
     outcome, first, source_preserved = parse_and_serialize(File.binread(path))
     result = first.is_a?(Hash) ? first : round_trip(first)
     result["round_trip"] = "source_bytes_changed" if result["round_trip"] == "ok" && !source_preserved
     { "outcome" => outcome }.merge(result)
-  rescue Emf::FormatError => e
+  rescue Eikogram::Emf::FormatError => e
     { "outcome" => "format_error", "round_trip" => "not_applicable", "exception" => e.class.name }
   rescue StandardError, NotImplementedError => e
     { "outcome" => nil, "exception" => e.class.name, "message" => e.message.byteslice(0, 512) }
@@ -49,22 +49,22 @@ module NativeResilience
   # The first document is local to this method, so it can be collected before
   # the reparse instead of doubling the live heap for large fixtures.
   def parse_and_serialize(bytes)
-    metafile = Emf.parse(bytes)
+    metafile = Eikogram::Emf.parse(bytes)
     first = serialize_first(metafile)
     [metafile.errors? ? "recovered" : "parsed", first, first == bytes]
   end
 
   def serialize_first(metafile)
-    Emf.serialize(metafile)
+    Eikogram::Emf.serialize(metafile)
   rescue StandardError, NotImplementedError => e
     stage_failure("serialize_failed", e)
   end
 
   def round_trip(first)
     stage = "reparse_failed"
-    reparsed = Emf.parse(first)
+    reparsed = Eikogram::Emf.parse(first)
     stage = "reserialize_failed"
-    second = Emf.serialize(reparsed)
+    second = Eikogram::Emf.serialize(reparsed)
     { "round_trip" => first == second ? "ok" : "not_idempotent" }
   rescue StandardError, NotImplementedError => e
     stage_failure(stage, e)
