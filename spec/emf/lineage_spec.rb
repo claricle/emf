@@ -30,11 +30,13 @@ RSpec.describe "emf-rs lineage manifest" do
     end
   end
 
-  it "pins record_abi_revision to EMF_RS_REVISION in rust.yml" do
+  it "takes the record-abi pin from the manifest, not from a literal in rust.yml" do
     workflow = File.read(File.join(root, ".github", "workflows", "rust.yml"))
-    revision = workflow[/EMF_RS_REVISION:\s*([0-9a-f]{40})/, 1]
-    expect(revision).not_to be_nil
-    expect(manifest.dig("upstream", "record_abi_revision")).to eq(revision)
+    expect(manifest.dig("upstream", "record_abi_revision")).to match(/\A[0-9a-f]{40}\z/)
+    expect(workflow).not_to match(/\b[0-9a-f]{40}\b/)
+    expect(workflow).to include("emf-rs/LINEAGE.yml", "record_abi_revision")
+    expect(workflow).to match(/echo "EMF_RS_REVISION=.*" >> "\$GITHUB_ENV"/)
+    expect(workflow).to include("ref: ${{ env.EMF_RS_REVISION }}")
   end
 
   it "matches the vendored emf-ffi header exports" do
