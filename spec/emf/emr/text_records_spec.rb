@@ -200,6 +200,21 @@ RSpec.describe "EMF text and font-mapping records" do
       expect { wire.text_bytes = "z\0y\0".b }.to raise_error(ArgumentError, /2 bytes/)
     end
 
+    it "reads and writes the bounds when ETO_NO_RECT is cleared after reading, the same as after re-parsing" do
+      bytes = small(0x100, bounds + "A\0B\0".b, chars: 2)
+      wire = records::SmallTextOut.read(bytes)
+      wire.fu_options = 0
+
+      expect(wire.bounds).to eq(bounds)
+      expect(wire.text_bytes).to eq("A\0B\0".b)
+      expect(records::SmallTextOut.read(wire.to_binary_s).bounds).to eq(wire.bounds)
+
+      wire.bounds = "x" * 16
+      expect(wire.bounds).to eq("x" * 16)
+      expected = bytes.sub(bounds, "x" * 16).tap { |b| b[20, 4] = [0].pack("V") }
+      expect(wire.to_binary_s).to eq(expected)
+    end
+
     it "builds from field values" do
       built = records::SmallTextOut.new(i_type: 108, n_size: 61, x_dest: -12, y_dest: 25, c_chars: 2, fu_options: 0,
                                         i_graphics_mode: 2, ex_scale: 1.0, ey_scale: -2.0, bounds: bounds,

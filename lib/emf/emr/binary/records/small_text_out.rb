@@ -23,23 +23,23 @@ module Emf
 
           # Readers return detached binary Strings and raise ArgumentError for
           # a truncated field; writers check the value before changing bytes.
+          # Bounds and text are read and written at the current c_chars and
+          # fu_options, where a re-parse of the written record finds them.
           module Access
             def bounds
               return if no_rectangle?
-              raise ArgumentError, "truncated small text output bounds" unless bounds_present?
 
-              super.snapshot.b
+              bounds_body.byteslice(0, 16)
             end
 
             def bounds=(value)
               raise ArgumentError, "small text output has no bounds rectangle" if no_rectangle?
-              raise ArgumentError, "truncated small text output bounds" unless bounds_present?
 
-              super(checked_span(value, 16))
+              bytes = bounds_body
+              bytes[0, 16] = checked_span(value, 16).b
+              self.body = bytes
             end
 
-            # The text is read and written at the current c_chars and
-            # fu_options, where a re-parse of the written record finds it.
             def text_bytes
               text_body.byteslice(text_start - FIXED_SIZE, text_length)
             end
@@ -140,6 +140,13 @@ module Emf
 
           def text_present?
             settled(:text) { @available.nil? || text_start + text_length <= @available }
+          end
+
+          def bounds_body
+            bytes = body.b
+            raise ArgumentError, "truncated small text output bounds" if bytes.bytesize < 16
+
+            bytes
           end
 
           def text_body
