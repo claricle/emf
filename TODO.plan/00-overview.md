@@ -1,7 +1,7 @@
 # Metafile parser, Ruby integration and native delivery
 
 Status: proposed; implementation not started. Baseline: `a549346` on `main`.
-Requirement: [issue #15](https://github.com/claricle/emf/issues/15).
+Requirement: [issue #15](https://github.com/eikogram/eikogram-emf-ruby/issues/15).
 
 ## Existing implementation and intended changes
 
@@ -40,10 +40,10 @@ without redesigning its contracts:
 ```text
 emf-rs/
   Cargo.toml, Cargo.lock, rust-toolchain.toml
-  crates/claricle-emf/           # owned bytes, typed records, validation, serialization
-  crates/emf-ffi/            # C ABI and generated/checked public header
+  crates/eikogram-emf/           # owned bytes, typed records, validation, serialization
+  crates/eikogram-emf-ffi/            # C ABI and generated/checked public header
   fuzz/                     # fuzz targets and seed manifest for existing fixtures
-lib/emf/
+lib/eikogram/emf/
   backend.rb                # availability and explicit selection
   native/                   # library loading, ABI calls, model adaptation
   emr/, wmf/, emf_plus/     # existing Ruby implementation retained

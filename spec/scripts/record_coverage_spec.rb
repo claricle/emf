@@ -6,8 +6,8 @@ load File.expand_path("../../script/record_coverage", __dir__)
 RSpec.describe RecordCoverage do
   let(:root) { File.expand_path("../..", __dir__) }
   let(:plan) { File.read(File.join(root, "TODO.plan/11-record-coverage.md")) }
-  let(:registry) { File.read(File.join(root, "lib/emf/emr/binary/records.rb")) }
-  let(:codes) { File.read(File.join(root, "lib/emf/emr/binary/type_codes.rb")) }
+  let(:registry) { File.read(File.join(root, "lib/eikogram/emf/emr/binary/records.rb")) }
+  let(:codes) { File.read(File.join(root, "lib/eikogram/emf/emr/binary/type_codes.rb")) }
 
   it "matches every autoloaded class, constant and wire source, including Raw" do
     expect(described_class.new(root).errors).to eq([])
@@ -30,7 +30,7 @@ RSpec.describe RecordCoverage do
 
   it "rejects constant and source-link drift independently" do
     expect(described_class.new(root, plan: plan.sub("`EOF`", "`HEADER`")).errors).to eq(["wrong type-code constant for Eof: HEADER"])
-    altered = plan.sub("../lib/emf/emr/binary/records/eof.rb", "../lib/missing.rb")
+    altered = plan.sub("../lib/eikogram/emf/emr/binary/records/eof.rb", "../lib/missing.rb")
     expect(described_class.new(root, plan: altered).errors).to eq(["wrong source path for Eof: ../lib/missing.rb"])
   end
 
@@ -42,7 +42,7 @@ RSpec.describe RecordCoverage do
   end
 
   it "rejects a newly registered class absent from the inventory" do
-    altered = "#{registry}\nautoload :Added, \"emf/emr/binary/records/added\"\nBinary::TypeCodes::HEADER => :Added,\n"
+    altered = "#{registry}\nautoload :Added, \"eikogram/emf/emr/binary/records/added\"\nBinary::TypeCodes::HEADER => :Added,\n"
     expect(described_class.new(root, registry: altered).errors).to eq(["missing inventory class Added"])
   end
 
@@ -60,7 +60,7 @@ RSpec.describe RecordCoverage do
   end
 
   it "fails closed when a registry declaration no longer matches the literal extractor" do
-    altered = registry.sub('autoload :Eof, "emf/emr/binary/records/eof"', 'autoload(:Eof, "emf/emr/binary/records/eof")')
+    altered = registry.sub('autoload :Eof, "eikogram/emf/emr/binary/records/eof"', 'autoload(:Eof, "eikogram/emf/emr/binary/records/eof")')
     expect(altered).not_to eq(registry)
     expect(described_class.new(root, registry: altered).errors).to include("unsupported registry declaration syntax")
   end

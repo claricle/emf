@@ -157,7 +157,7 @@ RSpec.describe ProcessSupervisor do
 
   it "reports a clean parse of a valid fixture as exited with plausible peak RSS" do
     fixture = File.join(root, "spec/fixtures/emf/test-000.emf")
-    code = %(require "emf"; Emf.parse(File.binread(ARGV.fetch(0))))
+    code = %(require "eikogram/emf"; Eikogram::Emf.parse(File.binread(ARGV.fetch(0))))
     result = described_class.new(wall_seconds: 30, rss_limit_bytes: 1024 * 1024 * 1024)
                             .call([RbConfig.ruby, "-I", File.join(root, "lib"), "-e", code, fixture])
 

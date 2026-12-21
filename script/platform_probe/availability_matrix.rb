@@ -7,7 +7,7 @@
 # process whose PATH holds only the ruby binary. Prints a case x mode table and
 # exits 1 when a row differs from the contract:
 #   auto   : availability failures fall back to the Ruby backend silently;
-#   native : the same failures raise Emf::Native::Unavailable naming the cause;
+#   native : the same failures raise Eikogram::Emf::Native::Unavailable naming the cause;
 #   either : malformed input reaches the native parser and is never re-parsed
 #            by Ruby.
 # Rows with a nil library run with no EMF_NATIVE_LIBRARY, so the installed
@@ -34,17 +34,17 @@ module AvailabilityMatrix
   CHILD = <<~RUBY
     require "json"
     ruby_called = false
-    require "emf"
-    ruby = Emf::Backend.const_get(:Ruby)
+    require "eikogram/emf"
+    ruby = Eikogram::Emf::Backend.const_get(:Ruby)
     ruby.singleton_class.prepend(Module.new { define_method(:parse) { |bytes| ruby_called = true; super(bytes) } })
     result = { "ruby_called" => false }
     begin
-      Emf.parse(File.binread(ARGV.fetch(0)))
+      Eikogram::Emf.parse(File.binread(ARGV.fetch(0)))
     rescue Exception => e # rubocop:disable Lint/RescueException
       result.merge!("error_class" => e.class.name, "message" => e.message)
     end
     result["ruby_called"] = ruby_called
-    result["gem_dir"] = Gem.loaded_specs.fetch("emf").gem_dir
+    result["gem_dir"] = Gem.loaded_specs.fetch("eikogram-emf").gem_dir
     puts JSON.generate(result)
   RUBY
 
@@ -145,7 +145,7 @@ module AvailabilityMatrix
     end
 
     def scenarios
-      unavailable = ->(pattern) { ["none", "Emf::Native::Unavailable", pattern] }
+      unavailable = ->(pattern) { ["none", "Eikogram::Emf::Native::Unavailable", pattern] }
       load_failure = lambda do |path|
         # Windows Fiddle reports errno text without the library path.
         cause = Gem.win_platform? ? /\S.+/ : /.*#{Regexp.escape(File.basename(path))}/
@@ -182,7 +182,7 @@ module AvailabilityMatrix
       raise "emf resolved outside GEM_HOME: #{report['gem_dir']}" unless report["gem_dir"].start_with?(File.realpath(home))
 
       backend = if report["ruby_called"] then "ruby"
-                elsif report["error_class"] == "Emf::Native::Unavailable" then "none"
+                elsif report["error_class"] == "Eikogram::Emf::Native::Unavailable" then "none"
                 else "native"
                 end
       Row.new(name: scenario.name, mode: mode, backend: backend, error_class: report["error_class"], message: report["message"])
@@ -222,7 +222,7 @@ module AvailabilityMatrix
       { "malformed_garbage" => "not an emf file at all", "malformed_truncated" => File.binread(@fixture)[0, 60] }.map do |name, bytes|
         path = File.join(@directory, "#{name}.bin")
         File.binwrite(path, bytes)
-        error = ["native", "Emf::FormatError", /./]
+        error = ["native", "Eikogram::Emf::FormatError", /./]
         scenario(name, @library, input: path, auto: error, native: error)
       end
     end
@@ -245,7 +245,7 @@ module AvailabilityMatrix
       home = File.join(@directory, "homes", name)
       FileUtils.mkdir_p(File.dirname(home))
       FileUtils.cp_r(@gem_home, home)
-      damage.call(File.join(Dir.glob(File.join(home, "gems", "emf-*")).fetch(0), "lib/emf/native"))
+      damage.call(File.join(Dir.glob(File.join(home, "gems", "eikogram-emf-*")).fetch(0), "lib/eikogram/emf/native"))
       home
     end
 
