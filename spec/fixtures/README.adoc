@@ -84,9 +84,15 @@ indices are the ones Arial 5.x is expected to give for "Glyph", but a different 
 or a fallback font maps them to other glyphs. Treat any reference rendering of the text
 cases as tied to the fonts that were present when it was made.
 
-=== libemf2svg references
+=== libemf2svg references (pending)
 
-The reference SVG for each case goes next to its EMF as `<name>.svg`. The
+This directory has no reference SVGs yet. None of the ten cases has a libemf2svg
+reference, so nothing here can be byte-compared against C output until a follow-up adds
+them. They were left out because the pinned C build could not be fetched in the
+environment that authored these EMFs. `spec/emf/color_text_corpus_spec.rb` fails if a
+`.svg` appears without a matching `.emf`, or if only some cases get one.
+
+When the follow-up adds them, each reference goes next to its EMF as `<name>.svg`. The
 `**/*.{emf,wmf}` inventory glob does not match `.svg`, so references do not change the
 fixture counts. Generate them with the pinned libemf2svg wrapper that eikogram-emfsvg
 qualifies. That is `claricle/libemf2svg` at `ca88c51f2f86e4a885b6aa5280ce3e7419cb73e5`,
@@ -101,6 +107,5 @@ for emf in spec/fixtures/emf-color-text/*.emf; do
 done
 ----
 
-Record the wrapper's `emf2svg_ref` SHA-256 and the font files the text cases resolved to
-when committing the references. The references are not committed yet: the pinned C build
-could not be fetched in the environment that authored these EMFs.
+When committing the references, record here the wrapper's `emf2svg_ref` SHA-256 and the
+font files the text cases resolved to.

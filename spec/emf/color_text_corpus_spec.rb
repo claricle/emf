@@ -43,6 +43,21 @@ RSpec.describe "Colour- and text-critical EMF corpus" do
     end
   end
 
+  # The README calls the libemf2svg references pending. They may only arrive as a complete
+  # set, one <name>.svg per case, never as orphans or a partial set.
+  it "holds either no reference SVGs or exactly one beside every EMF" do
+    emfs = Dir.children(directory).grep(/\.emf\z/).map { |name| name.delete_suffix(".emf") }.sort
+    svgs = Dir.children(directory).grep(/\.svg\z/).map { |name| name.delete_suffix(".svg") }.sort
+    readme = File.read(File.expand_path("../fixtures/README.adoc", __dir__))
+
+    if svgs.empty?
+      expect(readme).to include("=== libemf2svg references (pending)")
+    else
+      expect(svgs).to eq(emfs)
+      expect(readme).not_to include("(pending)")
+    end
+  end
+
   it "keeps the glyph-index and Unicode text cases distinct" do
     glyphs = File.binread(File.join(directory, "text-glyph-index.emf"))
     texts = Emf.parse(glyphs).records.select { |record| record.type_id == 84 }
