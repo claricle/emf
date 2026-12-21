@@ -109,38 +109,32 @@ module Emf
     end
 
     def lossiness(argv)
-      target = nil
-      json = false
-      OptionParser.new do |o|
-        o.on("--target TARGET") { |v| target = v }
-        o.on("--json") { json = true }
-      end.parse!(argv)
+      json = argv.delete("--json")
+      target = option_value(argv, "--target")
       path = parse_path(argv)
       unless Emf::Capability::TARGETS.include?(target)
-        warn "emf: --target must be #{Emf::Capability::TARGETS.join(' or ')}#{target ? " (got '#{target}')" : ''}"
+        warn "emf: --target must be one of #{Emf::Capability::TARGETS.join(', ')}"
         exit 2
       end
-      begin
-        mf = Emf.parse_file(path)
-      rescue SystemCallError, IOError => e
-        warn "emf: cannot read #{path}: #{e.message}"
-        exit 1
-      end
-      report = Emf::Capability::Report.call(mf, target: target)
-      json ? puts(JSON.generate(report.to_h)) : print_lossiness(report)
-    rescue OptionParser::ParseError => e
+
+      report = Emf::Capability::Report.call(Emf.parse_file(path), target: target)
+      json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
+    rescue Emf::Error, SystemCallError => e
       warn "emf: #{e.message}"
-      exit 2
+      exit 1
     end
 
-    def print_lossiness(report)
-      puts "Target: #{report.target}  Format: #{report.format}"
-      puts "Totals: #{report.totals.map { |status, count| "#{status}=#{count}" }.join(' ')}"
-      report.entries.each do |e|
-        next unless %w[dropped approximate].include?(e.status)
+    def option_value(argv, name)
+      index = argv.index(name)
+      return unless index
 
-        puts "#{e.status} #{e.record} @#{e.offset}: #{e.reason}"
-      end
+      argv.delete_at(index)
+      argv.delete_at(index)
+    end
+
+    def print_lossiness_table(report)
+      puts "Target: #{report.target}  Format: #{report.format}"
+      report.totals.each { |status, count| puts format("  %-12<status>s %<count>d", status: status, count: count) }
     end
 
     def print_help
@@ -155,8 +149,8 @@ module Emf
           emf stats FILE               Print record-type histogram
           emf round-trip FILE [--out]  Serialize after parse, compare or write
           emf lossiness FILE --target svg|raster [--json]
-                                       Print what conversion loses (JSON for pipelines)
-          emf help                    Show this message
+                                       Per-file lossiness report from the capability ledger
+          emf help                   Show this message
       HELP
     end
   end

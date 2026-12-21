@@ -2,6 +2,7 @@
 
 require "spec_helper"
 require "open3"
+require "json"
 require "emf/capability"
 
 RSpec.describe "exe/emf CLI" do
@@ -97,9 +98,8 @@ RSpec.describe "exe/emf CLI" do
   describe "lossiness" do
     let(:wmf) { Emf::SpecSupport::FixturePath.fixture("wmf", "placeable-line.wmf") }
 
-    [["EMF", :fixture], ["WMF", :wmf]].each do |label, name|
-      it "prints JSON equal to Report#to_h for #{label}" do
-        path = send(name)
+    it "prints JSON equal to Report#to_h for an EMF and a WMF" do
+      [fixture, wmf].each do |path|
         out, _, status = run("lossiness", path, "--target", "svg", "--json")
         expect(status.exitstatus).to eq(0)
         expected = Emf::Capability::Report.call(Emf.parse_file(path), target: :svg).to_h
@@ -108,22 +108,34 @@ RSpec.describe "exe/emf CLI" do
       end
     end
 
-    it "prints totals by default" do
+    it "prints the capability report as JSON matching Capability::Report" do
+      out, _, status = run("lossiness", fixture, "--target", "svg", "--json")
+      expect(status.exitstatus).to eq(0)
+      expected = Emf::Capability::Report.call(Emf.parse_file(fixture), target: :svg)
+      data = JSON.parse(out)
+      expect(data["target"]).to eq("svg")
+      expect(data["totals"]).to eq(expected.totals)
+      expect(data["entries"].size).to eq(expected.entries.size)
+    end
+
+    it "prints a short table without --json" do
       out, _, status = run("lossiness", fixture, "--target", "raster")
       expect(status.exitstatus).to eq(0)
-      expect(out).to include("Totals:")
+      expect(out).to include("Target: raster")
+      expect(out).to include("dropped")
     end
 
-    it "rejects an unknown target naming svg and raster" do
+    it "exits 2 on a missing or unknown target" do
       _, err, status = run("lossiness", fixture, "--target", "pdf")
-      expect(status.exitstatus).not_to eq(0)
-      expect(err).to include("svg", "raster")
+      expect(status.exitstatus).to eq(2)
+      expect(err).to match(/--target/)
+      expect(run("lossiness", fixture).last.exitstatus).to eq(2)
     end
 
-    it "fails on an unreadable file" do
-      _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg")
-      expect(status.exitstatus).not_to eq(0)
-      expect(err).to include("cannot read")
+    it "exits 1 when the file cannot be read" do
+      _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg", "--json")
+      expect(status.exitstatus).to eq(1)
+      expect(err).to match(/emf:/)
     end
   end
 

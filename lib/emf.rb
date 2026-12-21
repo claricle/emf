@@ -23,6 +23,7 @@ module Emf
   autoload :EmfPlus, "emf/emf_plus"
   autoload :Conformance, "emf/conformance"
   autoload :FontInventory, "emf/font_inventory"
+  autoload :TextInventory, "emf/text_inventory"
   autoload :Coverage, "emf/coverage"
 
   class << self
