@@ -102,6 +102,39 @@ module Emf
         ranges.select { |at, length| at + length <= n_size }
       end
 
+      # Diagnostics for the padding and reserved bytes that canonical output
+      # (`canonical: true`) writes as zero but `data` holds non-zero: the
+      # header's sReserved and the typed records listed in PADDED_TYPES. One per
+      # header or record; the default serializer keeps the bytes, so the
+      # disposition is :preserved_raw with kind :nonzero_padding. A Raw record is
+      # verbatim and never reported. Record index 0 is the header.
+      def padding_diagnostics(header, records, data)
+        found = []
+        found << padding_diagnostic(0, 1, 0) if header.s_reserved.to_i != 0
+        records.each_with_index do |record, index|
+          offset = record.offset
+          next unless offset && offset + 8 <= data.bytesize
+
+          type = data.unpack1("V", offset: offset)
+          next unless PADDED_TYPES.key?(type) && !(record.wire_class <= Binary::Records::Raw)
+
+          found << padding_diagnostic(index + 1, type, offset) if nonzero_padding?(type, data, offset)
+        end
+        found
+      end
+
+      def nonzero_padding?(type, data, offset)
+        n_size = [data.unpack1("V", offset: offset + 4), data.bytesize - offset].min
+        padding_ranges(type, data, offset, n_size).any? do |at, length|
+          data.byteslice(offset + at, length).count("\0") != length
+        end
+      end
+
+      def padding_diagnostic(record_index, type, offset)
+        Model::Diagnostic.new(record_index: record_index, record_code: type, byte_offset: offset,
+                              disposition: :preserved_raw, kind: Model::Diagnostic::NONZERO_PADDING)
+      end
+
       # The bytes after an EMR_EXTTEXTOUT string up to the next 4-byte boundary.
       # Left alone when they would run into the Dx array or out of the record.
       def text_padding(data, base, n_size, width)

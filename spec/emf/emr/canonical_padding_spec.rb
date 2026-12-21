@@ -49,6 +49,15 @@ RSpec.describe Emf::Emr::Serializer, "canonical padding and reserved bytes" do
     expect(out.byteslice(108, 82)).to eq(text.byteslice(0, 82)) # the fields and the string are kept
   end
 
+  # The padding knowledge (ranges and their diagnostics) lives in the Serializer, keeping
+  # Emf::Emr::Parser under the Metrics/ModuleLength limit.
+  it "builds the diagnostics from the serializer, which owns the padding ranges" do
+    from_serializer = described_class.padding_diagnostics(parsed.header, parsed.records, input.b)
+
+    expect(from_serializer).to eq(padding_diagnostics)
+    expect(Emf::Emr::Parser).not_to respond_to(:padding_diagnostics)
+  end
+
   it "keeps a raw record verbatim" do
     out = described_class.call(parsed, canonical: true)
 
