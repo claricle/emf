@@ -1,15 +1,15 @@
-# Release pipeline for the claricle emf crates (etassia-rs approach).
+# Release pipeline for the eikogram emf crates (etassia-rs approach).
 #
 # On every push to main, release-plz computes the next version from
 # conventional commits, opens the release PR (merging it is the release
 # decision), and publishes the touched publishable crates to crates.io
-# (claricle-emf, claricle-png, claricle-dib, eikopixel; emf-ffi is
+# (eikogram-emf, eikopixel-png, eikopixel-dib, eikopixel; eikogram-emf-ffi is
 # publish = false).
 #
 # Publishing authenticates through crates.io Trusted Publishing (RFC 3691):
 # the workflow's OIDC token is exchanged for a 30-minute registry token by
 # rust-lang/crates-io-auth-action, matched against the registration in each
-# crate's crates.io settings (repository claricle/emf, workflow
+# crate's crates.io settings (repository eikogram/eikogram-emf-ruby, workflow
 # release-plz.yml, no environment). There is no CARGO_REGISTRY_TOKEN secret.
 #
 # Secret required (repository settings):

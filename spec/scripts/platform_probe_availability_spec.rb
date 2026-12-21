@@ -83,7 +83,7 @@ RSpec.describe AvailabilityMatrix::Runner do
     expect(scenarios.size).to eq(3)
     scenarios.each do |scenario|
       expect(scenario.auto).to eq(["ruby", nil, nil])
-      expect(scenario.native.first(2)).to eq(["none", "Emf::Native::Unavailable"])
+      expect(scenario.native.first(2)).to eq(["none", "Eikogram::Emf::Native::Unavailable"])
       expect("native backend could not load: No such file or directory").to match(scenario.native.last)
       expect("native backend could not load: Exec format error").to match(scenario.native.last)
       expect("native backend could not load: ").not_to match(scenario.native.last)
@@ -107,7 +107,7 @@ RSpec.describe AvailabilityMatrix::Runner do
 
     expect(scenario.library).to eq("needs_dependency.so")
     expect(scenario.auto).to eq(["ruby", nil, nil])
-    expect(scenario.native.first(2)).to eq(["none", "Emf::Native::Unavailable"])
+    expect(scenario.native.first(2)).to eq(["none", "Eikogram::Emf::Native::Unavailable"])
     expect("native backend could not load: /tmp/dependency.so: cannot open shared object file: No such file or directory")
       .to match(scenario.native.last)
     expect("native backend could not load: Library not loaded: /tmp/dependency.so\nReferenced from: /tmp/needs_dependency.so")
@@ -122,7 +122,7 @@ RSpec.describe AvailabilityMatrix::Report do
     child = <<~RUBY
       require #{File.expand_path('../../script/platform_probe/availability_matrix', __dir__).inspect}
       scenario = AvailabilityMatrix::Scenario.new(name: "installed_library_missing",
-        auto: ["ruby", nil, nil], native: ["none", "Emf::Native::Unavailable", /missing library/])
+        auto: ["ruby", nil, nil], native: ["none", "Eikogram::Emf::Native::Unavailable", /missing library/])
       runner = Object.new
       runner.define_singleton_method(:scenarios) { [scenario] }
       runner.define_singleton_method(:run) do |_scenario, mode|
@@ -135,6 +135,6 @@ RSpec.describe AvailabilityMatrix::Report do
 
     expect(status.exitstatus).to eq(1)
     expect(out.lines.last).to include("MISMATCH installed_library_missing/native:", "backend ruby, expected none",
-                                      'error nil, expected "Emf::Native::Unavailable"', "message nil !~")
+                                      'error nil, expected "Eikogram::Emf::Native::Unavailable"', "message nil !~")
   end
 end
