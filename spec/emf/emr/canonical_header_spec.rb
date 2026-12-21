@@ -35,7 +35,7 @@ RSpec.describe Emf::Emr::Serializer, "canonical header" do
   def fields(bytes)
     { n_size: bytes.unpack1("V", offset: 4), n_bytes: bytes.unpack1("V", offset: 48),
       n_records: bytes.unpack1("V", offset: 52), n_handles: bytes.unpack1("v", offset: 56),
-      n_description: bytes.unpack1("V", offset: 64), off_description: bytes.unpack1("V", offset: 68) }
+      n_description: bytes.unpack1("V", offset: 60), off_description: bytes.unpack1("V", offset: 64) }
   end
 
   def edited_header(header, description)
@@ -61,7 +61,7 @@ RSpec.describe Emf::Emr::Serializer, "canonical header" do
     expect(fields(out)).to eq(n_size: 132, n_bytes: out.bytesize - tail.bytesize, n_records: 6, n_handles: 6,
                               n_description: 10, off_description: 108)
     expect(out.byteslice(4, 4)).to eq(input.byteslice(4, 4))
-    expect(out.byteslice(72..)).to eq(input.byteslice(72..))
+    expect(out.byteslice(68..)).to eq(input.byteslice(68..))
   end
 
   it "round-trips an already canonical stream byte for byte" do
@@ -134,7 +134,7 @@ RSpec.describe Emf::Emr::Serializer, "canonical header" do
 
   it "writes 0/0 for a description that lies outside the header record" do
     stray = header_bytes(description: "".b, trailing: "".b).b
-    stray[64, 8] = [4, 400].pack("V2")
+    stray[60, 8] = [4, 400].pack("V2")
     out = serialize(Emf::Emr::Parser.call(stray + eof))
 
     expect(fields(out)).to include(n_size: 108, n_description: 0, off_description: 0)

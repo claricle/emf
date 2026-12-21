@@ -39,30 +39,33 @@ Status labels used below:
 |`nBytes`
 |Byte length of the header record and every record through `EMR_EOF`. Bytes
  after `EMR_EOF` (`Metafile#trailing`) are written but not counted.
-|Implemented
+|Implemented (opt-in, `canonical: true`)
 
 |`nRecords`
 |Number of records written, including the header and `EMR_EOF`.
-|Implemented
+|Implemented (opt-in, `canonical: true`)
 
 |`nHandles`
 |One more than the highest object-table index created, selected, deleted or
  otherwise named by any record (index 0 is reserved; stock objects, with the
  high bit set, are not in the table). `1` when no record names an object. An
  index that does not fit the 16-bit field raises `SerializeError`.
-|Implemented
+|Implemented (opt-in, `canonical: true`)
 
 |`nSize` (header record size)
 |Size of the header record as written, including description, pixel format
  data and opaque gaps.
-|Implemented
+|Implemented (opt-in, `canonical: true`)
 
 |`nDescription`, `offDescription`
 |Recomputed from the description actually stored after the 88-byte fixed
  part; `0`/`0` when there is none (including a stale offset or a range that
  leaves the record).
-|Implemented
+|Implemented (opt-in, `canonical: true`)
 |===
+
+The default path still writes the stored header values: `Emf.serialize` does
+not recompute these fields.
 
 `Emf::Emr::Serializer.call(metafile, canonical: true)` recomputes these
 fields. Without `canonical: true` (the default, and what `Emf.serialize` uses)

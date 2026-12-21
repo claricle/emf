@@ -24,7 +24,7 @@ module Emf
       N_BYTES = 48
       N_RECORDS = 52
       N_HANDLES = 56
-      N_DESCRIPTION = 64
+      N_DESCRIPTION = 60 # followed by offDescription at 64
       OFF_PIXEL_FORMAT = 92
 
       module_function
