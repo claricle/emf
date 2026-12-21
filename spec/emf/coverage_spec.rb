@@ -26,6 +26,31 @@ RSpec.describe Emf::Coverage do
     expect(report[:emf][:totals][:total]).to eq(codes.size)
   end
 
+  it "pins the MS-EMF, MS-WMF and MS-EMFPLUS totals to the specification tables" do
+    emf_codes = (1..122).to_a - [69, 107, 117]
+    expect(report[:emf][:records].map { |r| r[:code] }).to eq(emf_codes)
+    expect(report[:emf][:totals][:total]).to eq(119)
+    expect(report[:emf_plus][:records].map { |r| r[:code] }).to eq((0x4001..0x403A).to_a)
+    expect(report[:emf_plus][:totals][:total]).to eq(58)
+    expect(report[:wmf][:totals][:total]).to eq(70)
+  end
+
+  it "counts records with no payload beyond their framing as modeled" do
+    %w[ABORTPATH BEGINPATH ENDPATH CLOSEFIGURE FLATTENPATH WIDENPATH SAVEDC SETMETARGN].each do |name|
+      record = report[:emf][:records].find { |r| r[:name] == name }
+      expect(record).to include(parsed: true, modeled: true, serialized: true, opaque: false), name
+    end
+  end
+
+  it "treats only a body-only class as untyped" do
+    expect(described_class.send(:emf_typed?, Emf::Emr::Binary::Records::GlsRecord)).to be(false)
+    expect(described_class.send(:emf_typed?, Emf::Emr::Binary::Records::AbortPath)).to be(true)
+  end
+
+  it "reports parsed uniformly: every record is retained by its reader" do
+    report.each_value { |section| expect(section[:totals][:parsed]).to eq(section[:totals][:total]) }
+  end
+
   it "covers every MS-WMF and MS-EMFPLUS record type of its tables" do
     expect(report[:wmf][:records].map { |r| r[:code] }).to match_array(described_class::WMF_TYPES.values)
     expect(report[:emf_plus][:records].map { |r| r[:code] }).to match_array(described_class::EMF_PLUS_TYPES.values)

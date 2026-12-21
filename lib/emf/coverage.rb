@@ -8,10 +8,12 @@ module Emf
   # fields), serializes it from those fields, or only carries it opaquely.
   #
   # Per record:
-  #   parsed     a typed reader class is registered for the type code
-  #   modeled    that class exposes typed fields beyond the generic framing
+  #   parsed     the reader keeps the record (every format retains unknown or
+  #              untyped records verbatim, so this is true for every type)
+  #   modeled    a typed class exposes the record's fields; a record with no
+  #              payload beyond its framing counts as modeled
   #   serialized the typed fields are written back (every modeled record is)
-  #   opaque     no typed fields: the bytes are kept and re-emitted verbatim
+  #   opaque     only an untyped body is kept and re-emitted verbatim
   #
   # script/record_coverage checks the EMR registry against TODO.plan; this
   # counts, so a release can quote numbers.
@@ -68,8 +70,8 @@ module Emf
       "SerializableObject" => 0x4038, "SetTSGraphics" => 0x4039, "SetTSClip" => 0x403A
     }.freeze
 
-    # Fields every EMR wire record carries (framing and the untyped tail).
-    EMR_FRAMING_FIELDS = %i[i_type n_size body].freeze
+    # Fields every EMR wire record carries (the iType/nSize framing).
+    EMR_HEADER_FIELDS = %i[i_type n_size].freeze
 
     module_function
 
@@ -89,7 +91,7 @@ module Emf
       section(Emr::Binary::TypeCodes.constants.sort_by { |c| Emr::Binary::TypeCodes.const_get(c) }.map do |const|
         code = Emr::Binary::TypeCodes.const_get(const)
         klass = emf_class(code, by_code)
-        entry(const.to_s, code, klass && emf_typed?(klass), code.to_s, parsed: !klass.nil?)
+        entry(const.to_s, code, klass && emf_typed?(klass), code.to_s)
       end)
     end
 
@@ -107,13 +109,17 @@ module Emf
       name && Emr::Binary::Records.const_get(name)
     end
 
+    # A record is opaque only when its sole payload is the untyped `rest :body`
+    # tail. A record with no payload at all (AbortPath, SaveDc, ...) is fully
+    # modeled by its framing fields.
     def emf_typed?(klass)
-      (klass.new.field_names.map(&:to_sym) - EMR_FRAMING_FIELDS).any?
+      fields = klass.new.field_names.map(&:to_sym) - EMR_HEADER_FIELDS
+      fields != [:body]
     end
 
-    def entry(name, code, modeled, label, parsed: modeled)
+    def entry(name, code, modeled, label)
       modeled = modeled ? true : false
-      { name: name, code: code, id: label, parsed: parsed ? true : false, modeled: modeled,
+      { name: name, code: code, id: label, parsed: true, modeled: modeled,
         serialized: modeled, opaque: !modeled }
     end
 
