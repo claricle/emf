@@ -94,8 +94,29 @@ RSpec.describe Emf::Coverage do
     end
   end
 
+  it "flags records the specification defines as opaque, with a reason" do
+    flagged = ->(key) { report[key][:records].select { |r| r[:opaque_by_spec] }.map { |r| r[:name] } }
+    expect(flagged.call(:emf)).to match_array(%w[GLSRECORD GLSBOUNDEDRECORD DRAWESCAPE EXTESCAPE NAMEDESCAPE])
+    expect(flagged.call(:wmf)).to eq(%w[META_ESCAPE])
+    expect(flagged.call(:emf_plus)).to be_empty
+    report.each_value do |section|
+      section[:records].each do |r|
+        expect(r[:opaque_by_spec_reason].nil?).to eq(!r[:opaque_by_spec]), r[:name]
+      end
+      expect(section[:totals][:opaque_by_spec]).to eq(section[:records].count { |r| r[:opaque_by_spec] })
+    end
+  end
+
+  it "keeps modeled + opaque equal to total alongside opaque_by_spec" do
+    report.each_value do |section|
+      t = section[:totals]
+      expect(t[:modeled] + t[:opaque]).to eq(t[:total])
+      expect(t[:opaque_by_spec]).to be <= t[:total]
+    end
+  end
+
   it "renders JSON and a markdown summary" do
     expect(JSON.parse(described_class.json_report).keys).to eq(%w[wmf emf emf_plus])
-    expect(described_class.to_markdown).to include("| emf_plus |")
+    expect(described_class.to_markdown).to include("| opaque_by_spec |").and(include("| emf_plus |"))
   end
 end
