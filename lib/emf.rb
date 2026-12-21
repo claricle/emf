@@ -24,6 +24,7 @@ module Emf
   autoload :Conformance, "emf/conformance"
   autoload :FontInventory, "emf/font_inventory"
   autoload :TextInventory, "emf/text_inventory"
+  autoload :ColorContext, "emf/color_context"
   autoload :Coverage, "emf/coverage"
 
   class << self
