@@ -1,30 +1,30 @@
-# Where the vendored emf-rs/ workspace comes from (claricle/emf-ruby#105).
-# Guarded by spec/emf/lineage_spec.rb: every [workspace] member in
+# Where the vendored emf-rs/ workspace comes from (eikogram/eikogram-emf-ruby#105).
+# Guarded by spec/eikogram/emf/lineage_spec.rb: every [workspace] member in
 # emf-rs/Cargo.toml must be classified here, and nothing else may be listed.
 upstream:
-  repo: claricle/emf-rs
+  repo: eikogram/eikogram-emf-rs
   # The emf-rs revision the record ABI specs were written against; the
   # record-abi job in .github/workflows/rust.yml checks out this revision.
   # Bump deliberately: a change of it is a change of the ABI this gem binds.
   record_abi_revision: aca581471fbbbd30a32a1886e890f33e108ae99c
-# Which way changes flow between emf-rs/ and claricle/emf-rs.
+# Which way changes flow between emf-rs/ and eikogram/eikogram-emf-rs.
 sync_direction: "undecided: interim pin"
 # origin: vendored-only (exists only in this repo) | mirrored (copied from upstream)
 # abi: what the crate exports to C callers, or none.
 crates:
-  claricle-emf:
+  eikogram-emf:
     origin: vendored-only
     abi: none
-  claricle-png:
+  eikopixel-png:
     origin: vendored-only
     abi: none
-  claricle-dib:
+  eikopixel-dib:
     origin: vendored-only
     abi: none
   eikopixel:
     origin: vendored-only
     abi: none
-  emf-ffi:
+  eikogram-emf-ffi:
     origin: vendored-only
     abi: snapshot
     exports:

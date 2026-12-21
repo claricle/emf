@@ -6,7 +6,7 @@ Last update: 2026-10-23. Delivered on `main` at `b79254a`.
 
 | Area | Status | Evidence / next gate |
 | --- | --- | --- |
-| Entry point, diagnostic, report | Done | `Emf::Conformance.check`; issue keys incl. `kind` and `spec_citation` (`report_spec.rb`). |
+| Entry point, diagnostic, report | Done | `Eikogram::Emf::Conformance.check`; issue keys incl. `kind` and `spec_citation` (`report_spec.rb`). |
 | Registry, profiles, manifest | Done | Strict/tolerant with per-rule `tolerant_reason`; manifest statuses implemented / blocked:model / not_checkable / deferred; completeness gate over 119 EMF, 55 EMF+, 70 WMF types. |
 | EMF rules | Done | Header/EOF/framing/recovery, state, transform, path/clip, objects, geometry, bitmap, comment/escape/OpenGL, text, header buffers. |
 | EMF+ rules | Done | Framing, properties, drawing, objects/state, payloads, ellipse sizes. |

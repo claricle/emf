@@ -52,7 +52,7 @@ jobs:
     env:
       CARGO_BUILD_JOBS: 1
       CARGO_TARGET_DIR: ${{ github.workspace }}/emf-rs/target
-      EMF_NATIVE_LIBRARY: ${{ github.workspace }}/emf-rs/target/release/libemf_ffi.so
+      EMF_NATIVE_LIBRARY: ${{ github.workspace }}/emf-rs/target/release/libeikogram_emf_ffi.so
       # Existing supervised corrupt-corpus evidence peaked at 195.5 MiB and
       # 1.047 seconds per child on arm64 macOS. Keep headroom for Linux/Ruby;
       # the retained report records this runner's actual per-fixture peaks.
@@ -74,7 +74,7 @@ jobs:
 
       - name: Build release native library
         timeout-minutes: 15
-        run: timeout 900s cargo build --release --locked -p emf-ffi --manifest-path emf-rs/Cargo.toml
+        run: timeout 900s cargo build --release --locked -p eikogram-emf-ffi --manifest-path emf-rs/Cargo.toml
 
       - name: Run supervised forced-native corrupt corpus
         timeout-minutes: 23

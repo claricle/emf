@@ -16,20 +16,20 @@ former proposed owner/model/backend split.
 
 | Path | Actual responsibility |
 | --- | --- |
-| `lib/emf/backend.rb` | Internal selection for the existing public API |
-| `lib/emf/native.rb` | Lazy native entry point, adapter, Ruby serializer dispatch |
-| `lib/emf/native/library_path.rb` | Explicit library override or validated packaged manifest lookup |
-| `lib/emf/native/loader.rb` | Fiddle signatures, ABI validation, scoped document/buffer/error ownership |
-| `lib/emf/native/snapshot.rb`, `wmf_snapshot.rb` | Batched snapshot decoding |
-| `lib/emf/native/hydrator.rb`, `wmf_hydrator.rb` | Existing EMF/WMF model construction |
-| `lib/emf/native/lazy_wire.rb` | Ruby-owned lazy EMF wire values and preserved bytes |
-| `spec/emf/native/backend_spec.rb` | Selection, availability, subprocess checks |
-| `spec/emf/native/adapter_spec.rb`, `lazy_wire_spec.rb` | Hydration, mutation, serialization and cleanup regressions |
-| `spec/emf/native/lifetime_acceptance_spec.rb` | Real-library ownership, exception cleanup and bounded repetition |
-| `spec/emf/backend_parity_spec.rb` | Public behavioral and mutation parity |
+| `lib/eikogram/emf/backend.rb` | Internal selection for the existing public API |
+| `lib/eikogram/emf/native.rb` | Lazy native entry point, adapter, Ruby serializer dispatch |
+| `lib/eikogram/emf/native/library_path.rb` | Explicit library override or validated packaged manifest lookup |
+| `lib/eikogram/emf/native/loader.rb` | Fiddle signatures, ABI validation, scoped document/buffer/error ownership |
+| `lib/eikogram/emf/native/snapshot.rb`, `wmf_snapshot.rb` | Batched snapshot decoding |
+| `lib/eikogram/emf/native/hydrator.rb`, `wmf_hydrator.rb` | Existing EMF/WMF model construction |
+| `lib/eikogram/emf/native/lazy_wire.rb` | Ruby-owned lazy EMF wire values and preserved bytes |
+| `spec/eikogram/emf/native/backend_spec.rb` | Selection, availability, subprocess checks |
+| `spec/eikogram/emf/native/adapter_spec.rb`, `lazy_wire_spec.rb` | Hydration, mutation, serialization and cleanup regressions |
+| `spec/eikogram/emf/native/lifetime_acceptance_spec.rb` | Real-library ownership, exception cleanup and bounded repetition |
+| `spec/eikogram/emf/backend_parity_spec.rb` | Public behavioral and mutation parity |
 
 There is no `native/owner.rb`, `native/backend.rb` or `native/model.rb`.
-`Emf.parse`, `parse_file`, `serialize`, `serialize_file` and `detect_format` retain
+`Eikogram::Emf.parse`, `parse_file`, `serialize`, `serialize_file` and `detect_format` retain
 the existing API and public model classes. BinData remains available for the Ruby
 backend and mutable native EMF wire compatibility. Serialization currently uses
 the existing Ruby EMF/WMF writers for both backends, not the ABI serializer.
@@ -49,11 +49,11 @@ path override, including for development/testing.
 | --- | --- |
 | unset or `auto` | Attempt native; select Ruby on `Native::Unavailable` during setup |
 | `ruby` | Select Ruby without requiring Fiddle/library loading |
-| `native` | Require the native backend; raise `Native::Unavailable` (an `Emf::Error`) on unavailable setup |
+| `native` | Require the native backend; raise `Native::Unavailable` (an `Eikogram::Emf::Error`) on unavailable setup |
 | anything else | Raise `ArgumentError` |
 
 Without a library override, `LibraryPath` reads packaged
-`lib/emf/native/platforms.json`, validates platform, ABI version and SHA-256, and
+`lib/eikogram/emf/native/platforms.json`, validates platform, ABI version and SHA-256, and
 resolves the library beneath the native directory. This manifest is a generated
 packaging asset, not a checked-in source-platform list. Missing assets, load
 failures and ABI mismatch allow `auto` setup fallback. Parsing errors after native
@@ -62,17 +62,17 @@ failure. Native default-delivery acceptance remains subject to the platform and
 performance gates.
 
 **Implemented error-class contract:** `Loader#checked` and buffer-view failures
-map `FORMAT_ERROR` / `LIMIT_EXCEEDED` to `Emf::FormatError`,
-`SERIALIZE_ERROR` to `Emf::SerializeError`, and invalid argument,
-internal/allocation or unknown status to `Emf::Error`, with copied native detail.
-`spec/emf/native/loader_status_spec.rb` exercises all seven nonzero status cases,
+map `FORMAT_ERROR` / `LIMIT_EXCEEDED` to `Eikogram::Emf::FormatError`,
+`SERIALIZE_ERROR` to `Eikogram::Emf::SerializeError`, and invalid argument,
+internal/allocation or unknown status to `Eikogram::Emf::Error`, with copied native detail.
+`spec/eikogram/emf/native/loader_status_spec.rb` exercises all seven nonzero status cases,
 success cleanup and failures while copying error or buffer data (10 examples).
 These use controlled Fiddle-boundary responses; they do not inject an actual
 allocator failure or native panic. The real-library lifetime suite separately
 proves parse-error cleanup. Native ABI serialization is not called by the Ruby
 adapter, so its error mapping is boundary-tested rather than an end-to-end
 serialization failure. Successful parse diagnostics become ordered
-`Emf::ParseError` values.
+`Eikogram::Emf::ParseError` values.
 
 ## Implemented wire and lifetime contract
 
@@ -119,10 +119,10 @@ results. The bounded cases establish:
 
 ### Additional bounded public parity evidence
 
-`spec/emf/native/wmf_collection_parity_spec.rb` adds structural WMF collection
+`spec/eikogram/emf/native/wmf_collection_parity_spec.rb` adds structural WMF collection
 controls for removal, insertion and replacement on standard and placeable WMF.
 The retained Apple Silicon library at
-`/private/tmp/emf-execution/apple-repro/clean-a/aarch64-apple-darwin/release/libemf_ffi.dylib`
+`/private/tmp/emf-execution/apple-repro/clean-a/aarch64-apple-darwin/release/libeikogram_emf_ffi.dylib`
 (SHA-256 `a167eae1e2ed3ebeaa7066b8ea870508185a9304416e4f8740e8ea4f5fb67ef3`)
 passed 12 examples with 0 failures (seed 14873). The cases verify exact bytes,
 two serialize/reparse generations, regenerated size/count fields, opaque
@@ -130,7 +130,7 @@ siblings, trailing bytes and placeable-header checksums. This is bounded
 Apple-arm64 evidence against a retained library; it does not qualify final Rust
 HEAD or other platforms. See `/private/tmp/emf-execution/wmf-collection-parity.log`.
 
-The same retained library ran `spec/emf/native_wmf_resilience_seeds_spec.rb`:
+The same retained library ran `spec/eikogram/emf/native_wmf_resilience_seeds_spec.rb`:
 2 examples, 0 failures (seed 11231). Eight named malformed WMF seeds were
 rejected with Ruby fallback forbidden, then valid generated input was parsed,
 serialized and compared byte-for-byte. This adds malformed-input controls, not
@@ -148,8 +148,8 @@ platform-delivery plan and shared handoff for the environment controls.
 Run the focused checks against an actual built library:
 
 ```sh
-EMF_TEST_NATIVE_LIBRARY=/path/to/libemf_ffi.dylib bundle exec rspec spec/emf/native/lifetime_acceptance_spec.rb spec/emf/native/lazy_wire_spec.rb spec/emf/native/adapter_spec.rb spec/emf/native/backend_spec.rb
-bundle exec rubocop --cache false spec/emf/native/lifetime_acceptance_spec.rb spec/support/native_lifetime_acceptance.rb
+EMF_TEST_NATIVE_LIBRARY=/path/to/libeikogram_emf_ffi.dylib bundle exec rspec spec/eikogram/emf/native/lifetime_acceptance_spec.rb spec/eikogram/emf/native/lazy_wire_spec.rb spec/eikogram/emf/native/adapter_spec.rb spec/eikogram/emf/native/backend_spec.rb
+bundle exec rubocop --cache false spec/eikogram/emf/native/lifetime_acceptance_spec.rb spec/support/native_lifetime_acceptance.rb
 ```
 
 These are bounded ownership checks, not a memory-plateau or concurrency claim.
@@ -157,7 +157,7 @@ Long-running GC stress, platform/Ruby matrix coverage, complete forced-backend
 suites, downstream golden parity, native installation without a compiler and
 wire-heavy performance remain separate acceptance gates. No Rust rebuild or
 corpus replay is required for this focused check. A fallback run is never native
-evidence: these cases instantiate `Emf::Native.backend` directly with an explicit
+evidence: these cases instantiate `Eikogram::Emf::Native.backend` directly with an explicit
 real-library path and skip if that file is absent.
 
 ## Current valid-corpus native parity
@@ -185,8 +185,8 @@ platform matrix, installed-package or final whole-issue acceptance.
 
 ## Parser diagnostics consumer contract — 2026-11-23
 
-`Emf::Model::Metafile#diagnostics` returns ordered, frozen
-`Emf::Model::Diagnostic` values with `record_index` (the zero-based physical
+`Eikogram::Emf::Model::Metafile#diagnostics` returns ordered, frozen
+`Eikogram::Emf::Model::Diagnostic` values with `record_index` (the zero-based physical
 record ordinal), `record_code`, `record_type` (the canonical `EMR_` name or
 `UNKNOWN(0xNNNNNNNN)`), `byte_offset` and `disposition` (exactly `:skipped`
 or `:preserved_raw`). The existing `Metafile#errors` compatibility is
@@ -195,29 +195,29 @@ presence of a Raw record. Valid unknown records preserved as Raw are not
 reported as skipped.
 
 The contract landed through
-[PR71](https://github.com/claricle/emf/pull/71), merged as `e0491ed`
+[PR71](https://github.com/eikogram/eikogram-emf-ruby/pull/71), merged as `e0491ed`
 (branch head `eb6902d`). It is present unchanged at main `24edaf5c`; the
 contract source files and the Rust core are identical between those
 revisions.
 
-Conformance evidence: `spec/emf/diagnostic_contract_spec.rb` passed
+Conformance evidence: `spec/eikogram/emf/diagnostic_contract_spec.rb` passed
 **3 examples, 0 failures** (seed 36397) against a compiled native library
 built from the in-repo `emf-rs` source at that revision
 (`EMF_TEST_NATIVE_LIBRARY` set). The pinned fixture
 `spec/fixtures/diagnostics/recovery.bin` carries skipped malformed and
 preserved-as-Raw records plus a valid unknown Raw control, and the complete
 diagnostic arrays are compared under `ruby`, `native` and `native`-selected
-`auto` with actual backend selection proven (`Emf::Backend.selected` is
-wrapped to assert the selected adapter and that `Emf::Emr::Parser` is not
+`auto` with actual backend selection proven (`Eikogram::Emf::Backend.selected` is
+wrapped to assert the selected adapter and that `Eikogram::Emf::Emr::Parser` is not
 called under `native`/`auto`, so fallback cannot mask a difference). The
 example is pending, not passing, without a configured library. Hosted CI ran
-the whole `spec/emf` tree with a compiled native library on ubuntu-latest
+the whole `spec/eikogram/emf` tree with a compiled native library on ubuntu-latest
 and macos-latest at main `24edaf5c`:
-[Rust run](https://github.com/claricle/emf/actions/runs/44444610352) and
-[Test run](https://github.com/claricle/emf/actions/runs/44444610454),
+[Rust run](https://github.com/eikogram/eikogram-emf-ruby/actions/runs/44444610352) and
+[Test run](https://github.com/eikogram/eikogram-emf-ruby/actions/runs/44444610454),
 both green.
 
 This record is revision-bound evidence for downstream pinning
-(claricle/emf#65). It does not authorize a release: final downstream
+(eikogram/eikogram-emf-ruby#65). It does not authorize a release: final downstream
 qualification additionally requires a released package containing revision
 `e0491ed` or later.
