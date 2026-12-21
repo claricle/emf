@@ -195,7 +195,7 @@ presence of a Raw record. Valid unknown records preserved as Raw are not
 reported as skipped.
 
 The contract landed through
-[PR71](https://github.com/claricle/emf/pull/71), merged as `e0491ed`
+[PR71](https://github.com/claricle/emf-ruby/pull/71), merged as `e0491ed`
 (branch head `eb6902d`). It is present unchanged at main `24edaf5c`; the
 contract source files and the Rust core are identical between those
 revisions.
@@ -213,8 +213,8 @@ called under `native`/`auto`, so fallback cannot mask a difference). The
 example is pending, not passing, without a configured library. Hosted CI ran
 the whole `spec/emf` tree with a compiled native library on ubuntu-latest
 and macos-latest at main `24edaf5c`:
-[Rust run](https://github.com/claricle/emf/actions/runs/44444610352) and
-[Test run](https://github.com/claricle/emf/actions/runs/44444610454),
+[Rust run](https://github.com/claricle/emf-ruby/actions/runs/44444610352) and
+[Test run](https://github.com/claricle/emf-ruby/actions/runs/44444610454),
 both green.
 
 This record is revision-bound evidence for downstream pinning

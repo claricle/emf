@@ -62,7 +62,7 @@ availability failure cannot pass by falling back to Ruby. Focused runner
 verification passed 32 examples with one optional real-corpus example pending;
 that pending example is not corpus execution evidence.
 
-[PR #33](https://github.com/claricle/emf/pull/33) head `9a51cfa` passed
+[PR #33](https://github.com/claricle/emf-ruby/pull/33) head `9a51cfa` passed
 the **Forced native corrupt corpus** CI check on Ubuntu: all original 21
 corrupt fixtures ran with 60-second per-fixture deadlines and a 1024 MiB
 RSS ceiling. This is Linux evidence under the workflow's declared limits,
@@ -104,8 +104,8 @@ The workflow now runs `spec/scripts/windows_process_supervisor_spec.rb` on
 `windows-2025` and `windows-11-arm`. At source revision
 `29858fc0065399e1766dfe33f6b988878fbebd8e`, both real runners passed **32 examples,
 0 failures**, including deadline/RSS/output enforcement and descendant cleanup:
-[Windows x64 job](https://github.com/claricle/emf/actions/runs/39583032372/job/119165030525)
-and [Windows ARM64 job](https://github.com/claricle/emf/actions/runs/39583032372/job/119165030936).
+[Windows x64 job](https://github.com/claricle/emf-ruby/actions/runs/39583032372/job/119165030525)
+and [Windows ARM64 job](https://github.com/claricle/emf-ruby/actions/runs/39583032372/job/119165030936).
 This demonstrates the supervision contract on those runners at that revision.
 Supported-platform valid-corpus RSS calibration, installed native qualification
 and the remaining resilience acceptance above remain **OPEN**; these runner
@@ -202,7 +202,7 @@ unrelated backend failures stay unclassified rather than being reported as
 resource refusals.
 
 The contract landed through
-[PR71](https://github.com/claricle/emf/pull/71), merged as `e0491ed`
+[PR71](https://github.com/claricle/emf-ruby/pull/71), merged as `e0491ed`
 (branch head `320a28d`). It is present unchanged at main `24edaf5c`; the
 contract source files and the Rust core are identical between those
 revisions.
@@ -218,8 +218,8 @@ native metadata examples use controlled Fiddle-boundary responses and run
 without a library; without one, the seven `Native resource limit ABI`
 examples are pending, not passing. Hosted CI ran the whole `spec/emf` tree with a
 compiled native library on ubuntu-latest and macos-latest at main
-`24edaf5c`: [Rust run](https://github.com/claricle/emf/actions/runs/44444610352)
-and [Test run](https://github.com/claricle/emf/actions/runs/44444610454),
+`24edaf5c`: [Rust run](https://github.com/claricle/emf-ruby/actions/runs/44444610352)
+and [Test run](https://github.com/claricle/emf-ruby/actions/runs/44444610454),
 both green.
 
 This record is revision-bound evidence for downstream pinning

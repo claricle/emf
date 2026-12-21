@@ -21,7 +21,7 @@ snapshot) instead of raising a diagnostic, matching Ruby's tolerant parse; a
 `Comment` whose `cb_data` overruns the record stays a typed `Comment` in both.
 The [native family evidence](../docs/native-record-coverage.md)
 links models, hydrators and focused controls; the initial core slice is in
-[PR #17](https://github.com/claricle/emf/pull/17). Synthetic controls and an
+[PR #17](https://github.com/claricle/emf-ruby/pull/17). Synthetic controls and an
 inventory match do not by themselves prove every header variant.
 
 Run `ruby script/record_coverage` to check class names, constants, numeric collisions

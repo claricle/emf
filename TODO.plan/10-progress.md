@@ -22,7 +22,7 @@ do not close native, performance or installed-platform acceptance.
   3.4 source/native installation and workload checks at `ba7a0ed`. These three
   revision-bound cells do not certify the full platform matrix or later inputs.
   See [08](08-platform-delivery.md).
-- **Integrated CI:** [PR33](https://github.com/claricle/emf/pull/33) merged as
+- **Integrated CI:** [PR33](https://github.com/claricle/emf-ruby/pull/33) merged as
   `5408248` after all 33 checks passed on `c5a56fa`. That closes its CI failures;
   it does not close the remaining performance, coverage, downstream and delivery
   requirements or replace the final whole-issue review.

@@ -4,7 +4,7 @@ Status: **In progress; substantial typed implementations exist, whole-format acc
 
 ## Problem and scope
 
-[Issue #15](https://github.com/claricle/emf/issues/15) includes typed EMF, EMF+ and WMF. Staging EMF parity first does not remove the other formats from issue completion.
+[Issue #15](https://github.com/claricle/emf-ruby/issues/15) includes typed EMF, EMF+ and WMF. Staging EMF parity first does not remove the other formats from issue completion.
 
 The Ruby and native implementations now contain typed WMF record families and
 substantial structured EMF+ parsers/serializers; the earlier stub description is

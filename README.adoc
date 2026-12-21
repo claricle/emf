@@ -357,7 +357,7 @@ revision bumps.
 
 == Development
 
-  git clone https://github.com/claricle/emf
+  git clone https://github.com/claricle/emf-ruby
   cd emf
   bundle install
   bundle exec rspec       # fixture and unit checks

@@ -2,7 +2,7 @@
 
 Status: planned; foundational work is in progress and unmerged
 Baseline: `origin/main` at `da21ae2`
-Issue: [claricle/emf#37](https://github.com/claricle/emf/issues/37)
+Issue: [claricle/emf#37](https://github.com/claricle/emf-ruby/issues/37)
 
 ## Goal
 

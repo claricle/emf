@@ -1,7 +1,7 @@
 # Metafile parser, Ruby integration and native delivery
 
 Status: proposed; implementation not started. Baseline: `a549346` on `main`.
-Requirement: [issue #15](https://github.com/claricle/emf/issues/15).
+Requirement: [issue #15](https://github.com/claricle/emf-ruby/issues/15).
 
 ## Existing implementation and intended changes
 

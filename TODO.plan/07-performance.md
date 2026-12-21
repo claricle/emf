@@ -4,7 +4,7 @@ Status: **In progress — harnesses and informational downstream comparison impl
 
 ## Problem and evidence needed
 
-The roughly 12-second fixture mentioned in [issue #15](https://github.com/claricle/emf/issues/15) has not been identified or reproduced. A subsecond end-to-end result is a target to verify on the identified workload, not an existing benchmark result. Rust parse time alone cannot establish it: the Ruby model, BinData wire compatibility, serialization and real downstream rendering can dominate.
+The roughly 12-second fixture mentioned in [issue #15](https://github.com/claricle/emf-ruby/issues/15) has not been identified or reproduced. A subsecond end-to-end result is a target to verify on the identified workload, not an existing benchmark result. Rust parse time alone cannot establish it: the Ruby model, BinData wire compatibility, serialization and real downstream rendering can dominate.
 
 `lib/emf/emr/parser.rb` constructs wire adapters and `lib/emf/model/metafile.rb` exposes the model. Consumers can inspect and mutate wire objects. Improvements must preserve those operations, byte round-trips, error/recovery behavior and downstream output. Parsanol is an architectural reference, not a dependency or a substitute benchmark.
 
