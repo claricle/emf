@@ -1,47 +1,75 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require_relative "../support/native_library_context"
 require_relative "../support/native_wmf"
 require_relative "conformance/support/emf_plus_builder"
 
 # One unknown record type per format yields exactly one preserved_raw diagnostic
-# carrying the type code and the file offset; the bytes still round-trip.
+# carrying the type code and the file offset; the bytes still round-trip. Each
+# case runs on the Ruby backend and on the native backend, so the result does
+# not depend on which one the default `auto` picks.
 RSpec.describe "Unknown record diagnostics (one per format)" do
   include NativeWmfSupport
 
-  def parse_ruby(bytes)
-    previous = ENV.fetch("EMF_BACKEND", nil)
-    ENV["EMF_BACKEND"] = "ruby"
+  let(:crafted) { Emf::SpecSupport::CraftedEmf }
+  let(:plus) { Emf::SpecSupport::EmfPlusBuilder }
+  let(:wmf_known) { native_wmf_record(0x0214, [3, 7].pack("s<2")) }
+  let(:emf_bytes) { crafted.build(records: [crafted.record(0x7FFF0001, "abcd".b)]) }
+  let(:wmf_bytes) { native_wmf_bytes([wmf_known, native_wmf_record(0x80FE, "abcd")], placeable: true) }
+  let(:plus_header) { plus.header }
+  let(:emf_plus_bytes) do
+    crafted.build(records: [plus.comment(plus_header, plus.record(0x7FFF, body: "abcd"), plus.eof)])
+  end
+  # Placeable key block (22) + standard header (18), then the records before the unknown one.
+  let(:wmf_offset) { 22 + 18 + wmf_known.bytesize }
+  # EMR header, then the comment's type, size, cbData and "EMF+" identifier (16), then the records before it.
+  let(:emf_plus_offset) { crafted::HEADER_SIZE + 16 + plus_header.bytesize }
+
+  def parse_with(backend, bytes, library = nil)
+    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY")
+    ENV["EMF_BACKEND"] = backend
+    ENV["EMF_NATIVE_LIBRARY"] = library
     Emf.parse(bytes)
   ensure
-    ENV["EMF_BACKEND"] = previous
+    %w[EMF_BACKEND EMF_NATIVE_LIBRARY].each { |key| ENV[key] = previous[key] }
   end
 
-  def expect_single(bytes, index:, code:, offset:, type:)
-    metafile = parse_ruby(bytes)
+  def expect_single(metafile, bytes, index:, code:, offset:, type:)
     expect(metafile.diagnostics.map(&:to_h)).to eq(
       [{ record_index: index, record_code: code, record_type: type, byte_offset: offset, disposition: :preserved_raw }]
     )
     expect(Emf.serialize(metafile)).to eq(bytes)
   end
 
-  it "reports an unknown EMR record type" do
-    unknown = Emf::SpecSupport::CraftedEmf.record(0x7FFF0001, "abcd".b)
-    bytes = Emf::SpecSupport::CraftedEmf.build(records: [unknown])
-    expect_single(bytes, index: 1, code: 0x7FFF0001, offset: Emf::SpecSupport::CraftedEmf::HEADER_SIZE,
-                         type: "UNKNOWN(0x7FFF0001)")
+  def self.each_backend(&block)
+    context "with the ruby backend" do
+      define_method(:parse) { |bytes| parse_with("ruby", bytes) }
+      class_exec(&block)
+    end
+
+    context "with the native backend" do
+      include_context "with native library"
+
+      define_method(:parse) { |bytes| parse_with("native", bytes, library) }
+      class_exec(&block)
+    end
   end
 
-  it "reports an unknown WMF record function" do
-    bytes = native_wmf_bytes([native_wmf_record(0x0214, [3, 7].pack("s<2")), native_wmf_record(0x80FE, "abcd")],
-                             placeable: true)
-    expect_single(bytes, index: 2, code: 0x80FE, offset: 50, type: "WMF_UNKNOWN(0x80FE)")
-  end
+  each_backend do
+    it "reports an unknown EMR record type" do
+      expect_single(parse(emf_bytes), emf_bytes, index: 1, code: 0x7FFF0001, offset: crafted::HEADER_SIZE,
+                                                 type: "UNKNOWN(0x7FFF0001)")
+    end
 
-  it "reports an unknown EMF+ record type" do
-    plus = Emf::SpecSupport::EmfPlusBuilder
-    comment = plus.comment(plus.header, plus.record(0x7FFF, body: "abcd"), plus.eof)
-    bytes = Emf::SpecSupport::CraftedEmf.build(records: [comment])
-    expect_single(bytes, index: 1, code: 0x7FFF, offset: 132, type: "EMFPLUS_UNKNOWN(0x7FFF)")
+    it "reports an unknown WMF record function" do
+      expect_single(parse(wmf_bytes), wmf_bytes, index: 2, code: 0x80FE, offset: wmf_offset,
+                                                 type: "WMF_UNKNOWN(0x80FE)")
+    end
+
+    it "reports an unknown EMF+ record type" do
+      expect_single(parse(emf_plus_bytes), emf_plus_bytes, index: 1, code: 0x7FFF, offset: emf_plus_offset,
+                                                           type: "EMFPLUS_UNKNOWN(0x7FFF)")
+    end
   end
 end
