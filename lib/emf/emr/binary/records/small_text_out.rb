@@ -3,6 +3,7 @@
 require "bindata"
 require "emf/text/utf16"
 require "emf/emr/binary/record"
+require "emf/emr/binary/body_argument"
 
 module Emf
   module Emr
@@ -20,6 +21,7 @@ module Emf
           FIXED_SIZE = 36
           ETO_NO_RECT = 0x100
           ETO_SMALL_CHARS = 0x200
+          extend BodyArgument
 
           # Readers return detached binary Strings and raise ArgumentError for
           # a truncated field; writers check the value before changing bytes.

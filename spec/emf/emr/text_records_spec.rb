@@ -289,4 +289,20 @@ RSpec.describe "EMF text and font-mapping records" do
       expect(wire.trailing.to_s).to eq("\1".b * 7)
     end
   end
+
+  describe "building from body bytes alone" do
+    let(:body) { "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefgh".b }
+
+    { ForceUfiMapping: 8, SetLinkedUfis: 8, PolyTextOutW: 8, PolyTextOutA: 8, SmallTextOut: 36 }.each do |name, fixed|
+      it "keeps the bytes passed as the only argument to #{name}.new" do
+        klass = records.const_get(name)
+        wire = klass.new(body: body)
+        expected = ("\0".b * fixed) + body
+
+        expect(wire.to_binary_s).to eq(expected)
+        expect(wire.body).to eq(body)
+        expect(klass.new("body" => body).to_binary_s).to eq(expected)
+      end
+    end
+  end
 end

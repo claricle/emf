@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "emf/emr/binary/body_argument"
+
 module Emf
   module Emr
     module Binary
@@ -28,6 +30,7 @@ module Emf
 
         def self.included(base)
           base.extend(ClassMethods)
+          base.extend(BodyArgument)
         end
 
         # Class macros.
