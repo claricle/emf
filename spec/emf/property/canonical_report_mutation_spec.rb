@@ -57,6 +57,11 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
   describe "observation of canonical output" do
     let(:seed_bytes) { File.binread(Dir[File.join(root, "emf/*.emf")].first) }
 
+    # Emf::ParseError takes keywords, not a bare message.
+    def parse_error(message)
+      Emf::ParseError.new(offset: 0, record_code: nil, message: message)
+    end
+
     it "records a stable result for an unmodified fixture" do
       expect(observe(seed_bytes)).to eq("result" => "stable")
     end
@@ -65,7 +70,7 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
       calls = 0
       allow(Emf).to receive(:parse).and_wrap_original do |original, *args|
         calls += 1
-        raise Emf::ParseError, "canonical output rejected" if calls == 2
+        raise parse_error("canonical output rejected") if calls == 2
 
         original.call(*args)
       end
@@ -78,7 +83,7 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
     end
 
     it "records rejected for an Emf::Error on the original input" do
-      allow(Emf).to receive(:parse).and_raise(Emf::ParseError, "bad input")
+      allow(Emf).to receive(:parse).and_raise(parse_error("bad input"))
       expect(observe(seed_bytes)).to eq("result" => "rejected")
     end
 
