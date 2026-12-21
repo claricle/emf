@@ -14,7 +14,7 @@ The `ENHMETAHEADER` record's `nSize` is variable:
 * **108 bytes** — adds win98 field szlMicrometers.
 * **More** — optional UTF-16LE description string at offDescription.
 
-The wire class `Emf::Emr::Binary::Header` uses bindata's `onlyif:` to
+The wire class `Eikogram::Emf::Emr::Binary::Header` uses bindata's `onlyif:` to
 declare the win95/win98 fields conditionally on `n_size`, then captures
 any remaining bytes as `trailing` for byte-faithful round-trip.
 
@@ -23,7 +23,7 @@ any remaining bytes as `trailing` for byte-faithful round-trip.
 Per MS-EMF 2.3.5, the closed-shape records (`EMR_RECTANGLE`,
 `EMR_ELLIPSE`, `EMR_ROUNDRECT`, `EMR_ARC`, `EMR_CHORD`, `EMR_PIE`,
 `EMR_ARCTO`) carry `rclBox` only — no `rclBounds`. The wire classes
-inherit from `Emf::Emr::Binary::Record` (header only), not from
+inherit from `Eikogram::Emf::Emr::Binary::Record` (header only), not from
 `WithBounds`.
 
 The path-rendering records (`EMR_FILLPATH`, `EMR_STROKEPATH`,

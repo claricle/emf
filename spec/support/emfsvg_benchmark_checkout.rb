@@ -16,10 +16,10 @@ module EmfsvgBenchmarkCheckout
     FileUtils.mkdir_p(File.join(directory, "lib"))
     FileUtils.mkdir_p(File.join(directory, "spec/fixtures/golden"))
     File.write(File.join(directory, "lib/emfsvg.rb"), <<~SOURCE)
-      require "emf"
+      require "eikogram/emf"
       module Emfsvg
         def self.from_bytes(bytes)
-          "<svg>\#{Emf.parse(bytes).records.size}</svg>"
+          "<svg>\#{Eikogram::Emf.parse(bytes).records.size}</svg>"
         end
         def self.from_file(path)
           from_bytes(File.binread(path))
@@ -28,7 +28,7 @@ module EmfsvgBenchmarkCheckout
     SOURCE
     File.write(File.join(directory, "spec/golden_spec.rb"), "# golden contract\n")
     fixture = File.join(ParserBenchmark::ROOT, "spec/fixtures/simple/image1.emf")
-    File.write(File.join(directory, "spec/fixtures/golden/image1.svg"), "<svg>#{Emf.parse_file(fixture).records.size}</svg>")
+    File.write(File.join(directory, "spec/fixtures/golden/image1.svg"), "<svg>#{Eikogram::Emf.parse_file(fixture).records.size}</svg>")
     commands = [["init", "-q"], ["add", "."], ["-c", "user.name=Benchmark", "-c", "user.email=benchmark@example.test",
                                                "commit", "-qm", "fixture"]]
     commands.each do |args|

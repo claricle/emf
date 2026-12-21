@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "emf"
+require "eikogram/emf"
 require "json"
 require "digest"
 require_relative "malformed_parity"

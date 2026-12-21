@@ -57,7 +57,7 @@ module EmfsvgBenchmark
       started = ParserBenchmark::Clock.now
       require "emfsvg"
       loaded_ns = ParserBenchmark::Clock.now - started
-      loaded = { "emf" => Emf.method(:parse).source_location.first, "emfsvg" => Emfsvg.method(:from_bytes).source_location.first }
+      loaded = { "emf" => Eikogram::Emf.method(:parse).source_location.first, "emfsvg" => Emfsvg.method(:from_bytes).source_location.first }
       verify_sources(loaded)
       @bytes = File.binread(@path)
       raise ParserBenchmark::InputMismatch, "sha256 differs from the manifest" unless Digest::SHA256.hexdigest(@bytes) == @sha256
@@ -98,7 +98,7 @@ module EmfsvgBenchmark
     end
 
     def verify_sources(loaded)
-      expected = { "emf" => File.join(ParserBenchmark::ROOT, "lib/emf.rb"), "emfsvg" => File.join(@checkout.path, "lib/emfsvg.rb") }
+      expected = { "emf" => File.join(ParserBenchmark::ROOT, "lib/eikogram/emf.rb"), "emfsvg" => File.join(@checkout.path, "lib/emfsvg.rb") }
       return if loaded.all? { |name, path| File.realpath(path) == File.realpath(expected.fetch(name)) }
 
       raise ParserBenchmark::InputMismatch, "resolved gem sources differ from the selected checkouts"

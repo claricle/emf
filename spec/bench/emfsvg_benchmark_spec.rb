@@ -46,7 +46,7 @@ RSpec.describe EmfsvgBenchmark::CLI do
     expect(described_class.new(args).run).to eq(0)
     fixture = report.fetch("fixtures").fetch(0)
     expect(fixture.fetch("validity")).to include("golden_identical" => true)
-    expect(fixture.fetch("resolved_sources")).to eq("emf" => File.join(ParserBenchmark::ROOT, "lib/emf.rb"),
+    expect(fixture.fetch("resolved_sources")).to eq("emf" => File.join(ParserBenchmark::ROOT, "lib/eikogram/emf.rb"),
                                                     "emfsvg" => File.realpath(File.join(checkout, "lib/emfsvg.rb")))
     expect(fixture.fetch("gems")).to include("bindata")
     expect(fixture.fetch("stages").keys).to eq(%w[from_bytes from_file])
@@ -131,7 +131,10 @@ RSpec.describe EmfsvgBenchmark::CLI do
     gemfile = File.join(directory, "Gemfile")
     File.write(gemfile, "source \"https://rubygems.org\"\ngem \"bindata\", \"=#{dependency.version}\"\n")
     bundler_setup = File.join(File.dirname(Bundler.method(:setup).source_location.first), "bundler/setup.rb")
-    environment = Bundler.unbundled_env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_PATH" => bundle_path,
+    # BUNDLE_LOCKFILE => nil: Bundler 4 exports the checkout's lock path, and a child spawned with an env hash
+    # inherits every key the hash leaves out, so it would rewrite the checkout's Gemfile.lock for this Gemfile.
+    environment = Bundler.unbundled_env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => nil,
+                                              "BUNDLE_PATH" => bundle_path,
                                               "GEM_HOME" => File.join(directory, "empty"),
                                               "GEM_PATH" => consumer_home, "RUBYOPT" => "-rbundler/setup",
                                               "BUNDLER_SETUP" => bundler_setup)
@@ -186,8 +189,8 @@ RSpec.describe EmfsvgBenchmark::CLI do
       expect(described_class.new(arguments).run).to eq(1)
       expect(report.fetch("backend")).to eq("native")
       expect(report.fetch("failures")).to contain_exactly(
-        include("failure" => include("class" => "Emf::Native::Unavailable")),
-        include("stage" => "cold_load", "run" => 0, "failure" => include("class" => "Emf::Native::Unavailable"))
+        include("failure" => include("class" => "Eikogram::Emf::Native::Unavailable")),
+        include("stage" => "cold_load", "run" => 0, "failure" => include("class" => "Eikogram::Emf::Native::Unavailable"))
       )
       expect(report.fetch("slowest_measured_case")).to be_nil
       expect(report.dig("native_library", "path")).to eq(ENV.fetch("EMF_NATIVE_LIBRARY"))
@@ -209,7 +212,7 @@ RSpec.describe EmfsvgBenchmark::CLI do
       )
       expect(report.fetch("failures").size).to eq(2)
       expect(report.fetch("failures").map { |failure| failure.dig("failure", "class") })
-        .to eq(["Emf::Native::Unavailable", "Emf::Native::Unavailable"])
+        .to eq(["Eikogram::Emf::Native::Unavailable", "Eikogram::Emf::Native::Unavailable"])
     end
   end
 

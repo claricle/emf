@@ -27,7 +27,7 @@ RSpec.describe "script/build_source_release_gem" do
     path = out.strip
     package = Gem::Package.new(path)
     expect(package.spec.platform.to_s).to eq("ruby")
-    expect(package.spec.version.to_s).to eq(Emf::VERSION)
+    expect(package.spec.version.to_s).to eq(Eikogram::Emf::VERSION)
     expect(package.spec.extensions).to be_empty
     expect(package.contents.grep(/\.(?:so|dylib|dll|rs)\z/)).to be_empty
     expect(package.spec.metadata).to include(
@@ -35,7 +35,7 @@ RSpec.describe "script/build_source_release_gem" do
       "emf_cargo_lock_sha256" => Digest::SHA256.file(File.join(root, "emf-rs/Cargo.lock")).hexdigest,
       "emf_crate_version" => "0.1.0"
     )
-    expect(package.contents).to include("lib/emf.rb", "README.adoc", "LICENSE.txt")
+    expect(package.contents).to include("lib/eikogram/emf.rb", "README.adoc", "LICENSE.txt")
   end
 
   context "without an explicit revision" do

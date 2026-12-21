@@ -1,10 +1,10 @@
 = Canonical serialization rules
 :toc:
 
-Part of claricle/emf#96 (coverage, fuzzing, lossiness, determinism).
+Part of eikogram/eikogram-emf-ruby#96 (coverage, fuzzing, lossiness, determinism).
 
 This page defines *canonical* EMF and WMF output: the byte-stable form that
-`Emf::Emr::Serializer` and `Emf::Wmf::Serializer` (and the native backend) must
+`Eikogram::Emf::Emr::Serializer` and `Eikogram::Emf::Wmf::Serializer` (and the native backend) must
 produce for a given metafile model, so that implementations and tests have one
 definition to check against.
 
@@ -26,7 +26,7 @@ Status labels used below:
   exactly as read.
 . *Canonical is idempotent.* `serialize(parse(serialize(m))) == serialize(m)`.
 . Input that is already canonical round-trips byte-for-byte (the property the
-  round-trip harness in `spec/emf/round_trip_spec.rb` checks on the fixtures).
+  round-trip harness in `spec/eikogram/emf/round_trip_spec.rb` checks on the fixtures).
 
 == EMF
 
@@ -64,11 +64,11 @@ Status labels used below:
 |Implemented (opt-in, `canonical: true`)
 |===
 
-The default path still writes the stored header values: `Emf.serialize` does
+The default path still writes the stored header values: `Eikogram::Emf.serialize` does
 not recompute these fields.
 
-`Emf::Emr::Serializer.call(metafile, canonical: true)` recomputes these
-fields. Without `canonical: true` (the default, and what `Emf.serialize` uses)
+`Eikogram::Emf::Emr::Serializer.call(metafile, canonical: true)` recomputes these
+fields. Without `canonical: true` (the default, and what `Eikogram::Emf.serialize` uses)
 the serializer still writes the header's stored `to_wire` values unchanged, so
 existing byte-for-byte round trips of non-canonical input are unaffected.
 

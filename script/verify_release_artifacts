@@ -27,7 +27,7 @@ load File.expand_path("build_source_release_gem", __dir__)
 
 class ReleaseArtifactVerifier
   ROOT = File.expand_path("..", __dir__)
-  GEM_NAME = "emf"
+  GEM_NAME = "eikogram-emf"
   SOURCE = "ruby"
   # Release rows, kept aligned with release.yml by the focused script spec.
   TARGETS = {
@@ -112,7 +112,7 @@ class ReleaseArtifactVerifier
     gems.reject { |_path, spec| spec.platform.to_s == SOURCE }.flat_map do |path, spec|
       Dir.mktmpdir("emf-release-metadata") do |dir|
         Gem::Package.new(path).extract_files(dir)
-        metadata = File.join(dir, "lib/emf/native")
+        metadata = File.join(dir, "lib/eikogram/emf/native")
         abi = read_metadata(metadata, "platforms.json")["abi_version"]
         problems = []
         problems << "#{relative(path)}: abi_version #{abi.inspect} != #{@abi_version}" unless abi == @abi_version
@@ -125,7 +125,7 @@ class ReleaseArtifactVerifier
     expected = {
       "target" => TARGETS[spec.platform.to_s],
       "cargo_lock_sha256" => Digest::SHA256.file(File.join(ROOT, "emf-rs/Cargo.lock")).hexdigest,
-      "crate_version" => File.read(File.join(ROOT, "emf-rs/crates/emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
+      "crate_version" => File.read(File.join(ROOT, "emf-rs/crates/eikogram-emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
     }
     expected.filter_map do |field, value|
       next if value && provenance[field] == value
