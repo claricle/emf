@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "delegate"
 require "json"
 require "emf/capability"
 
@@ -10,14 +9,35 @@ module Emf
   #
   #   report = Emf::Lossiness.report(Emf.parse_file(path), target: :svg)
   #   report.entries.first.status # => "approximate"
-  #   report.to_h                 # stable key order, see Capability::Report
+  #   report.to_h                 # stable key order
   #   report.to_json              # deterministic JSON of #to_h
   #
-  # Entries carry record (type name), offset, status and reason (plus format and
-  # source) from the capability ledger. +target+ is :svg or :raster.
+  # Each entry carries index (its zero-based position in the report, which is
+  # file order and so stays meaningful when offset is nil, as for EMF+ records of
+  # a hand-built metafile), format, record (type name), offset, status, reason
+  # and source, from the capability ledger. +target+ is :svg or :raster.
   module Lossiness
-    # Adds #to_json to the frozen capability report without changing it.
-    class Report < SimpleDelegator
+    Entry = Struct.new(:index, :format, :record, :offset, :status, :reason, :source, keyword_init: true)
+
+    # A capability report whose entries are numbered.
+    class Report
+      attr_reader :target, :format, :entries, :totals
+
+      def initialize(base)
+        @target = base.target
+        @format = base.format
+        @totals = base.totals
+        @entries = base.entries.each_with_index.map do |entry, index|
+          Entry.new(index: index, **entry.to_h).freeze
+        end.freeze
+        freeze
+      end
+
+      # Key order: target, format, totals, entries; entry keys follow Entry.
+      def to_h
+        { target: target, format: format, totals: totals.dup, entries: entries.map(&:to_h) }
+      end
+
       def to_json(*)
         JSON.generate(to_h)
       end
