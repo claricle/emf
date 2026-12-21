@@ -1,51 +1,34 @@
 # frozen_string_literal: true
 
 require "bindata"
+require "emf/emr/binary/bounded_fields"
 require "emf/emr/binary/record"
 
 module Emf
   module Emr
     module Binary
       module Records
-        # Universal font identifiers retain their original byte representation.
+        # EMR_FORCEUFIMAPPING (MS-EMF 2.3.11.2): one UniversalFontId (2.2.27),
+        # a Checksum and an Index. A body shorter than the identifier keeps both
+        # fields absent and its bytes in `trailing`.
         class ForceUfiMapping < Emf::Emr::Binary::Record
-          rest :body
+          include Emf::Emr::Binary::BoundedFields
 
-          [[:ufi_checksum, 0], [:ufi_index, 4]].each do |name, offset|
-            define_method(name) { ufi_body.byteslice(offset, 4).unpack1("V") }
-            define_method("#{name}=") do |value|
-              ufi_body
-              raise ArgumentError, "UFI value must be an Integer" unless value.is_a?(Integer)
-              raise RangeError, "UFI value must fit an unsigned 32-bit integer" unless (0..0xFFFFFFFF).cover?(value)
+          bounded :uint32, :ufi_checksum, ends: 16
+          bounded :uint32, :ufi_index, ends: 16
+          rest :trailing
 
-              replace_ufi_bytes(offset, 4, [value].pack("V"))
-            end
-          end
-
+          # The UniversalFontId's eight wire bytes.
           def ufi_bytes
-            ufi_body.byteslice(0, 8).b
+            ufi_checksum
+            to_binary_s.byteslice(8, 8).b
           end
 
           def ufi_bytes=(value)
-            replace_ufi_bytes(0, 8, value)
-          end
+            ufi_checksum
+            raise ArgumentError, "UFI value must be a String of 8 bytes" unless value.is_a?(String) && value.bytesize == 8
 
-          private
-
-          def ufi_body
-            bytes = body.to_s
-            raise ArgumentError, "truncated universal font identifier" if bytes.bytesize < 8
-
-            bytes
-          end
-
-          def replace_ufi_bytes(offset, length, value)
-            bytes = ufi_body
-            raise ArgumentError, "UFI value must be a String of #{length} bytes" unless value.is_a?(String) && value.bytesize == length
-
-            replacement = bytes.b
-            replacement[offset, length] = value.b
-            self.body = replacement
+            self.ufi_checksum, self.ufi_index = value.unpack("V2")
           end
         end
       end
