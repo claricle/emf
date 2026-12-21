@@ -73,7 +73,7 @@ RSpec.shared_examples "record variants" do |names|
 
   names.each do |name|
     entry = RecordVariants::REGISTRY.fetch(name)
-    klass = Emf::Emr::Binary::Records.const_get(name)
+    klass = Eikogram::Emf::Emr::Binary::Records.const_get(name)
 
     describe name do
       entry.variants.each do |variant|
@@ -81,7 +81,7 @@ RSpec.shared_examples "record variants" do |names|
           pending variant.pending if variant.pending
           bytes = RecordVariants.source(variant)
           pair = observe_pair(bytes, (klass if entry.hydrated))
-          expected_class = variant.raw_class ? Emf::Emr::Binary::Records::Raw : klass
+          expected_class = variant.raw_class ? Eikogram::Emf::Emr::Binary::Records::Raw : klass
           backends.each { |backend| expect_variant(pair.fetch(backend), variant, backend, expected_class, entry.hydrated) }
           expect(pair["native"].wire.class).to eq(pair["ruby"].wire.class)
           expect(BackendParity.differences(pair["ruby"].section, pair["native"].section)).to be_empty

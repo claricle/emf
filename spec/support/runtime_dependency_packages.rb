@@ -6,7 +6,7 @@ require "rubygems/request_set"
 
 module RuntimeDependencyPackages
   def stage_runtime_dependencies(directory)
-    spec = Gem::Specification.load(File.expand_path("../../emf.gemspec", __dir__))
+    spec = Gem::Specification.load(File.expand_path("../../eikogram-emf.gemspec", __dir__))
     requests = Gem::RequestSet.new(*spec.runtime_dependencies)
     requests.resolve_current.each do |request|
       dependency = request.full_spec

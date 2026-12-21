@@ -34,7 +34,7 @@ jobs:
       - name: Check out emfsvg at the pinned revision
         uses: actions/checkout@v4
         with:
-          repository: claricle/emfsvg
+          repository: eikogram/eikogram-emfsvg
           ref: ${{ env.EMFSVG_REVISION }}
           path: emfsvg
 
@@ -58,7 +58,7 @@ jobs:
           ')"
           corpus_root="$RUNNER_TEMP/emfsvg-parity-corpus"
           git init -q "$corpus_root"
-          git -C "$corpus_root" remote add origin https://github.com/claricle/emf.git
+          git -C "$corpus_root" remote add origin https://github.com/eikogram/eikogram-emf-ruby.git
           git -C "$corpus_root" fetch -q --depth 1 origin "$corpus_revision"
           git -C "$corpus_root" checkout -q --detach FETCH_HEAD
           test "$(git -C "$corpus_root" rev-parse HEAD)" = "$corpus_revision"
@@ -74,13 +74,13 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal
 
-      - name: Build emf-ffi (release)
+      - name: Build eikogram-emf-ffi (release)
         working-directory: emf/emf-rs
-        run: cargo +stable build --release --locked -p emf-ffi
+        run: cargo +stable build --release --locked -p eikogram-emf-ffi
 
       - name: Run emfsvg goldens against both backends
         run: |
-          library="$CARGO_TARGET_DIR/release/libemf_ffi.dylib"
+          library="$CARGO_TARGET_DIR/release/libeikogram_emf_ffi.dylib"
           test -f "$library"
           mkdir -p "$RUNNER_TEMP/downstream"
           ruby emf/script/downstream_native_goldens \

@@ -5,12 +5,12 @@
 The public entry point is:
 
 ```ruby
-Emf::Conformance.check(input, profile: :strict)
+Eikogram::Emf::Conformance.check(input, profile: :strict)
 ```
 
 `input` is a binary string, a path (a `Pathname`, or a `String` that names an
 existing file and has no NUL byte and under 4096 bytes), or an already parsed
-`Emf::Model::Metafile`. A path is read with `File.binread` and becomes the
+`Eikogram::Emf::Model::Metafile`. A path is read with `File.binread` and becomes the
 report's `filename`; any other string is treated as bytes (`filename` is `nil`).
 A string that happens to name an existing file is read as that file; callers
 holding bytes for which that could be ambiguous parse them first and pass the
@@ -32,7 +32,7 @@ corpus files was decided by the owner (see below).
 | `filename` | Source label when known; `nil` for unlabeled bytes/models. |
 | `profile` | Stable profile ID, `strict` or `tolerant`. |
 | `tool` | Stable lens name. |
-| `version` | `Emf::VERSION`. |
+| `version` | `Eikogram::Emf::VERSION`. |
 | `timestamp` | UTC ISO-8601 report creation time. Exclude this key from forced-backend equality or inject one timestamp into both runs. |
 | `valid` | `true` exactly when `errors.total_count == 0`. |
 | `errors` | Summary with `total_count`, `by_requirement`, and ordered `issues`. |
@@ -97,10 +97,10 @@ second validation/decode path prohibited by the issue.
 
 Rules may read only public metafile records, record offsets and wire fields,
 `Metafile#errors`, and `emf_plus_stream`. They must not inspect native snapshots,
-`Emf::Native::Diagnostics`, `Emf::Native::WmfRejection`, lazy-wire internals, or
+`Eikogram::Emf::Native::Diagnostics`, `Eikogram::Emf::Native::WmfRejection`, lazy-wire internals, or
 backend-specific classes. This keeps report behavior backend independent.
 
-`lib/emf/native/diagnostics.rb` and `header_errors.rb` are useful parser-parity
+`lib/eikogram/emf/native/diagnostics.rb` and `header_errors.rb` are useful parser-parity
 assets because they translate native failures into the same public `ParseError`
 shape. The lens reuses only that public result through `Metafile#errors`; it does
 not invoke either native translator directly.
@@ -141,7 +141,7 @@ A rule manifest row's `status` is one of:
 `blocked:model` row is only honest when the data really is unreadable; a row
 whose reason says the bytes are readable is `deferred`. Every record type of the
 three inventories must appear in at least one row (by name or numeric code);
-`spec/emf/conformance/manifest_completeness_spec.rb` enforces it. A row with
+`spec/eikogram/emf/conformance/manifest_completeness_spec.rb` enforces it. A row with
 `record_types: []` is a generic rule and counts toward no type. Blocked entries
 remain visible in coverage tests. Model/native changes land under
 the PR #54 ownership stream or a follow-up, then expose the same public data from
@@ -149,7 +149,7 @@ both backends before the rule is enabled.
 
 ### WMF rejection data is not reusable by the lens
 
-Rust `first_rejection` and `Emf::Native::WmfRejection` provide 56 stable reason
+Rust `first_rejection` and `Eikogram::Emf::Native::WmfRejection` provide 56 stable reason
 codes for native/parser parity. The Ruby table consumes a native WMFR packet and
 therefore cannot be a lens dependency. A backend-neutral parse-result/model
 surface is required before rejected-input WMF diagnostics can be evaluated by the
@@ -178,7 +178,7 @@ fixture allowlist. The downgrade never hides a finding (the warning keeps its
 `context.waiver`. Consequences: a waiver is a statement about what real producers
 do and must stay narrow; a rule with no `tolerant_reason` (for example
 `emf.parse.unparseable`) is an error under both profiles. Pinned by
-`spec/emf/conformance/profile_spec.rb`.
+`spec/eikogram/emf/conformance/profile_spec.rb`.
 
 ## Parse-recovery ids
 
@@ -187,7 +187,7 @@ either backend, so the `emf.record.*` recovery ids are chosen from the error
 message. Only a `FormatError`/`ParseError` raised for an input that yields no
 metafile carries `ParseEvidence`. When recovered errors gain evidence, the rule
 classifies from `evidence.check` first and keeps the message table as the
-fallback; `spec/emf/conformance/parse_recovery_spec.rb` fails on that day.
+fallback; `spec/eikogram/emf/conformance/parse_recovery_spec.rb` fails on that day.
 
 ## Product decision (resolved 2026-10-21)
 

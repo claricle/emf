@@ -36,12 +36,12 @@ must retain it as `blocked:model`, not omit it from coverage.
 
 | Proposed rule file | Constraint groups | Current status |
 | --- | --- | --- |
-| `lib/emf/conformance/rules/emf_plus_framing.rb` | frame size/alignment, data size, stream bounds, Header/EOF placement, unknown/reserved types | Existing stream checks are being adapted; add requirement IDs and common report issues. |
-| `lib/emf/conformance/rules/emf_plus_properties.rb` | flag masks, enum domains, modes, units, contrast and transform values | Planned; current public fields are sufficient. |
-| `lib/emf/conformance/rules/emf_plus_drawing.rb` | point/rectangle counts, compressed coordinate sizes, brush/pen/image/string handles, geometry | Planned; DriverString/image substructures remain buffer-level. |
-| `lib/emf/conformance/rules/emf_plus_objects.rb` | object ID/type, continuation chains, object construction errors, expected object kind | Planned; use the public stream resolver rather than reimplementing an object table. |
-| `lib/emf/conformance/rules/emf_plus_state.rb` | saved-state/container lifecycle, clip and transform constraints | Planned. |
-| `lib/emf/conformance/rules/emf_plus_terminal.rb` | terminal-server flags, palette/count and compressed payload bounds | Planned; some semantic payload checks are blocked. |
+| `lib/eikogram/emf/conformance/rules/emf_plus_framing.rb` | frame size/alignment, data size, stream bounds, Header/EOF placement, unknown/reserved types | Existing stream checks are being adapted; add requirement IDs and common report issues. |
+| `lib/eikogram/emf/conformance/rules/emf_plus_properties.rb` | flag masks, enum domains, modes, units, contrast and transform values | Planned; current public fields are sufficient. |
+| `lib/eikogram/emf/conformance/rules/emf_plus_drawing.rb` | point/rectangle counts, compressed coordinate sizes, brush/pen/image/string handles, geometry | Planned; DriverString/image substructures remain buffer-level. |
+| `lib/eikogram/emf/conformance/rules/emf_plus_objects.rb` | object ID/type, continuation chains, object construction errors, expected object kind | Planned; use the public stream resolver rather than reimplementing an object table. |
+| `lib/eikogram/emf/conformance/rules/emf_plus_state.rb` | saved-state/container lifecycle, clip and transform constraints | Planned. |
+| `lib/eikogram/emf/conformance/rules/emf_plus_terminal.rb` | terminal-server flags, palette/count and compressed payload bounds | Planned; some semantic payload checks are blocked. |
 
 ## Object-reference validation
 

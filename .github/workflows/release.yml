@@ -3,7 +3,7 @@ name: release
 # Manual release of the Ruby source gem and the seven platform gems.
 #
 # next_version=patch/minor/major: bump version.rb on the release/vX.Y.Z
-# branch and open the release PR (the run ends there; the claricle org
+# branch and open the release PR (the run ends there; the eikogram org
 # blocks Actions-created pull requests, so the PR may need to be opened by
 # hand). Merge the PR, then dispatch next_version=skip to build, verify and
 # publish from main.
@@ -23,7 +23,7 @@ name: release
 #
 # OIDC Trusted Publishing (rubygems.org): no API key needed. The gem's
 # Trusted Publisher entry on rubygems.org must declare:
-#   owner=claricle, repo=emf, workflow=release.yml, environment=(empty)
+#   owner=eikogram, repo=eikogram-emf-ruby, workflow=release.yml, environment=(empty)
 # so no job below may declare an `environment:`.
 on:
   workflow_dispatch:
@@ -84,11 +84,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           ruby -e '
-            require_relative "lib/emf/version"
+            require_relative "lib/eikogram/emf/version"
             requested = ARGV[0]
             target = requested
             if %w[patch minor major].include?(requested)
-              major, minor, patch = Emf::VERSION.split(".").map(&:to_i)
+              major, minor, patch = Eikogram::Emf::VERSION.split(".").map(&:to_i)
               case requested
               when "patch" then patch += 1
               when "minor" then minor += 1; patch = 0
@@ -97,26 +97,26 @@ jobs:
               target = [major, minor, patch].join(".")
             end
             abort "for pre-release bumps pass an explicit x.y.z version (requested #{requested.inspect})" unless target.match?(/\A\d+\.\d+\.\d+\z/)
-            path = "lib/emf/version.rb"
+            path = "lib/eikogram/emf/version.rb"
             text = File.read(path)
-            updated = text.sub(/^(  VERSION = )(["\x27])[^"\x27]*\2/) { "#{$1}#{$2}#{target}#{$2}" }
+            updated = text.sub(/^(\s*VERSION = )(["\x27])[^"\x27]*\2/) { "#{$1}#{$2}#{target}#{$2}" }
             abort "no VERSION assignment in #{path}" if updated == text
             File.write(path, updated)
-            puts "bumped #{Emf::VERSION} -> #{target}"
+            puts "bumped #{Eikogram::Emf::VERSION} -> #{target}"
           ' "$NEXT_VERSION"
-          version=$(ruby -Ilib -e 'require "emf/version"; print Emf::VERSION')
-          git add lib/emf/version.rb
-          git commit -m "Bump emf to ${version}"
+          version=$(ruby -Ilib -e 'require "eikogram/emf/version"; print Eikogram::Emf::VERSION')
+          git add lib/eikogram/emf/version.rb
+          git commit -m "Bump eikogram-emf to ${version}"
           git push --force origin "HEAD:refs/heads/release/v${version}"
-          gh pr create --head "release/v${version}" --base main --title "Bump emf to ${version}" \
+          gh pr create --head "release/v${version}" --base main --title "Bump eikogram-emf to ${version}" \
             --body "Release bump for \`next_version=${NEXT_VERSION}\`. Merge this PR, then dispatch release.yml with \`next_version=skip\` to build, verify and publish from main." \
-          || echo "::notice::The claricle org blocks Actions-created pull requests. Open the PR from release/v${version} by hand (claricle/vectory#126 is the worked example), merge it, then dispatch next_version=skip."
+          || echo "::notice::The eikogram org blocks Actions-created pull requests. Open the PR from release/v${version} by hand (claricle/vectory#126 is the worked example), merge it, then dispatch next_version=skip."
 
       - name: Report the release revision
         id: release
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "version=$(ruby -Ilib -e 'require "emf/version"; print Emf::VERSION')" >> "$GITHUB_OUTPUT"
+          echo "version=$(ruby -Ilib -e 'require "eikogram/emf/version"; print Eikogram::Emf::VERSION')" >> "$GITHUB_OUTPUT"
 
   build:
     name: build ${{ matrix.row.platform }}
@@ -149,7 +149,7 @@ jobs:
         with:
           ruby-version: "3.4"
 
-      # real_row.sh builds the emf-ffi library, packages and checks the gems,
+      # real_row.sh builds the eikogram-emf-ffi library, packages and checks the gems,
       # install-smokes them with no compiler on PATH and runs the installed
       # workload; it exits non-zero on any failure, which skips the upload.
       # EMF_RELEASE_REVISION makes provenance record the release revision, which
@@ -174,7 +174,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gem-${{ matrix.row.platform }}
-          path: ${{ env.OUT_DIR }}/real/package/emf-*-${{ matrix.row.platform }}.gem
+          path: ${{ env.OUT_DIR }}/real/package/eikogram-emf-*-${{ matrix.row.platform }}.gem
           if-no-files-found: error
 
       - name: Upload the row evidence
@@ -206,7 +206,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: gem-ruby
-          path: source-out/emf-*.gem
+          path: source-out/eikogram-emf-*.gem
           if-no-files-found: error
 
   verify:

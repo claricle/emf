@@ -10,7 +10,7 @@ RSpec.shared_context "native WMF bridge" do
   let(:library) do
     ENV.fetch("EMF_TEST_NATIVE_LIBRARY") do
       extension = RbConfig::CONFIG.fetch("host_os").include?("darwin") ? "dylib" : "so"
-      File.expand_path("../../emf-rs/target/debug/libemf_ffi.#{extension}", __dir__)
+      File.expand_path("../../emf-rs/target/debug/libeikogram_emf_ffi.#{extension}", __dir__)
     end
   end
 
@@ -24,6 +24,6 @@ RSpec.shared_context "native WMF bridge" do
   end
 
   before do
-    skip "build emf-ffi or set EMF_TEST_NATIVE_LIBRARY" unless File.file?(library)
+    skip "build eikogram-emf-ffi or set EMF_TEST_NATIVE_LIBRARY" unless File.file?(library)
   end
 end

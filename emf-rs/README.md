@@ -1,12 +1,12 @@
 # Rust EMF core
 
-`claricle-emf` is the EMF header and record model: lossless parsing, a
+`eikogram-emf` is the EMF header and record model: lossless parsing, a
 byte-faithful serializer, and the eikogram projection (`ToDrawing` /
 `FromDrawing`). It detects EMF, Aldus placeable WMF and standard WMF
 signatures; parsing WMF returns `UnsupportedFormat`.
 
 ```sh
-cargo test --manifest-path emf-rs/Cargo.toml -p claricle-emf
+cargo test --manifest-path emf-rs/Cargo.toml -p eikogram-emf
 cargo fmt --manifest-path emf-rs/Cargo.toml --all -- --check
 cargo clippy --manifest-path emf-rs/Cargo.toml --workspace --all-targets -- -D warnings
 ```
@@ -36,9 +36,9 @@ their original bytes.
 Sibling workspace crates carry the raster super-model and the embedded-bitmap
 format models, one model per format with no format mixing. `crates/eikopixel`
 is the format-free Eikogram Pixel Model (`Surface`, `LossReport`, `ToSurface` /
-`FromSurface`). `crates/claricle-png` (strict chunk-tree decode, pixel surface,
+`FromSurface`). `crates/eikopixel-png` (strict chunk-tree decode, pixel surface,
 and a serializer reproducing libpng 1.6's default write path byte for byte) and
-`crates/claricle-dib` (the BITMAPCORE..V5 header zoo and the pixel decode
+`crates/eikopixel-dib` (the BITMAPCORE..V5 header zoo and the pixel decode
 mirroring emfsvg's DibDecoder) implement `ToSurface` / `FromSurface` for their
 own models. DIB ⇄ PNG is composition through `Surface` — there is no pair
 crate — and both halves are byte-exact against the Ruby chain on the captured
@@ -52,13 +52,13 @@ Eikogram Drawing Model conversion (the former `emf-to-eikogram` /
 `drawing_to_emf` stay public for the parity harnesses). The eikogram crate is a
 rev-pinned git dependency until it publishes; the projection's vendored DIB/PNG
 raster machinery links stock zlib through `libz-sys`, the same codec dependency
-`claricle-png` carries. Format models never import one another, so the raster
-machinery stays inside this crate rather than calling `claricle-png` /
-`claricle-dib`.
+`eikopixel-png` carries. Format models never import one another, so the raster
+machinery stays inside this crate rather than calling `eikopixel-png` /
+`eikopixel-dib`.
 
 The remaining record families, structured EMF+, Ruby binding and full fixture
 parity remain open in `TODO.plan/03-rust-core.md`. An initial owned C ABI is
-provided by `emf-ffi`; see its README and public header for the raw-framing scope
+provided by `eikogram-emf-ffi`; see its README and public header for the raw-framing scope
 and pointer contracts. One existing fixture and synthetic typed cases are
 exercised here; the complete valid corpus is not an acceptance claim.
 
@@ -66,6 +66,6 @@ exercised here; the complete valid corpus is not an acceptance claim.
 
 This workspace is vendored in the `emf` gem. Only the snapshot ABI (`emf-ffi`)
 comes from here; the record ABI the gem binds comes from
-[claricle/emf-rs](https://github.com/claricle/emf-rs) at a pinned revision.
+[eikogram/eikogram-emf-rs](https://github.com/eikogram/eikogram-emf-rs) at a pinned revision.
 [`LINEAGE.yml`](LINEAGE.yml) records, per crate, where it comes from, the pinned
 revision and the sync direction.
