@@ -10,9 +10,9 @@ and [the core](03-rust-core.md); see [Ruby binding](05-ruby-binding.md),
 
 ## Implemented interface
 
-`emf-rs/crates/emf-ffi` contains the `cdylib`, its public
-[`include/emf.h`](../emf-rs/crates/emf-ffi/include/emf.h), and the Ruby-free
-[`tests/abi.c`](../emf-rs/crates/emf-ffi/tests/abi.c) client. The header is the
+`emf-rs/crates/eikogram-emf-ffi` contains the `cdylib`, its public
+[`include/emf.h`](../emf-rs/crates/eikogram-emf-ffi/include/emf.h), and the Ruby-free
+[`tests/abi.c`](../emf-rs/crates/eikogram-emf-ffi/tests/abi.c) client. The header is the
 authority for declarations, field offsets, constants and caller obligations;
 Rust layouts, enums, strings and references do not cross the boundary.
 
@@ -28,9 +28,9 @@ are independent of the ABI version.
 | `emf_parse`, `emf_wmf_parse` | Own input bytes and return the corresponding opaque document |
 | `emf_document_info`, `emf_wmf_document_info` | Header size, format, EOF, record/diagnostic counts and tail sizes |
 | `emf_record_batch`, `emf_wmf_record_batch` | Caller-owned descriptor array, with original index, offset, byte length, type and family |
-| `emf_document_snapshot` | Owned outer snapshot using [snapshot v2](../emf-rs/crates/emf-ffi/snapshot-v2.md) |
-| `emf_wmf_document_snapshot` | Owned [WMFS v1](../emf-rs/crates/emf-ffi/wmf-snapshot-v1.md) snapshot |
-| `emf_document_emf_plus_snapshot_v1` | Owned [EPSN v1](../emf-rs/crates/emf-ffi/emf-plus-snapshot-v1.md) nested-frame snapshot; required independent options struct, optional limits |
+| `emf_document_snapshot` | Owned outer snapshot using [snapshot v2](../emf-rs/crates/eikogram-emf-ffi/snapshot-v2.md) |
+| `emf_wmf_document_snapshot` | Owned [WMFS v1](../emf-rs/crates/eikogram-emf-ffi/wmf-snapshot-v1.md) snapshot |
+| `emf_document_emf_plus_snapshot_v1` | Owned [EPSN v1](../emf-rs/crates/eikogram-emf-ffi/emf-plus-snapshot-v1.md) nested-frame snapshot; required independent options struct, optional limits |
 | `emf_record_bytes`, `emf_wmf_record_bytes` | Owned copy of exact original record bytes |
 | `emf_serialize`, `emf_wmf_serialize` | Owned serialized output |
 | `emf_wmf_replace_record` | Replace a WMF function/payload; rejected edits preserve the document |
@@ -100,8 +100,8 @@ Reproduce from the repository root with an existing matching library (set
 `EMF_ABI_LIBRARY_DIR` to its directory):
 
 ```sh
-cc -std=c11 -Wall -Wextra -Werror -I emf-rs/crates/emf-ffi/include \
-  emf-rs/crates/emf-ffi/tests/abi.c -L "$EMF_ABI_LIBRARY_DIR" -lemf_ffi \
+cc -std=c11 -Wall -Wextra -Werror -I emf-rs/crates/eikogram-emf-ffi/include \
+  emf-rs/crates/eikogram-emf-ffi/tests/abi.c -L "$EMF_ABI_LIBRARY_DIR" -leikogram_emf_ffi \
   -Wl,-rpath,"$EMF_ABI_LIBRARY_DIR" -o /tmp/emf-abi-smoke
 /tmp/emf-abi-smoke
 ```

@@ -145,7 +145,7 @@ RSpec.describe FixtureManifest do
       file.flush
       rejected = described_class.observe(file.path)
       expect(rejected).to include("detected_format" => nil, "outcome" => "format_error")
-      expect(rejected.fetch("format_error")).to include("class" => "Emf::FormatError", "message" => "input too short (3 bytes)")
+      expect(rejected.fetch("format_error")).to include("class" => "Eikogram::Emf::FormatError", "message" => "input too short (3 bytes)")
     end
   end
 
@@ -173,7 +173,7 @@ RSpec.describe FixtureManifest do
   end
 
   it "records incidental backend exceptions separately from format errors" do
-    allow(Emf).to receive(:parse).and_raise(IOError, "backend broke")
+    allow(Eikogram::Emf).to receive(:parse).and_raise(IOError, "backend broke")
     result = described_class.observe(File.join(root, "spec/fixtures/simple/image1.emf"))
     expect(result).to eq("detected_format" => "emf", "outcome" => nil,
                          "backend_exception" => { "class" => "IOError", "message" => "backend broke" })

@@ -11,7 +11,7 @@
     "name": "ruby",
     "ruby_version": "3.4.8",
     "bindata_version": "3.0.1",
-    "parser_source_sha256": "5fb8534f8f6de3371b1e81b7d3abcd3b0bbb21eb7a2ded7202703b00a3670865"
+    "parser_source_sha256": "ad962099c2d0e34470b3f6bbbcebae5ff9d7841493293db5350ec75e15f49160"
   },
   "counts": {
     "emf": 186,

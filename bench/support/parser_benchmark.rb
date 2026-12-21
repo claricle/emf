@@ -22,23 +22,24 @@ module ParserBenchmark
   SLOWEST_STAGE = "parse_to_serialize"
 
   STAGES = {
-    "detect_format" => "Emf.detect_format(bytes)",
-    "parse" => "Emf.parse(bytes): detection, header wire read, per-record wire reads, WireAdapter creation, Metafile construction",
+    "detect_format" => "Eikogram::Emf.detect_format(bytes)",
+    "parse" => "Eikogram::Emf.parse(bytes): detection, header wire read, per-record wire reads, " \
+               "WireAdapter creation, Metafile construction",
     "wire_first_traversal" => "snapshot of every record wire on a freshly parsed metafile",
     "wire_repeated_traversal" => "the same snapshot traversal repeated on the same metafile",
-    "dump" => "Emf::Visitors::Dump over a freshly parsed, untraversed metafile, rendered to a string",
-    "serialize" => "Emf.serialize(metafile) of a freshly parsed, untraversed metafile",
-    "mutation_to_serialize" => "SetMapMode wire.map_mode assignment and Emf.serialize on a fresh model; " \
+    "dump" => "Eikogram::Emf::Visitors::Dump over a freshly parsed, untraversed metafile, rendered to a string",
+    "serialize" => "Eikogram::Emf.serialize(metafile) of a freshly parsed, untraversed metafile",
+    "mutation_to_serialize" => "SetMapMode wire.map_mode assignment and Eikogram::Emf.serialize on a fresh model; " \
                                "parsing, candidate selection and output/reparse verification are outside timing",
-    "parse_to_serialize" => "Emf.serialize(Emf.parse(bytes)) as one region",
-    "parse_file" => "Emf.parse_file(path): includes the file read"
+    "parse_to_serialize" => "Eikogram::Emf.serialize(Eikogram::Emf.parse(bytes)) as one region",
+    "parse_file" => "Eikogram::Emf.parse_file(path): includes the file read"
   }.freeze
 
   INSEPARABLE_BOUNDARIES = [
-    "Wire parsing and model creation are interleaved in Emf::Emr::Parser.call: each loop turn reads a record " \
+    "Wire parsing and model creation are interleaved in Eikogram::Emf::Emr::Parser.call: each loop turn reads a record " \
     "wire, builds its WireAdapter and may extract EMF+ bytes before the next read. No boundary exists to time " \
     "them apart without reimplementing the parser, so only the combined `parse` stage is reported.",
-    "Emf.parse runs format detection twice (Emf.parse and Emr::Parser.call); the `parse` stage includes both, " \
+    "Eikogram::Emf.parse runs format detection twice (Eikogram::Emf.parse and Emr::Parser.call); the `parse` stage includes both, " \
     "so `detect_format` is a component of `parse`, not an addend.",
     "BinData reads each record eagerly inside `parse`; the traversal stages measure snapshotting already-read " \
     "wires, not first-time byte decoding."
@@ -132,7 +133,7 @@ module ParserBenchmark
     def verify(bytes, original)
       raise MutationError, "wire edit did not change serialized bytes" if bytes == original
 
-      reparsed = Emf.parse(bytes)
+      reparsed = Eikogram::Emf.parse(bytes)
       record = reparsed.records.fetch(metadata.fetch("record_index"))
       value = record.wire.map_mode.to_i
       unless reparsed.errors.empty? && record.type_id == metadata.fetch("type_id") && value == metadata.fetch("after")
@@ -155,7 +156,7 @@ module ParserBenchmark
 
     def call
       ENV["EMF_BACKEND"] = @backend
-      require "emf"
+      require "eikogram/emf"
       @bytes = File.binread(@path)
       raise InputMismatch, "sha256 differs from the manifest" unless Digest::SHA256.hexdigest(@bytes) == @sha256
 
@@ -171,32 +172,32 @@ module ParserBenchmark
     private
 
     def validity
-      metafile = Emf.parse(@bytes)
+      metafile = Eikogram::Emf.parse(@bytes)
       @mutation = WireMutation.new(metafile)
       { "record_count" => metafile.records.size, "parse_error_count" => metafile.errors.size,
-        "format" => metafile.format.to_s, "round_trip_identical" => Emf.serialize(metafile) == @bytes }
+        "format" => metafile.format.to_s, "round_trip_identical" => Eikogram::Emf.serialize(metafile) == @bytes }
     end
 
     def trial
       results = {}
-      measure(results, "detect_format") { Emf.detect_format(@bytes) }
-      metafile = measure(results, "parse") { Emf.parse(@bytes) }
+      measure(results, "detect_format") { Eikogram::Emf.detect_format(@bytes) }
+      metafile = measure(results, "parse") { Eikogram::Emf.parse(@bytes) }
       2.times { |pass| measure(results, pass.zero? ? "wire_first_traversal" : "wire_repeated_traversal") { traverse(metafile) } }
-      dump_model = Emf.parse(@bytes)
-      measure(results, "dump") { Emf::Visitors::Dump.new.visit_all(dump_model).to_s }
-      serialize_model = Emf.parse(@bytes)
-      measure(results, "serialize") { Emf.serialize(serialize_model) }
-      measure(results, "parse_to_serialize") { Emf.serialize(Emf.parse(@bytes)) }
-      measure(results, "parse_file") { Emf.parse_file(@path) }
+      dump_model = Eikogram::Emf.parse(@bytes)
+      measure(results, "dump") { Eikogram::Emf::Visitors::Dump.new.visit_all(dump_model).to_s }
+      serialize_model = Eikogram::Emf.parse(@bytes)
+      measure(results, "serialize") { Eikogram::Emf.serialize(serialize_model) }
+      measure(results, "parse_to_serialize") { Eikogram::Emf.serialize(Eikogram::Emf.parse(@bytes)) }
+      measure(results, "parse_file") { Eikogram::Emf.parse_file(@path) }
       measure_mutation(results) if @mutation.supported?
       results
     end
 
     def measure_mutation(results)
-      metafile = Emf.parse(@bytes)
+      metafile = Eikogram::Emf.parse(@bytes)
       bytes = measure(results, "mutation_to_serialize") do
         @mutation.apply(metafile)
-        Emf.serialize(metafile)
+        Eikogram::Emf.serialize(metafile)
       end
       @mutation.verify(bytes, @bytes)
     end
@@ -244,13 +245,13 @@ module ParserBenchmark
 
     def call
       ENV["EMF_BACKEND"] = @backend
-      loaded = time { require "emf" }
+      loaded = time { require "eikogram/emf" }
       bytes = File.binread(@path)
-      detect = time { Emf.detect_format(bytes) }
-      parse = time { @metafile = Emf.parse(bytes) }
-      serialize = time { Emf.serialize(@metafile) }
+      detect = time { Eikogram::Emf.detect_format(bytes) }
+      parse = time { @metafile = Eikogram::Emf.parse(bytes) }
+      serialize = time { Eikogram::Emf.serialize(@metafile) }
       { "status" => "ok", "require_emf_ns" => loaded, "first_detect_format_ns" => detect, "first_parse_ns" => parse,
-        "first_serialize_ns" => serialize, "emf_loaded_from" => Emf.method(:parse).source_location.first,
+        "first_serialize_ns" => serialize, "emf_loaded_from" => Eikogram::Emf.method(:parse).source_location.first,
         "rss_kb_after" => Memory.sample["rss_kb"] }
     rescue StandardError => e
       { "status" => "error", "error" => { "class" => e.class.name, "message" => e.message.byteslice(0, 2048).scrub } }
@@ -396,8 +397,8 @@ module ParserBenchmark
     end
 
     def gem_versions
-      require "emf"
-      { "emf" => Emf::VERSION, "bindata" => Gem.loaded_specs.fetch("bindata").version.to_s,
+      require "eikogram/emf"
+      { "emf" => Eikogram::Emf::VERSION, "bindata" => Gem.loaded_specs.fetch("bindata").version.to_s,
         "bundler" => defined?(Bundler) ? Bundler::VERSION : nil }
     end
 
@@ -470,16 +471,16 @@ module ParserBenchmark
     def stage_descriptions
       return STAGES if @backend == "ruby"
 
-      STAGES.merge("parse" => "Emf.parse(bytes): backend selection/loading, native parse, " \
+      STAGES.merge("parse" => "Eikogram::Emf.parse(bytes): backend selection/loading, native parse, " \
                               "ABI snapshot transfer and Ruby model hydration with deferred wires",
-                   "serialize" => "Emf.serialize(metafile): native adapter selection/loading and Ruby Emr::Serializer",
-                   "parse_to_serialize" => "Emf.serialize(Emf.parse(bytes)) through the forced native adapter as one region")
+                   "serialize" => "Eikogram::Emf.serialize(metafile): native adapter selection/loading and Ruby Emr::Serializer",
+                   "parse_to_serialize" => "Eikogram::Emf.serialize(Eikogram::Emf.parse(bytes)) through the native adapter as one region")
     end
 
     def inseparable_boundaries
       return INSEPARABLE_BOUNDARIES if @backend == "ruby"
 
-      ["Native parse, ABI snapshot transfer and Ruby model hydration with deferred wires share the public Emf.parse region; " \
+      ["Native parse, ABI snapshot transfer and Ruby model hydration with deferred wires share the public Eikogram::Emf.parse region; " \
        "raw Rust parse, ABI transfer and hydration are not measured separately.",
        "Backend selection currently loads the native adapter on each parse and serialize call; that cost is included. " \
        "Native serialization currently delegates to the Ruby Emr::Serializer.",

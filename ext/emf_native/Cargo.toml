@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.73"
 license = "BSD-2-Clause"
-description = "Rust extension for the emf gem: the EMF/WMF framing core as Emf::NativeEngine"
+description = "Rust extension for the eikogram-emf gem: the EMF/WMF framing core as Eikogram::Emf::NativeEngine"
 publish = false
 
 [lib]
@@ -17,4 +17,4 @@ magnus = { version = "0.9", features = ["bytes"] }
 # The gem's own framing core, vendored at emf-rs/ — the same crate the platform
 # cdylib is built from, so both native lanes share one implementation. Relative
 # on purpose: the source gem ships emf-rs/ next to ext/.
-emf-ffi = { path = "../../emf-rs/crates/emf-ffi" }
+eikogram-emf-ffi = { path = "../../emf-rs/crates/eikogram-emf-ffi" }

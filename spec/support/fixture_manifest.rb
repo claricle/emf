@@ -45,13 +45,13 @@ module FixtureManifest
 
   def observe(path)
     previous_backend = ENV.fetch("EMF_BACKEND", nil)
-    require "emf"
+    require "eikogram/emf"
     ENV["EMF_BACKEND"] = "ruby"
     bytes = File.binread(path)
-    detected = Emf.detect_format(bytes).to_s
-    metafile = Emf.parse(bytes)
+    detected = Eikogram::Emf.detect_format(bytes).to_s
+    metafile = Eikogram::Emf.parse(bytes)
     { "detected_format" => detected, "outcome" => metafile.errors? ? "recovered" : "parsed" }
-  rescue Emf::FormatError => e
+  rescue Eikogram::Emf::FormatError => e
     { "detected_format" => detected, "outcome" => "format_error", "format_error" => exception(e) }
   rescue StandardError => e
     { "detected_format" => detected, "outcome" => nil, "backend_exception" => exception(e) }
@@ -166,7 +166,7 @@ module FixtureManifest
       return false unless observation_shape?(entry)
       return entry["outcome"].nil? && diagnostic?(entry["backend_exception"]) if entry.key?("backend_exception")
       if entry["outcome"] == "format_error"
-        return diagnostic?(entry["format_error"]) && entry.dig("format_error", "class") == "Emf::FormatError"
+        return diagnostic?(entry["format_error"]) && entry.dig("format_error", "class") == "Eikogram::Emf::FormatError"
       end
 
       %w[parsed recovered].include?(entry["outcome"]) && !entry["detected_format"].nil? && !entry.key?("format_error")

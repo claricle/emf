@@ -40,15 +40,15 @@ permit common framing checks; “opaque” refers to their type-specific payload
 
 | Proposed rule file | Constraint groups | Current status |
 | --- | --- | --- |
-| `lib/emf/conformance/rules/emf_framing.rb` | type/size/alignment, record bounds, EOF position, trailing bytes | In progress. |
-| `lib/emf/conformance/rules/emf_control.rb` | HEADER signature/version/counts/offsets; EOF palette and `SizeLast` | Header/EOF base rules in progress; buffer rules partly blocked. |
-| `lib/emf/conformance/rules/emf_geometry.rb` | primitive geometry, point counts, polygon count sums, PolyDraw type/count agreement | Planned; current arrays are mostly checkable. |
-| `lib/emf/conformance/rules/emf_text.rb` | character count, string and Dx offset/length bounds, text option enums | Planned; core string/Dx checks blocked on public decoding. |
-| `lib/emf/conformance/rules/emf_bitmap.rb` | usage enums, BMI/bits offsets and lengths, overlap/end bounds | Planned; byte bounds checkable, semantic buffers conditional. |
-| `lib/emf/conformance/rules/emf_objects.rb` | handle ranges, stock handles, create/delete/select lifecycle, palette counts | Planned; opaque color-space types blocked. |
-| `lib/emf/conformance/rules/emf_state.rb` | enum domains, nonzero divisors, RESTOREDC, path/DC state | Planned. |
-| `lib/emf/conformance/rules/emf_regions.rb` | region header/scan sizes, region/brush references | Planned; add real fixtures for types 71–74. |
-| `lib/emf/conformance/rules/emf_opaque.rb` | outer counts/bounds for comments, escapes, OpenGL, profiles and UFI data | Planned; semantic requirements stay blocked until exposed. |
+| `lib/eikogram/emf/conformance/rules/emf_framing.rb` | type/size/alignment, record bounds, EOF position, trailing bytes | In progress. |
+| `lib/eikogram/emf/conformance/rules/emf_control.rb` | HEADER signature/version/counts/offsets; EOF palette and `SizeLast` | Header/EOF base rules in progress; buffer rules partly blocked. |
+| `lib/eikogram/emf/conformance/rules/emf_geometry.rb` | primitive geometry, point counts, polygon count sums, PolyDraw type/count agreement | Planned; current arrays are mostly checkable. |
+| `lib/eikogram/emf/conformance/rules/emf_text.rb` | character count, string and Dx offset/length bounds, text option enums | Planned; core string/Dx checks blocked on public decoding. |
+| `lib/eikogram/emf/conformance/rules/emf_bitmap.rb` | usage enums, BMI/bits offsets and lengths, overlap/end bounds | Planned; byte bounds checkable, semantic buffers conditional. |
+| `lib/eikogram/emf/conformance/rules/emf_objects.rb` | handle ranges, stock handles, create/delete/select lifecycle, palette counts | Planned; opaque color-space types blocked. |
+| `lib/eikogram/emf/conformance/rules/emf_state.rb` | enum domains, nonzero divisors, RESTOREDC, path/DC state | Planned. |
+| `lib/eikogram/emf/conformance/rules/emf_regions.rb` | region header/scan sizes, region/brush references | Planned; add real fixtures for types 71–74. |
+| `lib/eikogram/emf/conformance/rules/emf_opaque.rb` | outer counts/bounds for comments, escapes, OpenGL, profiles and UFI data | Planned; semantic requirements stay blocked until exposed. |
 
 ## Existing catalog and completion rule
 

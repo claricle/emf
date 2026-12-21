@@ -12,7 +12,7 @@ load File.expand_path("../../script/downstream_native_goldens", __dir__)
 RSpec.describe DownstreamNativeGoldens do
   let(:tmp) { Dir.mktmpdir("downstream-spec") }
   let(:emf_root) { File.realpath(File.expand_path("../..", __dir__)) }
-  let(:library) { File.join(tmp, "libemf_ffi.so").tap { |path| File.write(path, "x") } }
+  let(:library) { File.join(tmp, "libeikogram_emf_ffi.so").tap { |path| File.write(path, "x") } }
   let(:emfsvg) { File.join(tmp, "emfsvg") }
   let(:err) { StringIO.new }
   let(:out) { StringIO.new }
@@ -36,7 +36,8 @@ RSpec.describe DownstreamNativeGoldens do
   end
 
   # Stands in for rspec: writes the JSON report and probe record a real child would.
-  def executor(rspec_status: 0, failures: 0, emf_path: File.join(emf_root, "lib", "emf.rb"), classes: nil, files: nil, failed_examples: [])
+  def executor(rspec_status: 0, failures: 0, emf_path: File.join(emf_root, "lib", "eikogram", "emf.rb"), classes: nil, files: nil,
+               failed_examples: [])
     lambda do |argv, env:, log:, **|
       backend = env.fetch("EMF_BACKEND")
       selected = classes || { DownstreamNativeGoldens::SELECTED_CLASS.fetch(backend) => 3 }
@@ -94,7 +95,7 @@ RSpec.describe DownstreamNativeGoldens do
       summary = JSON.parse(File.read(File.join(tmp, "out.json")))
       expect(summary).to include("passed" => true)
       expect(summary.fetch("backends").transform_values { |b| b.fetch("selections").keys }).to eq(
-        "ruby" => ["Emf::Backend::Ruby"], "native" => ["Emf::Native::Adapter"]
+        "ruby" => ["Eikogram::Emf::Backend::Ruby"], "native" => ["Eikogram::Emf::Native::Adapter"]
       )
       expect(summary.dig("backends", "ruby", "pending")).to eq(1)
       expect(summary.dig("backends", "native", "native_library_sha256")).to match(/\A\h{64}\z/)
@@ -172,10 +173,10 @@ RSpec.describe DownstreamNativeGoldens do
 
   describe "backend selection check" do
     it "fails when native was requested but the Ruby backend was used" do
-      status = run_main(args(build_consumer, "--backend", "native"), classes: { "Emf::Backend::Ruby" => 4 })
+      status = run_main(args(build_consumer, "--backend", "native"), classes: { "Eikogram::Emf::Backend::Ruby" => 4 })
 
       expect(status).to eq(1)
-      expect(err.string).to include("backends selected [\"Emf::Backend::Ruby\"], expected only Emf::Native::Adapter")
+      expect(err.string).to include("backends selected [\"Eikogram::Emf::Backend::Ruby\"], expected only Eikogram::Emf::Native::Adapter")
     end
 
     it "fails when no selection was observed" do
@@ -184,8 +185,8 @@ RSpec.describe DownstreamNativeGoldens do
     end
 
     it "fails when a different emf than this checkout was loaded" do
-      expect(run_main(args(build_consumer), emf_path: "/gems/emf-0.1.0/lib/emf.rb")).to eq(1)
-      expect(err.string).to include("loaded emf \"/gems/emf-0.1.0/lib/emf.rb\"")
+      expect(run_main(args(build_consumer), emf_path: "/gems/eikogram-emf-0.1.0/lib/eikogram/emf.rb")).to eq(1)
+      expect(err.string).to include("loaded emf \"/gems/eikogram-emf-0.1.0/lib/eikogram/emf.rb\"")
     end
 
     it "fails when the native library the child saw is not the one supplied" do

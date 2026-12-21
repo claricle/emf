@@ -21,15 +21,15 @@ module MalformedParity
   end
 
   def observe(bytes)
-    metafile = Emf.parse(bytes)
+    metafile = Eikogram::Emf.parse(bytes)
     wire = BackendParity::WireWalker.new
-    out = Emf.serialize(metafile)
+    out = Eikogram::Emf.serialize(metafile)
     { "outcome" => metafile.errors? ? "recovered" : "parsed", "format" => metafile.format.to_s,
       "records" => metafile.records.map { |record| record_fields(record, wire) },
       "errors" => metafile.errors.map { |e| error_fields(e) },
       "trailing" => BackendParity.binary(metafile.trailing), "emf_plus" => emf_plus(metafile),
       "serialized" => { "size" => out.bytesize, "sha256" => Digest::SHA256.hexdigest(out), "equals_input" => out == bytes } }
-  rescue Emf::FormatError => e
+  rescue Eikogram::Emf::FormatError => e
     { "outcome" => "format_error", "error" => { "class" => e.class.name, "message" => e.message } }
   end
 

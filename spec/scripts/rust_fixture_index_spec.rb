@@ -5,12 +5,12 @@ require "digest"
 require "json"
 require_relative "../support/fixture_manifest"
 
-# emf-rs/crates/claricle-emf/tests/fixture_parity.rs embeds spec/fixtures/manifest.json and a
+# emf-rs/crates/eikogram-emf/tests/fixture_parity.rs embeds spec/fixtures/manifest.json and a
 # generated index of it. When the Ruby manifest changes, the index, the generator's cohort counts
 # and the Rust test's cohort counts must follow, or `cargo test --workspace` panics in CI.
 RSpec.describe "Rust fixture index" do
   root = File.expand_path("../..", __dir__)
-  support = File.join(root, "emf-rs/crates/claricle-emf/tests/support")
+  support = File.join(root, "emf-rs/crates/eikogram-emf/tests/support")
   manifest_bytes = File.binread(File.join(root, "spec/fixtures/manifest.json"))
   manifest = JSON.parse(manifest_bytes)
   index_lines = File.readlines(File.join(support, "fixture_manifest.tsv"), chomp: true)
@@ -30,7 +30,7 @@ RSpec.describe "Rust fixture index" do
   it "uses the same cohort counts in the generator and in fixture_parity.rs" do
     generator = File.read(File.join(support, "generate_fixture_index.py"))
     python_counts = generator[/^COUNTS = \{(.*)\}$/, 1].scan(/"([^"]+)": (\d+)/).to_h { |k, v| [k, v.to_i] }
-    rust = File.read(File.join(root, "emf-rs/crates/claricle-emf/tests/fixture_parity.rs"))
+    rust = File.read(File.join(root, "emf-rs/crates/eikogram-emf/tests/fixture_parity.rs"))
     rust_counts = rust[/EXPECTED_COUNTS: \[\(&str, usize\); \d+\] = \[(.*?)\];/m, 1]
                   .scan(/\("([^"]+)", (\d+)\)/).to_h { |k, v| [k, v.to_i] }
 
