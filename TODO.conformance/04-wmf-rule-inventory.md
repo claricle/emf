@@ -45,7 +45,7 @@ codes:
 | Object-table validation | 1701–1707 |
 | Declared maximum record | 1801 |
 
-`lib/emf/native/wmf_rejection.rb` maps the reason codes to messages, but its
+`lib/eikogram/emf/native/wmf_rejection.rb` maps the reason codes to messages, but its
 input is a native WMFR diagnostic packet. The public lens cannot reuse that
 class without creating a backend-specific path. The reason definitions may be
 used as a review checklist and stable vocabulary only.
@@ -58,10 +58,10 @@ should not be materialized in ordinary Ruby specs.
 
 | Proposed rule file | Constraint groups | Status |
 | --- | --- | --- |
-| `lib/emf/conformance/rules/wmf_framing.rb` | accepted-model header/placeable/EOF, public record order and outer bounds | Planned in WMF work stream; declared record size is M. |
-| `lib/emf/conformance/rules/wmf_records.rb` | fixed fields, enum domains, point/text/palette/region/bitmap counts and bounds | Planned; implement D/B requirements and register blocked ones. |
-| `lib/emf/conformance/rules/wmf_objects.rb` | object allocation, expected type, select/delete and capacity lifecycle | Planned from the public record sequence. |
-| `lib/emf/conformance/rules/wmf_escape.rb` | escape ID, byte count, typed payload validation, embedded EMF bounds | Planned; most subtype semantics remain B/M. |
+| `lib/eikogram/emf/conformance/rules/wmf_framing.rb` | accepted-model header/placeable/EOF, public record order and outer bounds | Planned in WMF work stream; declared record size is M. |
+| `lib/eikogram/emf/conformance/rules/wmf_records.rb` | fixed fields, enum domains, point/text/palette/region/bitmap counts and bounds | Planned; implement D/B requirements and register blocked ones. |
+| `lib/eikogram/emf/conformance/rules/wmf_objects.rb` | object allocation, expected type, select/delete and capacity lifecycle | Planned from the public record sequence. |
+| `lib/eikogram/emf/conformance/rules/wmf_escape.rb` | escape ID, byte count, typed payload validation, embedded EMF bounds | Planned; most subtype semantics remain B/M. |
 | Public model/parse result | declared record size and rejected-input structured evidence | Dependency owned by the model/native stream after or alongside PR #54, never by lens files. |
 
 The present parser drops each WMF record's declared size and raises before a
@@ -225,7 +225,7 @@ Total layouts mapped: 115.
 ## W20 requirement map: rejection reasons
 
 All 56 reasons are `wmf.reject.rNNNN` rows (NNNN = the stable reason code, zero padded) with status
-`blocked:model` in `lib/emf/conformance/manifest/wmf.yml`: the parser raises before a Metafile exists, and
+`blocked:model` in `lib/eikogram/emf/conformance/manifest/wmf.yml`: the parser raises before a Metafile exists, and
 the lens then reports only `emf.parse.unparseable`. Enabling them is W24.
 
 ## W21 implemented rules

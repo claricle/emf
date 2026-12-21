@@ -91,13 +91,13 @@ module NativeWmfViewVectors
   }.freeze
 
   def escape_wire
-    empty = Emf::Wmf::EscapeViews::EMPTY.keys.map { |code| native_wmf_escape(code, "".b) }
+    empty = Eikogram::Emf::Wmf::EscapeViews::EMPTY.keys.map { |code| native_wmf_escape(code, "".b) }
     fixed = FIXED_ESCAPES.map { |code, data| native_wmf_escape(code, data) }
     empty + fixed + counted_escape_wire + mismatched_escape_wire + passthrough_escape_wire + embedded_segment_wire
   end
 
   def counted_escape_wire
-    Emf::Wmf::EscapeViews::COUNTED.keys.flat_map { |code| [native_wmf_escape(code, "ab".b), native_wmf_escape(code, "abc".b)] }
+    Eikogram::Emf::Wmf::EscapeViews::COUNTED.keys.flat_map { |code| [native_wmf_escape(code, "ab".b), native_wmf_escape(code, "abc".b)] }
   end
 
   def mismatched_escape_wire

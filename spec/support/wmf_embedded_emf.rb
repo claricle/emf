@@ -15,11 +15,11 @@ module WmfEmbeddedEmfSupport
 
   def embedded_escape(data, padding: nil)
     padding = 0 if padding.nil? && data.bytesize.odd?
-    Emf::Model::Wmf::Records::Escape.new(escape_function: 0x000F, data: data, padding: padding)
+    Eikogram::Emf::Model::Wmf::Records::Escape.new(escape_function: 0x000F, data: data, padding: padding)
   end
 
   def embedded_escapes(stream, size)
-    checksum = Emf::Wmf::EmbeddedEmf.checksum(stream)
+    checksum = Eikogram::Emf::Wmf::EmbeddedEmf.checksum(stream)
     chunks = stream.b.chars.each_slice(size).map(&:join)
     left = stream.bytesize
     chunks.map do |chunk|

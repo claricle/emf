@@ -38,7 +38,7 @@ accepts the same explicit opt-in through its shared CLI and supervisor.
 For native runs, point to the exact compiled library being measured:
 
 ```sh
-EMF_NATIVE_LIBRARY=/absolute/path/to/libemf_ffi.dylib bundle exec ruby bench/parser.rb --manifest spec/fixtures/manifest.json --backend native --output tmp/bench/native.json --rss-limit-mb 512
+EMF_NATIVE_LIBRARY=/absolute/path/to/libeikogram_emf_ffi.dylib bundle exec ruby bench/parser.rb --manifest spec/fixtures/manifest.json --backend native --output tmp/bench/native.json --rss-limit-mb 512
 ```
 
 The selected backend is forced in every warm and cold child, regardless of the
@@ -58,7 +58,7 @@ for `spec/fixtures/simple/image1.emf` under `tmp/bench/`. It uses 3 iterations,
 1 warmup, 1 cold run, a 60-second per-fixture deadline and a 2048 MiB
 child-process-group RSS ceiling. Manifest capture uses the same RSS ceiling
 and a 15-second deadline. The native run sets
-`EMF_NATIVE_LIBRARY` to `emf-rs/target/release/libemf_ffi.so`. Both reports are
+`EMF_NATIVE_LIBRARY` to `emf-rs/target/release/libeikogram_emf_ffi.so`. Both reports are
 uploaded as the `parser-benchmark-reports` artifact, including when a benchmark
 fails. This small smoke workload checks reportable runs and makes no speedup
 claim or timing threshold assertion. The workflow creates and uploads a
@@ -68,7 +68,7 @@ the manifest and reports preserve the fixture and source identity used by both r
 The equivalent local commands on Linux, after building the native library, are:
 
 ```sh
-cargo build --release --locked -p emf-ffi --manifest-path emf-rs/Cargo.toml
+cargo build --release --locked -p eikogram-emf-ffi --manifest-path emf-rs/Cargo.toml
 mkdir -p tmp/bench
 bundle exec ruby -Ilib <<'RUBY'
 require "json"
@@ -95,7 +95,7 @@ manifest = {
 File.write("tmp/bench/manifest-v2.json", JSON.pretty_generate(manifest))
 RUBY
 bundle exec ruby bench/parser.rb --manifest tmp/bench/manifest-v2.json --backend ruby --fixture spec/fixtures/simple/image1.emf --iterations 3 --warmups 1 --cold-runs 1 --timeout 60 --rss-limit-mb 2048 --output tmp/bench/parser-ruby.json
-EMF_NATIVE_LIBRARY="$PWD/emf-rs/target/release/libemf_ffi.so" bundle exec ruby bench/parser.rb --manifest tmp/bench/manifest-v2.json --backend native --fixture spec/fixtures/simple/image1.emf --iterations 3 --warmups 1 --cold-runs 1 --timeout 60 --rss-limit-mb 2048 --output tmp/bench/parser-native.json
+EMF_NATIVE_LIBRARY="$PWD/emf-rs/target/release/libeikogram_emf_ffi.so" bundle exec ruby bench/parser.rb --manifest tmp/bench/manifest-v2.json --backend native --fixture spec/fixtures/simple/image1.emf --iterations 3 --warmups 1 --cold-runs 1 --timeout 60 --rss-limit-mb 2048 --output tmp/bench/parser-native.json
 ```
 
 On macOS, set the native library path to the built `.dylib` instead.
@@ -118,7 +118,7 @@ one model to distinguish first access from repeated access. `parse_to_serialize`
 includes parsing and serialization together.
 
 `mutation_to_serialize` measures one representative public wire edit followed by
-`Emf.serialize`: the first EMF `SetMapMode` record (type 17) has `wire.map_mode`
+`Eikogram::Emf.serialize`: the first EMF `SetMapMode` record (type 17) has `wire.map_mode`
 changed from 8 to 1, or from any other value to 8. Every warmup and timed trial
 starts with a fresh parse of the original bytes outside the timed region. The
 timer and allocation count cover the assignment and serialization; candidate
@@ -135,7 +135,7 @@ stage's `status` as `unsupported`, with a reason, empty timing samples and a nul
 summary; their other stages still run. This workload covers one scalar EMF wire
 edit, not all record families, WMF edits or universal corpus mutation acceptance.
 
-For Ruby, wire parsing and model creation are interleaved in `Emf::Emr::Parser.call`, so they
+For Ruby, wire parsing and model creation are interleaved in `Eikogram::Emf::Emr::Parser.call`, so they
 are not reported separately; `parse` covers both (and runs format detection twice).
 `method.inseparable_boundaries` lists this in the output.
 
@@ -163,12 +163,12 @@ adapter. This command requires a native library and always forces the native
 backend; it cannot fall back to Ruby.
 
 ```sh
-EMF_NATIVE_LIBRARY=/absolute/path/to/libemf_ffi.dylib bundle exec ruby bench/native_components.rb --manifest spec/fixtures/manifest.json --fixture spec/fixtures/simple/image1.emf --iterations 20 --warmups 5 --rss-limit-mb 512 --output tmp/bench/native-components.json
+EMF_NATIVE_LIBRARY=/absolute/path/to/libeikogram_emf_ffi.dylib bundle exec ruby bench/native_components.rb --manifest spec/fixtures/manifest.json --fixture spec/fixtures/simple/image1.emf --iterations 20 --warmups 5 --rss-limit-mb 512 --output tmp/bench/native-components.json
 ```
 
 The report separates `parse_handle`, `snapshot_copy`, `snapshot_decode`,
 `hydration` and `cleanup`, with an instrumented `component_total` and a separate
-public `Emf.parse` measurement (`public_parse`). Components reuse a loader created
+public `Eikogram::Emf.parse` measurement (`public_parse`). Components reuse a loader created
 outside timing; public parsing includes backend selection and loading. The parse
 boundary includes FFI and handle setup, snapshot copying includes ABI buffer
 cleanup, and document cleanup includes block unwinding. The component total

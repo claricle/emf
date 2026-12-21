@@ -5,155 +5,157 @@ require "json"
 require "optparse"
 
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
-require "emf"
-require "emf/capability"
+require "eikogram/emf"
+require "eikogram/emf/capability"
 
-module Emf
-  module CLI
-    module_function
+module Eikogram
+  module Emf
+    module CLI
+      module_function
 
-    def run(argv)
-      command = argv.shift
-      case command
-      when "version", "-v", "--version" then puts "emf #{Emf::VERSION}"
-      when "info" then info(argv)
-      when "dump" then dump(argv)
-      when "validate" then validate(argv)
-      when "stats" then stats(argv)
-      when "round-trip" then round_trip(argv)
-      when "lossiness" then lossiness(argv)
-      when "help", "-h", "--help", nil then print_help
-      else
-        warn "emf: unknown command '#{command}' (see `emf help`)"
-        exit 1
+      def run(argv)
+        command = argv.shift
+        case command
+        when "version", "-v", "--version" then puts "emf #{Eikogram::Emf::VERSION}"
+        when "info" then info(argv)
+        when "dump" then dump(argv)
+        when "validate" then validate(argv)
+        when "stats" then stats(argv)
+        when "round-trip" then round_trip(argv)
+        when "lossiness" then lossiness(argv)
+        when "help", "-h", "--help", nil then print_help
+        else
+          warn "emf: unknown command '#{command}' (see `emf help`)"
+          exit 1
+        end
       end
-    end
 
-    def parse_path(argv)
-      path = argv.shift
-      return path if path && !path.empty?
+      def parse_path(argv)
+        path = argv.shift
+        return path if path && !path.empty?
 
-      warn "emf: missing FILE argument"
-      exit 2
-    end
-
-    def info(argv)
-      path = parse_path(argv)
-      mf = Emf.parse_file(path)
-      puts "Format:    #{mf.format}"
-      puts "Records:   #{mf.records.size}"
-      puts "Errors:    #{mf.errors.size}"
-      puts "EMF+:      #{mf.emf_plus ? "present (#{mf.emf_plus.bytesize} bytes)" : 'absent'}"
-      puts "Trailing:  #{mf.trailing.bytesize} bytes"
-      return unless mf.header
-
-      h = mf.header
-      return wmf_info(h) if mf.format == :wmf
-
-      puts "Bounds:    left=#{h.bounds.left} top=#{h.bounds.top} right=#{h.bounds.right} bottom=#{h.bounds.bottom}"
-      puts "Frame:     left=#{h.frame.left} top=#{h.frame.top} right=#{h.frame.right} bottom=#{h.frame.bottom}"
-      puts "Device:    #{h.device_pixels.cx}x#{h.device_pixels.cy} px (#{h.device_mm.cx / 100.0}x#{h.device_mm.cy / 100.0} mm)"
-      puts "nRecords:  #{h.n_records}  nHandles: #{h.n_handles}  nBytes: #{h.n_bytes}"
-    end
-
-    def wmf_info(header)
-      puts "Type:      #{header.type}  Version: #{header.version}  Size: #{header.size_words} words"
-      puts "Objects:   #{header.number_of_objects}  MaxRecord: #{header.max_record_words} words  Members: #{header.number_of_members}"
-      return unless header.placeable
-
-      placeable = header.placeable
-      puts "Bounds:    left=#{placeable.left} top=#{placeable.top} right=#{placeable.right} bottom=#{placeable.bottom}"
-      puts "Units:     #{placeable.inch} per inch"
-    end
-
-    def dump(argv)
-      path = parse_path(argv)
-      mf = Emf.parse_file(path)
-      d = Emf::Visitors::Dump.new
-      d.visit_all(mf)
-      puts d
-    end
-
-    def validate(argv)
-      path = parse_path(argv)
-      mf = Emf.parse_file(path)
-      if mf.errors.empty?
-        puts "OK: #{mf.records.size} records, 0 errors"
-        exit 0
-      else
-        puts "INVALID: #{mf.records.size} records, #{mf.errors.size} errors"
-        mf.errors.first(10).each { |e| puts "  #{e.message}" }
-        exit 1
-      end
-    end
-
-    def stats(argv)
-      path = parse_path(argv)
-      mf = Emf.parse_file(path)
-      s = Emf::Visitors::Stats.new
-      s.visit_all(mf)
-      puts s
-    end
-
-    def round_trip(argv)
-      path = parse_path(argv)
-      original = File.binread(path)
-      reborn = Emf.serialize(Emf.parse(original))
-      out = argv.shift
-      if out
-        File.binwrite(out, reborn)
-        puts "Wrote #{out} (#{reborn.bytesize} bytes)"
-      else
-        puts original == reborn ? "OK: byte-identical round-trip" : "DRIFT: original=#{original.bytesize} reborn=#{reborn.bytesize}"
-      end
-    end
-
-    def lossiness(argv)
-      json = argv.delete("--json")
-      target = option_value(argv, "--target")
-      path = parse_path(argv)
-      unless Emf::Capability::TARGETS.include?(target)
-        warn "emf: --target must be one of #{Emf::Capability::TARGETS.join(', ')}"
+        warn "emf: missing FILE argument"
         exit 2
       end
 
-      report = Emf::Capability::Report.call(Emf.parse_file(path), target: target)
-      json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
-    rescue Emf::Error, SystemCallError => e
-      warn "emf: #{e.message}"
-      exit 1
-    end
+      def info(argv)
+        path = parse_path(argv)
+        mf = Eikogram::Emf.parse_file(path)
+        puts "Format:    #{mf.format}"
+        puts "Records:   #{mf.records.size}"
+        puts "Errors:    #{mf.errors.size}"
+        puts "EMF+:      #{mf.emf_plus ? "present (#{mf.emf_plus.bytesize} bytes)" : 'absent'}"
+        puts "Trailing:  #{mf.trailing.bytesize} bytes"
+        return unless mf.header
 
-    def option_value(argv, name)
-      index = argv.index(name)
-      return unless index
+        h = mf.header
+        return wmf_info(h) if mf.format == :wmf
 
-      argv.delete_at(index)
-      argv.delete_at(index)
-    end
+        puts "Bounds:    left=#{h.bounds.left} top=#{h.bounds.top} right=#{h.bounds.right} bottom=#{h.bounds.bottom}"
+        puts "Frame:     left=#{h.frame.left} top=#{h.frame.top} right=#{h.frame.right} bottom=#{h.frame.bottom}"
+        puts "Device:    #{h.device_pixels.cx}x#{h.device_pixels.cy} px (#{h.device_mm.cx / 100.0}x#{h.device_mm.cy / 100.0} mm)"
+        puts "nRecords:  #{h.n_records}  nHandles: #{h.n_handles}  nBytes: #{h.n_bytes}"
+      end
 
-    def print_lossiness_table(report)
-      puts "Target: #{report.target}  Format: #{report.format}"
-      report.totals.each { |status, count| puts format("  %-12<status>s %<count>d", status: status, count: count) }
-    end
+      def wmf_info(header)
+        puts "Type:      #{header.type}  Version: #{header.version}  Size: #{header.size_words} words"
+        puts "Objects:   #{header.number_of_objects}  MaxRecord: #{header.max_record_words} words  Members: #{header.number_of_members}"
+        return unless header.placeable
 
-    def print_help
-      puts <<~HELP
-        emf #{Emf::VERSION} — pure-Ruby WMF/EMF/EMF+ parser
+        placeable = header.placeable
+        puts "Bounds:    left=#{placeable.left} top=#{placeable.top} right=#{placeable.right} bottom=#{placeable.bottom}"
+        puts "Units:     #{placeable.inch} per inch"
+      end
 
-        Usage:
-          emf version                  Print the version
-          emf info FILE                Print metafile header and record counts
-          emf dump FILE                Print a record-by-record dump
-          emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
-          emf stats FILE               Print record-type histogram
-          emf round-trip FILE [--out]  Serialize after parse, compare or write
-          emf lossiness FILE --target svg|raster [--json]
-                                       Per-file lossiness report from the capability ledger
-          emf help                   Show this message
-      HELP
+      def dump(argv)
+        path = parse_path(argv)
+        mf = Eikogram::Emf.parse_file(path)
+        d = Eikogram::Emf::Visitors::Dump.new
+        d.visit_all(mf)
+        puts d
+      end
+
+      def validate(argv)
+        path = parse_path(argv)
+        mf = Eikogram::Emf.parse_file(path)
+        if mf.errors.empty?
+          puts "OK: #{mf.records.size} records, 0 errors"
+          exit 0
+        else
+          puts "INVALID: #{mf.records.size} records, #{mf.errors.size} errors"
+          mf.errors.first(10).each { |e| puts "  #{e.message}" }
+          exit 1
+        end
+      end
+
+      def stats(argv)
+        path = parse_path(argv)
+        mf = Eikogram::Emf.parse_file(path)
+        s = Eikogram::Emf::Visitors::Stats.new
+        s.visit_all(mf)
+        puts s
+      end
+
+      def round_trip(argv)
+        path = parse_path(argv)
+        original = File.binread(path)
+        reborn = Eikogram::Emf.serialize(Eikogram::Emf.parse(original))
+        out = argv.shift
+        if out
+          File.binwrite(out, reborn)
+          puts "Wrote #{out} (#{reborn.bytesize} bytes)"
+        else
+          puts original == reborn ? "OK: byte-identical round-trip" : "DRIFT: original=#{original.bytesize} reborn=#{reborn.bytesize}"
+        end
+      end
+
+      def lossiness(argv)
+        json = argv.delete("--json")
+        target = option_value(argv, "--target")
+        path = parse_path(argv)
+        unless Eikogram::Emf::Capability::TARGETS.include?(target)
+          warn "emf: --target must be one of #{Eikogram::Emf::Capability::TARGETS.join(', ')}"
+          exit 2
+        end
+
+        report = Eikogram::Emf::Capability::Report.call(Eikogram::Emf.parse_file(path), target: target)
+        json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
+      rescue Eikogram::Emf::Error, SystemCallError => e
+        warn "emf: #{e.message}"
+        exit 1
+      end
+
+      def option_value(argv, name)
+        index = argv.index(name)
+        return unless index
+
+        argv.delete_at(index)
+        argv.delete_at(index)
+      end
+
+      def print_lossiness_table(report)
+        puts "Target: #{report.target}  Format: #{report.format}"
+        report.totals.each { |status, count| puts format("  %-12<status>s %<count>d", status: status, count: count) }
+      end
+
+      def print_help
+        puts <<~HELP
+          emf #{Eikogram::Emf::VERSION} — pure-Ruby WMF/EMF/EMF+ parser
+
+          Usage:
+            emf version                  Print the version
+            emf info FILE                Print metafile header and record counts
+            emf dump FILE                Print a record-by-record dump
+            emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
+            emf stats FILE               Print record-type histogram
+            emf round-trip FILE [--out]  Serialize after parse, compare or write
+            emf lossiness FILE --target svg|raster [--json]
+                                         Per-file lossiness report from the capability ledger
+            emf help                   Show this message
+        HELP
+      end
     end
   end
 end
 
-Emf::CLI.run(ARGV)
+Eikogram::Emf::CLI.run(ARGV)

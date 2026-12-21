@@ -2,7 +2,7 @@
 
 require "bindata"
 require "digest"
-require "emf"
+require "eikogram/emf"
 require "json"
 require "tempfile"
 
@@ -117,14 +117,14 @@ module BackendParity
   end
 
   # Records every visit_* dispatch, in order, with the record's identity.
-  class VisitorTrace < Emf::Model::Visitor
+  class VisitorTrace < Eikogram::Emf::Model::Visitor
     attr_reader :events
 
     def initialize
       super
       @events = []
       @model = ModelWalker.new
-      Emf::Model::Visitor.visit_methods.each_key do |name|
+      Eikogram::Emf::Model::Visitor.visit_methods.each_key do |name|
         define_singleton_method(name) { |record| @events << event(name, record) }
       end
     end
@@ -223,7 +223,7 @@ module BackendParity
       parse = BackendParity.capture { parse_section(metafile) }
       { "schema_version" => SCHEMA_VERSION, "backend" => { "name" => "ruby" },
         "input" => BackendParity.binary(@bytes).fetch("binary").slice("size", "sha256"),
-        "detect_format" => BackendParity.capture { Emf.detect_format(@bytes)&.to_s },
+        "detect_format" => BackendParity.capture { Eikogram::Emf.detect_format(@bytes)&.to_s },
         "parse" => parse, "visitor" => visitor, "serialize" => serialize, "reparse" => reparse(parse),
         "file_api" => file_api }
     end
@@ -231,7 +231,7 @@ module BackendParity
     private
 
     def metafile
-      @metafile ||= Emf.parse(@bytes)
+      @metafile ||= Eikogram::Emf.parse(@bytes)
     end
 
     def parse_section(target)
@@ -241,15 +241,15 @@ module BackendParity
     def visitor
       BackendParity.capture do
         trace = VisitorTrace.new
-        Emf::Model::Visitor.visit_all(trace, metafile)
-        { "dispatch" => trace.events, "dump" => BackendParity.text(Emf::Visitors::Dump.new.visit_all(metafile).to_s),
-          "stats" => Emf::Visitors::Stats.new.visit_all(metafile).histogram }
+        Eikogram::Emf::Model::Visitor.visit_all(trace, metafile)
+        { "dispatch" => trace.events, "dump" => BackendParity.text(Eikogram::Emf::Visitors::Dump.new.visit_all(metafile).to_s),
+          "stats" => Eikogram::Emf::Visitors::Stats.new.visit_all(metafile).histogram }
       end
     end
 
     def serialize
       BackendParity.capture do
-        out = Emf.serialize(metafile)
+        out = Eikogram::Emf.serialize(metafile)
         { "size" => out.bytesize, "sha256" => Digest::SHA256.hexdigest(out), "equals_input" => out == @bytes,
           "first_difference_offset" => BackendParity.first_difference(@bytes, out) }
       end
@@ -257,7 +257,7 @@ module BackendParity
 
     def reparse(parse)
       BackendParity.capture do
-        out = Emf.serialize(metafile)
+        out = Eikogram::Emf.serialize(metafile)
         again = parse_section_for(out)
         { "parse_sha256" => BackendParity.digest(again), "equals_parse" => parse["value"] == again,
           "differences" => parse["value"] ? BackendParity.differences(parse["value"], again) : nil }
@@ -265,14 +265,14 @@ module BackendParity
     end
 
     def parse_section_for(out)
-      ParseSection.new(out.b).call(Emf.parse(out))
+      ParseSection.new(out.b).call(Eikogram::Emf.parse(out))
     end
 
     def file_api
       BackendParity.capture do
-        out = Emf.serialize(metafile)
+        out = Eikogram::Emf.serialize(metafile)
         Tempfile.create(["backend-parity", ".emf"]) do |file|
-          written = Emf.serialize_file(metafile, file.path)
+          written = Eikogram::Emf.serialize_file(metafile, file.path)
           { "serialize_file_return" => written, "file_equals_serialize" => File.binread(file.path) == out,
             "parse_file_equals_parse" => parse_file_digest(file.path) == BackendParity.digest(parse_section_for(out)) }
         end
@@ -280,7 +280,7 @@ module BackendParity
     end
 
     def parse_file_digest(path)
-      BackendParity.digest(ParseSection.new(File.binread(path)).call(Emf.parse_file(path)))
+      BackendParity.digest(ParseSection.new(File.binread(path)).call(Eikogram::Emf.parse_file(path)))
     end
   end
 end
