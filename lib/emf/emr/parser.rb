@@ -44,7 +44,7 @@ module Emf
           end
         end
 
-        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics)
+        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics, data)
       end
 
       # What every EMF parse opens with: the size check, the signature check and
@@ -91,7 +91,7 @@ module Emf
         end
 
         trailing = offset < size ? data.byteslice(offset..) : "".b
-        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics)
+        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics, data)
       end
 
       # PolyText can charge the same bytes repeatedly before rejecting
@@ -105,7 +105,43 @@ module Emf
         ResourceLimits.preflight(data)
       end
 
-      def metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics = [])
+      # Diagnostics for the padding and reserved bytes that canonical output
+      # (Serializer, `canonical: true`) writes as zero but `data` holds non-zero:
+      # the header's sReserved and the typed records listed in
+      # Serializer::PADDED_TYPES. One per header or record; the bytes themselves
+      # are kept by the default serializer. The disposition is :preserved_raw
+      # (the input bytes are kept) with kind :nonzero_padding. A Raw record is
+      # verbatim and never reported.
+      def padding_diagnostics(header, records, data)
+        found = []
+        found << padding_diagnostic(0, 1, 0) if header.s_reserved.to_i != 0
+        records.each_with_index do |record, index|
+          offset = record.offset
+          next unless offset && offset + 8 <= data.bytesize
+
+          type = data.unpack1(UINT32, offset: offset)
+          next unless Serializer::PADDED_TYPES.key?(type) && !(record.wire_class <= Binary::Records::Raw)
+
+          found << padding_diagnostic(index + 1, type, offset) if nonzero_padding?(type, data, offset)
+        end
+        found
+      end
+
+      def nonzero_padding?(type, data, offset)
+        n_size = [data.unpack1(UINT32, offset: offset + 4), data.bytesize - offset].min
+        Serializer.padding_ranges(type, data, offset, n_size).any? do |at, length|
+          data.byteslice(offset + at, length).count("\0") != length
+        end
+      end
+
+      def padding_diagnostic(record_index, type, offset)
+        Model::Diagnostic.new(record_index: record_index, record_code: type, byte_offset: offset,
+                              disposition: :preserved_raw, kind: Model::Diagnostic::NONZERO_PADDING)
+      end
+
+      def metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics = [], data = nil)
+        extra = data ? padding_diagnostics(header, records, data) : []
+        diagnostics = (diagnostics + extra).each_with_index.sort_by { |d, i| [d.byte_offset, i] }.map(&:first) unless extra.empty?
         diagnostics = (diagnostics + EmfPlus::Parser.preserved_raw_diagnostics(records)).sort_by(&:byte_offset) unless emf_plus_bytes.empty?
         Model::Metafile.new(
           format: emf_plus_bytes.empty? ? :emf : :emf_plus,

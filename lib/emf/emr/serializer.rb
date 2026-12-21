@@ -7,8 +7,10 @@ module Emf
     # By default the header is written from its stored wire values. With
     # `canonical: true` the derived header fields are recomputed from what is
     # written (docs/canonical-serialization.adoc, "Header fields recomputed"):
-    # nSize, nBytes, nRecords, nHandles and nDescription/offDescription. Opaque
-    # header bytes (gaps, pixel format data, any extension tail) stay verbatim.
+    # nSize, nBytes, nRecords, nHandles and nDescription/offDescription, and the
+    # reserved and alignment-padding bytes of typed records (PADDED_TYPES) and
+    # the header's sReserved are written as zero. Opaque header bytes (gaps,
+    # pixel format data, any extension tail) and raw/unknown records stay verbatim.
     module Serializer
       # Record types whose body names an object-table index, and the byte offset
       # of that index in the record (MS-EMF 2.3.7, 2.3.8; EMR_FILLRGN and
@@ -27,6 +29,16 @@ module Emf
       N_HANDLES = 56
       N_DESCRIPTION = 60 # followed by offDescription at 64
       OFF_PIXEL_FORMAT = 92
+      S_RESERVED = 58
+      # Records whose layout has reserved or alignment-padding bytes the spec
+      # says are ignored (MS-EMF 2.2.x). Types absent here are written as read.
+      EXT_CREATE_FONT_SIZE = 332 # EMR_EXTCREATEFONTINDIRECTW holding a LOGFONT_PANOSE
+      FIXED_PADDING = {
+        104 => [[35, 1]].freeze, # EMR_PIXELFORMAT: PIXELFORMATDESCRIPTOR.bReserved
+        111 => [[20, 4]].freeze  # EMR_COLORCORRECTPALETTE: nReserved
+      }.freeze
+      EXT_TEXT_OUT = { 83 => 1, 84 => 2 }.freeze # EMR_EXTTEXTOUTA/W: bytes per character
+      PADDED_TYPES = FIXED_PADDING.keys.concat([82], EXT_TEXT_OUT.keys).to_h { |type| [type, true] }.freeze
 
       module_function
 
@@ -54,10 +66,59 @@ module Emf
         metafile.records.each do |record|
           start = body.bytesize
           append_record(record, body)
+          zero_padding(record, body, start)
           highest = [highest, object_index(body, start)].max
         end
         counts = { records: metafile.records.size + 1, body_bytes: body.bytesize, handles: highest + 1 }
         canonical_header(metafile.header, **counts) << body << metafile.trailing
+      end
+
+      # Zeroes the padding and reserved bytes of a typed record just written at
+      # `start`. A record kept as Raw (unknown type, or a body that did not
+      # parse) is verbatim: its bytes are never normalized.
+      def zero_padding(record, out, start)
+        return if record.wire_class <= Binary::Records::Raw
+
+        type = out.unpack1("V", offset: start)
+        return unless PADDED_TYPES.key?(type)
+
+        padding_ranges(type, out, start, out.bytesize - start).each do |at, length|
+          out[start + at, length] = "\0".b * length
+        end
+      end
+
+      # [offset, length] pairs, relative to the record at `base` of `data`
+      # (`n_size` bytes long), of its padding and reserved bytes.
+      def padding_ranges(type, data, base, n_size)
+        return [] unless PADDED_TYPES.key?(type)
+
+        ranges = if type == 82
+                   n_size == EXT_CREATE_FONT_SIZE ? [[308, 4], [330, 2]] : [] # LOGFONT_PANOSE Reserved, Padding
+                 elsif (width = EXT_TEXT_OUT[type])
+                   text_padding(data, base, n_size, width)
+                 else
+                   FIXED_PADDING.fetch(type)
+                 end
+        ranges.select { |at, length| at + length <= n_size }
+      end
+
+      # The bytes after an EMR_EXTTEXTOUT string up to the next 4-byte boundary.
+      # Left alone when they would run into the Dx array or out of the record.
+      def text_padding(data, base, n_size, width)
+        return [] if n_size < 60
+
+        count = data.unpack1("V", offset: base + 44)
+        off_string = data.unpack1("V", offset: base + 48)
+        return [] if count.zero? || off_string.zero?
+
+        string_end = off_string + (count * width)
+        pad_end = (string_end + 3) & ~3
+        dx_at = data.unpack1("V", offset: base + 52).anybits?(0x100) ? 56 : 72
+        off_dx = n_size >= dx_at + 4 ? data.unpack1("V", offset: base + dx_at) : 0
+        pad_end = [pad_end, off_dx].min if off_dx > string_end
+        return [] if pad_end <= string_end || pad_end > n_size || off_dx.between?(off_string, string_end - 1)
+
+        [[string_end, pad_end - string_end]]
       end
 
       # The object-table index the record starting at `start` in `out` names, or
@@ -80,6 +141,7 @@ module Emf
         bytes[N_BYTES, 4] = [bytes.bytesize + body_bytes].pack("V")
         bytes[N_RECORDS, 4] = [records].pack("V")
         bytes[N_HANDLES, 2] = [handles].pack("v")
+        bytes[S_RESERVED, 2] = "\0\0".b
         bytes[N_DESCRIPTION, 8] = [n_description, off_description].pack("V2")
         bytes
       end

@@ -10,7 +10,8 @@ module Emf
       end
 
       def call(metafile)
-        diagnostics = (recovery_diagnostics + unknown_type_diagnostics + emf_plus_diagnostics(metafile)).uniq
+        padding = Emr::Parser.padding_diagnostics(metafile.header, metafile.records, @input)
+        diagnostics = (recovery_diagnostics + unknown_type_diagnostics + emf_plus_diagnostics(metafile) + padding).uniq
         return metafile if diagnostics.empty?
 
         metafile.with_diagnostics(diagnostics.sort_by(&:byte_offset))

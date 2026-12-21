@@ -16,6 +16,9 @@ module Emf
       # The one typed kind: a record whose type the gem has no decoder for. Such a record is kept verbatim
       # (disposition :preserved_raw); other :preserved_raw diagnostics (a record that failed to parse) have no kind.
       UNSUPPORTED_RECORD = :unsupported_record
+      # Non-zero padding or reserved bytes that canonical serialization writes as zero (disposition :preserved_raw:
+      # the default serializer keeps them).
+      NONZERO_PADDING = :nonzero_padding
 
       # Where each format enumerates its record types.
       CITATIONS = {
@@ -28,8 +31,8 @@ module Emf
 
       def initialize(record_index:, record_code:, byte_offset:, disposition:, format: :emf, kind: nil)
         raise ArgumentError, "invalid diagnostic disposition" unless %i[skipped preserved_raw].include?(disposition)
-        raise ArgumentError, "invalid diagnostic kind" unless [nil, UNSUPPORTED_RECORD].include?(kind)
-        raise ArgumentError, "an unsupported record is preserved_raw" if kind && disposition != :preserved_raw
+        raise ArgumentError, "invalid diagnostic kind" unless [nil, UNSUPPORTED_RECORD, NONZERO_PADDING].include?(kind)
+        raise ArgumentError, "a kinded diagnostic is preserved_raw" if kind && disposition != :preserved_raw
         unless [record_index, record_code, byte_offset].all? { |value| value.is_a?(Integer) && value >= 0 }
           raise ArgumentError, "diagnostic positions and code must be nonnegative integers"
         end
