@@ -9,7 +9,7 @@
 
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
-require "emf"
+require "eikogram/emf"
 require "json"
 require "optparse"
 
@@ -42,10 +42,10 @@ module EmfPlusCensus
 
   def census_file(path, root)
     entry = { "path" => path.delete_prefix("#{root}/"), "emf_plus_comments" => 0 }
-    payloads = comment_payloads(Emf.parse_file(path))
+    payloads = comment_payloads(Eikogram::Emf.parse_file(path))
     entry.merge!(describe(payloads)) unless payloads.empty?
     entry
-  rescue Emf::Error => e
+  rescue Eikogram::Emf::Error => e
     entry.merge("error" => "#{e.class}: #{e.message[0, 120]}")
   ensure
     GC.start
@@ -54,7 +54,7 @@ module EmfPlusCensus
   def comment_payloads(metafile)
     metafile.records.filter_map do |record|
       wire = record.respond_to?(:wire) ? record.wire : nil
-      next unless wire.is_a?(Emf::Emr::Binary::Records::Comment)
+      next unless wire.is_a?(Eikogram::Emf::Emr::Binary::Records::Comment)
 
       data = wire.data.to_s.b
       data.byteslice(4..) if data.byteslice(0, 4) == EMF_PLUS_SIGNATURE

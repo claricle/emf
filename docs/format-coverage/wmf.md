@@ -12,13 +12,13 @@ The scope is standard and Aldus placeable WMF, independently of EMF/EMF+.
 
 | Contract | Implementation | Evidence |
 | --- | --- | --- |
-| Standard types 1/2 and versions 0x0100/0x0300 | Ruby `lib/emf/wmf/parser.rb`; Rust `emf-rs/crates/claricle-emf/src/wmf.rs` | `spec/emf/wmf/parser_spec.rb`; Rust `tests/wmf.rs` |
-| Placeable signed bounds, checksum, reserved word, type-dependent handle | Same parsers; Ruby `lib/emf/wmf/serializer.rb` | Parser specs include in-memory handle preservation and checksum regeneration; Rust `tests/wmf.rs` |
+| Standard types 1/2 and versions 0x0100/0x0300 | Ruby `lib/eikogram/emf/wmf/parser.rb`; Rust `emf-rs/crates/eikogram-emf/src/wmf.rs` | `spec/eikogram/emf/wmf/parser_spec.rb`; Rust `tests/wmf.rs` |
+| Placeable signed bounds, checksum, reserved word, type-dependent handle | Same parsers; Ruby `lib/eikogram/emf/wmf/serializer.rb` | Parser specs include in-memory handle preservation and checksum regeneration; Rust `tests/wmf.rs` |
 | Word lengths, bounded record progress, one final EOF and opaque trailing bytes | Ruby parser/serializer; Rust WMF core | Same parser specs and Rust WMF framing tests |
 | Unknown function payloads and original function high bytes | Ruby `UnknownRecord` and typed `type_id`; Rust original record spans | Ruby parser and native WMF specs, including unknown zero-low-byte functions |
 | Edited file size, largest-record length, placeable checksum | Ruby serializer; Rust WMF serializer | Ruby parser specs and Rust WMF edit tests |
-| Object table capacity, create/select/delete validation | Ruby `lib/emf/wmf/binary.rb`; Rust `wmf/objects.rs` | `spec/emf/wmf/object_records_spec.rb`; Rust `tests/wmf_objects.rs`; native WMF rejection specs |
-| Resource bounds | Ruby input-byte/record-count limits; Rust shared parse/serialize budgets | Ruby parser limit specs and `spec/emf/native_wmf_limits_spec.rb`; Rust `tests/wmf.rs` budget tests |
+| Object table capacity, create/select/delete validation | Ruby `lib/eikogram/emf/wmf/binary.rb`; Rust `wmf/objects.rs` | `spec/eikogram/emf/wmf/object_records_spec.rb`; Rust `tests/wmf_objects.rs`; native WMF rejection specs |
+| Resource bounds | Ruby input-byte/record-count limits; Rust shared parse/serialize budgets | Ruby parser limit specs and `spec/eikogram/emf/native_wmf_limits_spec.rb`; Rust `tests/wmf.rs` budget tests |
 
 The Rust core can retain a malformed recognized record with diagnostics. The Ruby
 public parser and native hydrator enforce the Ruby compatibility contract and may
@@ -40,45 +40,45 @@ claim that every payload variant or playback behavior has acceptance coverage.
 | Pattern and DIB pattern brushes | `brush_codec.rb` | `wmf/brush.rs`; `tests/wmf_brush.rs` |
 | Escape and EOF | `dc_escape_codec.rb`, `parser.rb` | `wmf/escape.rs`, `wmf.rs`; `tests/wmf_escape.rs`, `tests/wmf.rs` |
 
-Ruby codec paths above are relative to `lib/emf/wmf/`; Rust paths are relative
-to `emf-rs/crates/claricle-emf/src/` or its sibling `tests/` directory.
+Ruby codec paths above are relative to `lib/eikogram/emf/wmf/`; Rust paths are relative
+to `emf-rs/crates/eikogram-emf/src/` or its sibling `tests/` directory.
 
 ## Nested payloads and native transport
 
 | Payload | Current semantic coverage | Remaining boundary |
 | --- | --- | --- |
-| Bitmap16 and DIB transfer sources | Rust exposes optional typed views and compatible replacement. Ruby exposes read-only `typed_image` on the six transfer records (`Emf::Wmf::Dib`, `Bitmap16`, `BitmapImage::ABSENT`) over the retained bytes | Ruby has no replacement API. Compressed pixel data remains opaque. |
+| Bitmap16 and DIB transfer sources | Rust exposes optional typed views and compatible replacement. Ruby exposes read-only `typed_image` on the six transfer records (`Eikogram::Emf::Wmf::Dib`, `Bitmap16`, `BitmapImage::ABSENT`) over the retained bytes | Ruby has no replacement API. Compressed pixel data remains opaque. |
 | Pattern brushes | Rust validates pattern sizing and exposes DIB target views; Ruby validates pattern sizing and exposes `DibCreatePatternBrush#target_dib` and `#effective_color_usage` | Ruby has no target replacement API. |
 | Region scans and fonts | Both implementations expose typed scans and fixed font fields | No missing typed interior identified in this inventory. |
 | Recognized Escape subtypes | Rust exposes fixed, counted and SPCLPASSTHROUGH2 views. Ruby exposes `Escape#typed_payload`, `#typed_counted_payload` and `#typed_special_passthrough2_payload` over the retained bytes | Ruby has no replacement API. GETCOLORTABLE and EPS views remain Rust-only. Bytes remain inert. |
-| Embedded EMF Escape (0x000F) | Both sides validate the 34-byte metadata, the 8,192-byte segment limit, record count, remaining/total arithmetic and completion, and assemble consecutive segments into EMF bytes: Rust `EscapeRecord::embedded_emf_segment`, `assemble_embedded_emf`, `Document::embedded_emf_sequences`; Ruby `Emf::Wmf::EmbeddedEmf.segment`, `.assemble`, `.sequences` | Assembly never parses the EMF; the caller passes the bytes to the EMF parser. A checksum mismatch is reported (`checksum_valid`), not rejected. ByteCount is checked as 34 plus CurrentRecordSize: the reference text says 34 plus EnhancedMetafileDataSize, which cannot hold across 8,192-byte segments. Behavior on real Windows-written streams is unverified. |
+| Embedded EMF Escape (0x000F) | Both sides validate the 34-byte metadata, the 8,192-byte segment limit, record count, remaining/total arithmetic and completion, and assemble consecutive segments into EMF bytes: Rust `EscapeRecord::embedded_emf_segment`, `assemble_embedded_emf`, `Document::embedded_emf_sequences`; Ruby `Eikogram::Emf::Wmf::EmbeddedEmf.segment`, `.assemble`, `.sequences` | Assembly never parses the EMF; the caller passes the bytes to the EMF parser. A checksum mismatch is reported (`checksum_valid`), not rejected. ByteCount is checked as 34 plus CurrentRecordSize: the reference text says 34 plus EnhancedMetafileDataSize, which cannot hold across 8,192-byte segments. Behavior on real Windows-written streams is unverified. |
 
 The native snapshot's families 0–13 carry opaque records, EOF and all typed record
 groups above. Full function words, source spans and bitmap presence are retained.
 The ABI is documented in
-[wmf-snapshot-v1.md](../../emf-rs/crates/emf-ffi/wmf-snapshot-v1.md).
+[wmf-snapshot-v1.md](../../emf-rs/crates/eikogram-emf-ffi/wmf-snapshot-v1.md).
 Ruby hydration validates snapshot fields against source bytes. Existing bridge
 tests cover unknown siblings, typed high function bytes, trailing bytes, DC state
 and Escape padding/suffix. Direct hydrator tests additionally cover optional
 bitmap forms and invalid source/family combinations.
 
-`spec/emf/native_wmf_spec.rb` covers public bridge parity for BitBlt with and
-without a source bitmap. `spec/emf/native_wmf_optional_bitmap_spec.rb` extends
+`spec/eikogram/emf/native_wmf_spec.rb` covers public bridge parity for BitBlt with and
+without a source bitmap. `spec/eikogram/emf/native_wmf_optional_bitmap_spec.rb` extends
 that comparison to StretchBlt, DibBitBlt and DibStretchBlt, including reserved
 words, absent-source suffixes and signed coordinates. These examples compare
 typed fields and exact serialization against the Ruby fallback, with Ruby parsing
 prohibited during the native phase.
 
-`spec/emf/native_wmf_bitmap_controls_spec.rb` checks native rejection of malformed
+`spec/eikogram/emf/native_wmf_bitmap_controls_spec.rb` checks native rejection of malformed
 bitmap records and valid bitmap edits across all six transfer functions without
-Ruby retry. `spec/emf/native_wmf_unknown_identity_spec.rb` checks preservation of
+Ruby retry. `spec/eikogram/emf/native_wmf_unknown_identity_spec.rb` checks preservation of
 unknown function words above 0x7FFF through known-sibling edits in both containers.
 These generated bridge examples establish transport behavior; nested bitmap
 semantics and independent corpus acceptance remain separate requirements.
 
 Rust's advisory `DibUnsupportedByVersion` diagnostic for version 0x0100 is not
 surfaced in Ruby's model. Both the fallback and native Ruby paths accept and
-preserve that record, as checked by `spec/emf/native_wmf_version_spec.rb` for
+preserve that record, as checked by `spec/eikogram/emf/native_wmf_version_spec.rb` for
 both supported header versions.
 
 ## Fixtures and independent evidence
@@ -86,7 +86,7 @@ both supported header versions.
 The checked-in WMF corpus contains two synthetic line documents:
 `spec/fixtures/wmf/standard-line.wmf` and `placeable-line.wmf`. They cover both
 containers, signed coordinates and an unknown sibling; generated examples in
-`spec/emf/wmf/` cover additional record families. They are not a broad licensed
+`spec/eikogram/emf/wmf/` cover additional record families. They are not a broad licensed
 real-world WMF corpus. `spec/support/fixture_manifest.rb` discovers both files
 and labels WMF provenance synthetic. The checked-in manifest at this baseline
 contains no WMF rows; reconciling it belongs to the existing manifest owner.
@@ -102,9 +102,9 @@ pass is claimed here.
 1. Reconcile the fixture manifest through its existing owner. Optional bitmap
    bridge transport is covered by the generated parity examples above.
 2. Done: embedded-EMF Escape sequence API (Rust `tests/wmf_embedded_emf.rs`, Ruby
-   `spec/emf/wmf/embedded_emf_spec.rb`).
+   `spec/eikogram/emf/wmf/embedded_emf_spec.rb`).
 3. Done: Ruby Bitmap16/DIB, brush-target and recognized Escape subtype views
-   (`spec/emf/wmf/dib_views_spec.rb`, `brush_escape_views_spec.rb`). The Rust views are not
+   (`spec/eikogram/emf/wmf/dib_views_spec.rb`, `brush_escape_views_spec.rb`). The Rust views are not
    reachable through the native snapshot, so parity rests on mirrored byte vectors.
 4. Supply the independent corpus, semantic/rendering and resilience evidence
    above before claiming full format acceptance.

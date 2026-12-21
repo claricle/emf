@@ -14,13 +14,14 @@ RSpec.describe "native availability matrix against an installed platform gem" do
 
   root = File.expand_path("../..", __dir__)
   on_path = ->(tool) { ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, tool)) } }
-  library = ENV["EMF_REAL_LIBRARY"] || Dir.glob(File.join(root, "emf-rs/target/release/{libemf_ffi.so,libemf_ffi.dylib,emf_ffi.dll}")).first
+  library_glob = "emf-rs/target/release/{libeikogram_emf_ffi.so,libeikogram_emf_ffi.dylib,eikogram_emf_ffi.dll}"
+  library = ENV["EMF_REAL_LIBRARY"] || Dir.glob(File.join(root, library_glob)).first
   toolchain = on_path.call("rustc") && on_path.call("cargo")
   compiler = %w[cc clang gcc].any?(&on_path) && !Gem.win_platform?
   fixture = File.join(root, "spec/fixtures/emf/test-000.emf")
 
   before(:all) do
-    skip "set EMF_REAL_LIBRARY (or build emf-ffi) and have rustc and cargo on PATH" unless library && toolchain
+    skip "set EMF_REAL_LIBRARY (or build eikogram-emf-ffi) and have rustc and cargo on PATH" unless library && toolchain
 
     @tmp = Dir.mktmpdir("emf-availability-spec")
     gems = File.join(@tmp, "gems")
@@ -34,7 +35,7 @@ RSpec.describe "native availability matrix against an installed platform gem" do
     env = isolated_env
     stage_runtime_dependencies(gems)
     out, status = Open3.capture2e(env, RbConfig.ruby, "-rrubygems/gem_runner", "-e", "Gem::GemRunner.new.run(ARGV)",
-                                  "install", *Dir.glob(File.join(gems, "emf-*.gem")), "--local", "--no-document", chdir: gems)
+                                  "install", *Dir.glob(File.join(gems, "eikogram-emf-*.gem")), "--local", "--no-document", chdir: gems)
     raise "install failed: #{out}" unless status.success?
 
     @out, @err, @status = run_matrix(root, library, fixture)
@@ -58,7 +59,9 @@ RSpec.describe "native availability matrix against an installed platform gem" do
     expected = %w[missing_library corrupt_library wrong_architecture missing_fiddle]
     expected += %w[missing_dependent_library wrong_abi_version] if compiler
     expect([@status.exitstatus, @err]).to eq([0, ""])
-    expect(rows(@out)).to include(*expected.flat_map { |name| ["#{name}/auto=ruby", "#{name}/native=none Emf::Native::Unavailable"] })
+    expect(rows(@out)).to include(*expected.flat_map do |name|
+      ["#{name}/auto=ruby", "#{name}/native=none Eikogram::Emf::Native::Unavailable"]
+    end)
   end
 
   it "serves a working library natively in both modes" do
@@ -66,7 +69,7 @@ RSpec.describe "native availability matrix against an installed platform gem" do
   end
 
   it "leaves malformed input to the native parser without a hidden Ruby fallback" do
-    expect(rows(@out)).to include("malformed_garbage/auto=native Emf::FormatError", "malformed_truncated/auto=native Emf::FormatError")
+    expect(rows(@out)).to include("malformed_garbage/auto=native Eikogram::Emf::FormatError", "malformed_truncated/auto=native Eikogram::Emf::FormatError")
   end
 
   it "selects the bundled library by discovery in both modes when no override is set" do
@@ -75,7 +78,9 @@ RSpec.describe "native availability matrix against an installed platform gem" do
 
   it "refuses a damaged installed manifest or library: Ruby in auto mode, Unavailable when native is forced" do
     names = %w[installed_checksum_mismatch installed_abi_mismatch installed_platform_mismatch installed_library_missing]
-    expect(rows(@out)).to include(*names.flat_map { |name| ["#{name}/auto=ruby", "#{name}/native=none Emf::Native::Unavailable"] })
+    expect(rows(@out)).to include(*names.flat_map do |name|
+      ["#{name}/auto=ruby", "#{name}/native=none Eikogram::Emf::Native::Unavailable"]
+    end)
   end
 
   it "fails when the library under test does not load" do

@@ -4,7 +4,7 @@
 # that cannot build it (JRuby has no C-extension support, TruffleRuby cannot load
 # magnus-produced cdylibs), when the pure-Ruby parser is requested explicitly, or
 # when no Rust toolchain is present, emit a no-op Makefile so the source gem
-# installs cleanly: lib/emf/backend.rb then answers with the Ruby parser, or with
+# installs cleanly: lib/eikogram/emf/backend.rb then answers with the Ruby parser, or with
 # the Fiddle lane when a platform library is installed. The toolchain check
 # matters for platforms the cross-gem matrix does not precompile; without it,
 # `gem install` fails on machines that never asked for a compiler.
@@ -29,7 +29,7 @@ write_noop_makefile!("no cargo on PATH") unless ENV["EMF_NATIVE"] == "1" || find
 
 require "rb_sys/mkmf"
 
-create_rust_makefile("emf/emf_native") do |rust|
+create_rust_makefile("eikogram/emf/emf_native") do |rust|
   rust.profile = ENV.fetch("RB_SYS_CARGO_PROFILE", :dev).to_sym
 
   # cargo rustc builds dependency cdylibs verbatim; every dylib in the build

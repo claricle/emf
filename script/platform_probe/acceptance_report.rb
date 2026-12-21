@@ -86,8 +86,8 @@ module PlatformAcceptance
     def self.read(path)
       package = Gem::Package.new(path)
       Dir.mktmpdir("emf-probe-metadata") do |tmp|
-        package.extract_files(tmp, "lib/emf/native/*.json")
-        path = File.join(tmp, "lib/emf/native/provenance.json")
+        package.extract_files(tmp, "lib/eikogram/emf/native/*.json")
+        path = File.join(tmp, "lib/eikogram/emf/native/provenance.json")
         return [package, nil] unless File.file?(path)
 
         provenance = JSON.parse(File.read(path))
@@ -158,7 +158,7 @@ module PlatformAcceptance
       valid_revision = valid_revision?(metadata["emf_revision"])
       expected = SourceReleaseGemBuilder.metadata(metadata["emf_revision"]).except("emf_revision")
       valid_contract = valid_contract?(metadata, expected)
-      @conflicts << "#{@name}: source package name mismatch" if spec && spec.name != "emf"
+      @conflicts << "#{@name}: source package name mismatch" if spec && spec.name != "eikogram-emf"
       check("source_contract", valid_revision && valid_contract)
     end
 
@@ -170,7 +170,7 @@ module PlatformAcceptance
         return
       end
       identity = [package.spec.name, package.spec.platform.to_s, provenance["platform"], provenance["target"]]
-      @conflicts << "#{@name}: package target/platform mismatch" unless identity == ["emf", @platform, @platform, @target]
+      @conflicts << "#{@name}: package target/platform mismatch" unless identity == ["eikogram-emf", @platform, @platform, @target]
       if provenance["gem_version"] && provenance["gem_version"] != package.spec.version.to_s
         @conflicts << "#{@name}: package version mismatch"
       end
@@ -200,7 +200,7 @@ module PlatformAcceptance
     end
 
     def self.workload_passes?(log)
-      log.match?(/^installed gem: emf-/) && log.match?(/^parsed: format=emf(?:_plus)? records=\d+$/) &&
+      log.match?(/^installed gem: eikogram-emf-/) && log.match?(/^parsed: format=emf(?:_plus)? records=\d+$/) &&
         log.lines.include?("discovery_without_env=works\n") && log.lines.include?("dump: roundtrip_identical=true\n") &&
         log.match?(/^mutate: SetTextColor color.red \d+ -> \d+, reparse\+reserialize identical$/) &&
         %w[standard placeable].all? { |kind| wmf_workload_passes?(log, kind) } && log.lines.last == "ok\n"

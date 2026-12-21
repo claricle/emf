@@ -41,7 +41,7 @@ same parser checkout. Its source digest is
 `spec/golden_spec.rb` has digest
 `d3796af97ca1e7645099706cd3ef0ab0450d2ae1aaca5801017f5a07b69ae0bf`.
 
-The selected native library was a debug `libemf_ffi.dylib` build,
+The selected native library was a debug `libeikogram_emf_ffi.dylib` build,
 1,166,512 bytes, SHA-256
 `d8525c4648f14efbc943b9c90e5a3fa9c26c586a77dc53f2a8d2a8bf607c3e8a`.
 Its build profile and Rust compiler are unknown; the path does not prove either.
@@ -136,7 +136,7 @@ EMFSVG_PATH=/path/to/emfsvg bundle exec ruby bench/emfsvg.rb \
   --fixture spec/fixtures/simple/image1.emf --iterations 20 --warmups 5 \
   --cold-runs 3 --timeout 60 --rss-limit-mb 2048 \
   --output tmp/bench/emfsvg-ruby.json
-EMFSVG_PATH=/path/to/emfsvg EMF_NATIVE_LIBRARY=/path/to/libemf_ffi.dylib \
+EMFSVG_PATH=/path/to/emfsvg EMF_NATIVE_LIBRARY=/path/to/libeikogram_emf_ffi.dylib \
   bundle exec ruby bench/emfsvg.rb \
   --manifest /path/to/current-manifest.json --backend native \
   --fixture spec/fixtures/simple/image1.emf --iterations 20 --warmups 5 \
@@ -213,8 +213,8 @@ Rust kernel or total process allocations.
 Native parse at `666f45d` (PR #54, open; not an ancestor of `main` at
 `da21ae2`) was measured on the same `test-031` input (79,055 records) on macOS
 arm64 with Ruby 3.4.8 and the release library, CPU time, best of five. Native
-`Emf.parse` took 0.186 s at `da21ae2` and 0.092–0.098 s at `666f45d`; Ruby
-`Emf.parse` took 0.115–0.121 s in the same runs. Parse plus reading every wire
+`Eikogram::Emf.parse` took 0.186 s at `da21ae2` and 0.092–0.098 s at `666f45d`; Ruby
+`Eikogram::Emf.parse` took 0.115–0.121 s in the same runs. Parse plus reading every wire
 took 0.154–0.167 s native against 0.127 s Ruby in the same runs; that figure is
 not split by revision. So native parse is faster than Ruby at `666f45d`, but a
 full wire read is still slower. No conversion was measured at `666f45d`.

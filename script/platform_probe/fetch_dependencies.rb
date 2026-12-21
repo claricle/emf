@@ -12,7 +12,7 @@ module PlatformProbeDependencies
   # Resolve from the built packages, including platform-only dependencies, and
   # download the complete runtime graph before entering the offline install.
   def fetch(directory)
-    packages = Dir.glob(File.join(directory, "emf-*.gem"))
+    packages = Dir.glob(File.join(directory, "eikogram-emf-*.gem"))
     raise ArgumentError, "no emf packages in #{directory}" if packages.empty?
 
     dependencies = packages.flat_map { |path| Gem::Package.new(path).spec.runtime_dependencies }
