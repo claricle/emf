@@ -106,19 +106,12 @@ RSpec.describe "exe/emf CLI" do
       expect(data["entries"].size).to eq(expected.entries.size)
     end
 
-    it "prints JSON by default, without --json" do
-      out, _, status = run("lossiness", fixture, "--target", "svg")
-      expect(status.exitstatus).to eq(0)
-      json = Emf::Lossiness.report(Emf.parse_file(fixture), target: :svg).to_json
-      expect(out).to eq("#{json}\n")
-      expect(run("lossiness", fixture, "--target", "svg", "--json").first).to eq(out)
-    end
-
-    it "prints a short table with --table" do
-      out, _, status = run("lossiness", fixture, "--target", "raster", "--table")
+    it "prints a short table without --json" do
+      out, _, status = run("lossiness", fixture, "--target", "raster")
       expect(status.exitstatus).to eq(0)
       expect(out).to include("Target: raster")
       expect(out).to include("dropped")
+      expect { JSON.parse(out) }.to raise_error(JSON::ParserError)
     end
 
     it "exits 2 on a missing or unknown target" do
