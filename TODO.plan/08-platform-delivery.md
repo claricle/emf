@@ -4,19 +4,19 @@ Status: **Implemented in part; platform acceptance remains open**. Native packag
 
 ## Problem and existing behavior
 
-`emf.gemspec` currently packages `lib/**/*.rb`, `README.adoc` and `LICENSE.txt`, describes a pure Ruby parser, requires Ruby >= 3.1 and depends on BinData. `.github/workflows/test.yml` tests Ruby 3.1–3.4 on Linux/macOS. Native CI now includes `.github/workflows/rust.yml` and the glibc/musl/macOS/Windows matrix in `.github/workflows/native-platform-probe.yml`. `.github/workflows/release.yml` publishes through RubyGems OIDC and is manually dispatched; preserve that trigger and authentication model. This plan does not publish a release.
+`eikogram-emf.gemspec` currently packages `lib/**/*.rb`, `README.adoc` and `LICENSE.txt`, describes a pure Ruby parser, requires Ruby >= 3.1 and depends on BinData. `.github/workflows/test.yml` tests Ruby 3.1–3.4 on Linux/macOS. Native CI now includes `.github/workflows/rust.yml` and the glibc/musl/macOS/Windows matrix in `.github/workflows/native-platform-probe.yml`. `.github/workflows/release.yml` publishes through RubyGems OIDC and is manually dispatched; preserve that trigger and authentication model. This plan does not publish a release.
 
 The same gem/API must prefer an available compatible native library while retaining Ruby operation when native loading is unavailable. Installing a source or platform gem must not require Rust, a C compiler, or a dependency that compiles during installation.
 
 ## Implemented files and remaining integration
 
 - `emf-rs/Cargo.lock`: committed dependency resolution. An exact supported toolchain pin (`rust-toolchain.toml`) remains open; existing jobs select toolchains explicitly.
-- `lib/emf/native/platforms.json` and `provenance.json`: generated in platform gem staging; record platform, library filename, ABI/hash and target/toolchain/revision provenance. They are not checked-in source manifests.
-- `lib/emf/native/<platform>/libemf_ffi.so`, `libemf_ffi.dylib` or `emf_ffi.dll`: generated library destinations in platform gem staging only; platform identifier comes from the manifest.
-- `lib/emf/native.rb` and `lib/emf/native/`: lazy native loading, installed manifest/ABI/hash checks and backend integration coordinated with [05-ruby-binding.md](05-ruby-binding.md).
+- `lib/eikogram/emf/native/platforms.json` and `provenance.json`: generated in platform gem staging; record platform, library filename, ABI/hash and target/toolchain/revision provenance. They are not checked-in source manifests.
+- `lib/eikogram/emf/native/<platform>/libeikogram_emf_ffi.so`, `libeikogram_emf_ffi.dylib` or `eikogram_emf_ffi.dll`: generated library destinations in platform gem staging only; platform identifier comes from the manifest.
+- `lib/eikogram/emf/native.rb` and `lib/eikogram/emf/native/`: lazy native loading, installed manifest/ABI/hash checks and backend integration coordinated with [05-ruby-binding.md](05-ruby-binding.md).
 - `script/build_native_gem`, `script/check_native_package`, `script/native_install_smoke`: reproducible staging, package manifest checks and clean installation tests. The source producer reuses `SourceReleaseGemBuilder`: it records the checkout revision, Cargo.lock SHA-256 and crate version, and rejects a supplied revision that differs from that checkout before staging. With `--revision FULL_SHA`, the checker validates the same source metadata contract; native provenance checks remain in place.
 - `spec/scripts/native_package_spec.rb` and `native_package_availability_spec.rb`: package integrity, isolated installation and installed-gem availability regressions. The no-toolchain smoke controls execute without building Rust.
-- `emf.gemspec` retains Ruby-only sources. `.github/workflows/native-platform-probe.yml` exercises real `emf-ffi` artifacts as well as probe libraries. `.github/workflows/release.yml` builds seven platform gems plus the source gem, verifies the set with `script/verify_release_artifacts`, and defaults to a dry run before optional OIDC publication.
+- `eikogram-emf.gemspec` retains Ruby-only sources. `.github/workflows/native-platform-probe.yml` exercises real `eikogram-emf-ffi` artifacts as well as probe libraries. `.github/workflows/release.yml` builds seven platform gems plus the source gem, verifies the set with `script/verify_release_artifacts`, and defaults to a dry run before optional OIDC publication.
 - `docs/native-platforms.adoc` remains unimplemented; supported combinations and runtime baselines still require validated evidence before publication as support claims.
 
 ## Target acceptance matrix (still open)
@@ -38,7 +38,7 @@ The final row is a feasibility gate: verify Rust target maturity/toolchain, runt
 
 ## Feasibility probe
 
-`.github/workflows/native-platform-probe.yml` (triggers: pull requests touching native/probe/packaging paths listed in the workflow, plus manual dispatch) runs all eight matrix rows on native runners of each architecture, under Ruby 3.1 and 3.4 except Windows ARM64 Ruby 3.1. It first uses a throwaway crate (`script/platform_probe/hello`), then builds real `emf-ffi` and exercises `script/platform_probe/real_row.sh`; it publishes nothing. Per row and Ruby version it records:
+`.github/workflows/native-platform-probe.yml` (triggers: pull requests touching native/probe/packaging paths listed in the workflow, plus manual dispatch) runs all eight matrix rows on native runners of each architecture, under Ruby 3.1 and 3.4 except Windows ARM64 Ruby 3.1. It first uses a throwaway crate (`script/platform_probe/hello`), then builds real `eikogram-emf-ffi` and exercises `script/platform_probe/real_row.sh`; it publishes nothing. Per row and Ruby version it records:
 
 - Rust target and selected toolchain build (`cargo build --locked --release --target`); the real-library phase currently selects `stable`, so an exact version pin remains open;
 - runtime libraries the built library links (`ldd`, `otool -L` or `objdump -p`), in `linkage.txt`;
@@ -53,7 +53,7 @@ Failed elements are written as `BLOCKER` lines in each artifact's `summary.txt`.
 ## Execution order and dependencies
 
 1. Depend on [04-c-abi.md](04-c-abi.md), [05-ruby-binding.md](05-ruby-binding.md) and [06-resilience.md](06-resilience.md). Pin Rust/toolchain/build images and define the minimum glibc/macOS/Windows runtime baselines in the manifest. Inventory dynamically linked libraries and licenses. Choose runners or emulated environments for every row; record emulation and its limits.
-2. Build `emf-ffi` in release mode for each exact target, then exercise the C ABI harness and forced-native Ruby parity on that target. Keep the existing Ruby 3.1–3.4 matrix; test the loader/API on every declared Ruby version/platform combination, with documented exclusions treated as gaps. Check Fiddle availability independently on every runtime: it must be loaded lazily, and its dependency closure must not introduce compilation at install time. Future Ruby additions need their own Fiddle check.
+2. Build `eikogram-emf-ffi` in release mode for each exact target, then exercise the C ABI harness and forced-native Ruby parity on that target. Keep the existing Ruby 3.1–3.4 matrix; test the loader/API on every declared Ruby version/platform combination, with documented exclusions treated as gaps. Check Fiddle availability independently on every runtime: it must be loaded lazily, and its dependency closure must not introduce compilation at install time. Future Ruby additions need their own Fiddle check.
 3. Stage one platform gem per validated row with only the matching binary, Ruby sources, license and manifest. Update the gemspec's summary/description and explicit file list; verify executable inclusion too. Build a separate `ruby` source gem containing the Ruby fallback and no native binary, Rust sources, Cargo build hook or native extension compilation step. Retain BinData for fallback and wire compatibility.
 4. In clean environments without Rust/C compilers, install each packaged gem with normal dependency resolution, then parse, dump, mutate and serialize a fixture. Verify the native artifact actually loads in forced-native mode; a fallback parse is not evidence that the platform gem works. Install the source gem separately and assert Ruby selection. Exercise missing/corrupt library, missing Fiddle, wrong architecture, missing dependent library and wrong ABI: auto mode uses Ruby for availability failures, forced native reports a useful load error. Parser defects never trigger an automatic retry through Ruby.
 5. Generate hashes, target/toolchain/dependency metadata and build provenance bound to revision and gem version. Verify `Cargo.lock` resolution, dependency/license policy and available vulnerability checks; establish tool versions and remediation policy before treating these as gates. Test reproducibility on a sample target and record unavoidable differences rather than promising bit-identical binaries without evidence.
@@ -65,14 +65,14 @@ These scripts exist. The commands below illustrate execution and are not evidenc
 
 ```sh
 revision=$(git rev-parse HEAD)
-cargo build --locked --release --manifest-path emf-rs/Cargo.toml -p emf-ffi --target x86_64-unknown-linux-gnu
+cargo build --locked --release --manifest-path emf-rs/Cargo.toml -p eikogram-emf-ffi --target x86_64-unknown-linux-gnu
 ruby script/build_native_gem --platform x86_64-linux-gnu --target x86_64-unknown-linux-gnu \
-  --library emf-rs/target/x86_64-unknown-linux-gnu/release/libemf_ffi.so --abi-version 1 --output pkg --revision "$revision"
+  --library emf-rs/target/x86_64-unknown-linux-gnu/release/libeikogram_emf_ffi.so --abi-version 1 --output pkg --revision "$revision"
 ruby script/build_native_gem --platform ruby --output pkg --revision "$revision"
 ruby script/check_native_package --directory pkg --revision "$revision"
 ruby script/native_install_smoke --directory pkg --platform x86_64-linux-gnu --require-native
 EMF_BACKEND=ruby bundle exec rspec spec/scripts/native_package_spec.rb
-EMF_BACKEND=ruby EMF_REAL_LIBRARY=/absolute/path/to/libemf_ffi.so \
+EMF_BACKEND=ruby EMF_REAL_LIBRARY=/absolute/path/to/libeikogram_emf_ffi.so \
   bundle exec rspec spec/scripts/native_package_availability_spec.rb
 ```
 
@@ -80,7 +80,7 @@ Repeat the target build and execution commands for all eight matrix rows after f
 
 ## Current bounded evidence and remaining acceptance
 
-The no-toolchain smoke regressions cover source installation with an empty PATH, missing platform library, corrupt bytes with a matching hash, and mismatched installed hash rejected before loading. The package smoke verifies installed platform selection, no extension/build directory, declared BinData dependency, library SHA-256 and ABI. Dependency resolution is optional locally and explicitly enabled in the target probe. Source smoke now requires an actual installed runtime: independent auto and Ruby child processes resolve `emf` from the isolated GEM_HOME, parse a minimal EMF, preserve byte identity, mutate the COLORREF wire API, serialize/reparse with exact edited bytes, and reject malformed input with `Emf::FormatError`. They assert no eager Fiddle/native machinery loading. Native workload parity remains separate evidence.
+The no-toolchain smoke regressions cover source installation with an empty PATH, missing platform library, corrupt bytes with a matching hash, and mismatched installed hash rejected before loading. The package smoke verifies installed platform selection, no extension/build directory, declared BinData dependency, library SHA-256 and ABI. Dependency resolution is optional locally and explicitly enabled in the target probe. Source smoke now requires an actual installed runtime: independent auto and Ruby child processes resolve `emf` from the isolated GEM_HOME, parse a minimal EMF, preserve byte identity, mutate the COLORREF wire API, serialize/reparse with exact edited bytes, and reject malformed input with `Eikogram::Emf::FormatError`. They assert no eager Fiddle/native machinery loading. Native workload parity remains separate evidence.
 
 `spec/scripts/source_install_runtime_spec.rb` exercises clean offline source installation with the real locally installed BinData repackaged as a dependency gem, an empty compiler PATH, missing dependency resolution, and contaminated parent Ruby/Bundler/backend environment controls. The no-dependency installation control also fails at actual runtime even when installation ignores dependencies. Stage BinData and use `--resolve-dependencies` for a successful source smoke. This bounded local check is not a complete per-platform/Ruby source runtime matrix; each claimed environment still needs its own retained acceptance record. Ruby 3.2/3.3 are in ordinary Ruby CI but not the native target probe. Minimum runtime baselines, complete dependency/license/vulnerability policy, target reproducibility evidence and publisher identity verification remain open. No release, tag or workflow dispatch is authorized by this plan update.
 

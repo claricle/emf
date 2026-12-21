@@ -97,19 +97,19 @@ module NativeCorpusParity
 
   def snapshot(bytes, backend)
     ENV["EMF_BACKEND"] = backend
-    check(Emf.detect_format(bytes) == :emf, "#{backend} format detection")
+    check(Eikogram::Emf.detect_format(bytes) == :emf, "#{backend} format detection")
     observed = initial_snapshot(bytes, backend)
     GC.start
-    equal(observed, section(bytes, Emf.parse(bytes)), "#{backend} reparse")
+    equal(observed, section(bytes, Eikogram::Emf.parse(bytes)), "#{backend} reparse")
     GC.start
     observed
   end
 
   def initial_snapshot(bytes, backend)
-    metafile = Emf.parse(bytes)
-    exact(bytes, Emf.serialize(metafile), "#{backend} lazy serialization")
+    metafile = Eikogram::Emf.parse(bytes)
+    exact(bytes, Eikogram::Emf.serialize(metafile), "#{backend} lazy serialization")
     observed = section(bytes, metafile)
-    exact(bytes, Emf.serialize(metafile), "#{backend} materialized serialization")
+    exact(bytes, Eikogram::Emf.serialize(metafile), "#{backend} materialized serialization")
     observed
   end
 
@@ -121,29 +121,29 @@ module NativeCorpusParity
 
   def edited(bytes, backend, shape)
     ENV["EMF_BACKEND"] = backend
-    metafile = Emf.parse(bytes)
+    metafile = Eikogram::Emf.parse(bytes)
     type_id, mutate = EDITS.fetch(shape)
     index = metafile.records.index { |record| record.type_id.to_i == type_id }
     check(!index.nil?, "#{shape}: missing type #{type_id}")
     record = metafile.records.fetch(index)
     original = metafile.records.map { |item| item.wire.to_binary_s }
     header = metafile.header.to_wire.to_binary_s
-    independent = Emf.parse(bytes).records.fetch(index)
+    independent = Eikogram::Emf.parse(bytes).records.fetch(index)
     check(record == independent && record.eql?(independent) && record.hash == independent.hash, "initial record equality")
     wire = record.wire
     mutate.call(wire)
     check(record.wire.equal?(wire), "live wire identity")
     check(record != independent && !record.eql?(independent), "edit changes record equality")
-    output = Emf.serialize(metafile)
+    output = Eikogram::Emf.serialize(metafile)
     check(output != bytes, "#{shape}: edit did not change serialization")
-    exact(output, Emf.serialize(metafile), "stable edited serialization")
-    reparsed = Emf.parse(output)
+    exact(output, Eikogram::Emf.serialize(metafile), "stable edited serialization")
+    reparsed = Eikogram::Emf.parse(output)
     check(reparsed.records.fetch(index) == record && reparsed.records.fetch(index).hash == record.hash, "edited record reparse")
     exact(header, reparsed.header.to_wire.to_binary_s, "edited header preservation")
     preserve_siblings(original, index, metafile, reparsed)
     observed = section(output, metafile)
     equal(observed, section(output, reparsed), "edited model reparse")
-    exact(output, Emf.serialize(reparsed), "edited reserialization")
+    exact(output, Eikogram::Emf.serialize(reparsed), "edited reserialization")
     [output, observed]
   end
 

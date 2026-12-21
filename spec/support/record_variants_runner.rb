@@ -28,11 +28,11 @@ module RecordVariants
 
     def observe(bytes, backend, library)
       with_backend(backend, library) do
-        metafile = Emf.parse(bytes)
+        metafile = Eikogram::Emf.parse(bytes)
         record = metafile.records.first
-        # Both backends now parse lazily; the native backend's sources live under Emf::Native.
-        lazy = record&.instance_variable_get(:@wire_source).class.name.to_s.start_with?("Emf::Native::")
-        serialized = Emf.serialize(metafile)
+        # Both backends now parse lazily; the native backend's sources live under Eikogram::Emf::Native.
+        lazy = record&.instance_variable_get(:@wire_source).class.name.to_s.start_with?("Eikogram::Emf::Native::")
+        serialized = Eikogram::Emf.serialize(metafile)
         wire = record&.wire
         Observed.new(metafile, normalized(Section.new(bytes).call(metafile)), serialized, metafile.errors, wire,
                      wire&.to_binary_s, lazy)
@@ -41,7 +41,7 @@ module RecordVariants
 
     def reparse(observed, backend, library)
       with_backend(backend, library) do
-        normalized(Section.new(observed.serialized).call(Emf.parse(observed.serialized)))
+        normalized(Section.new(observed.serialized).call(Eikogram::Emf.parse(observed.serialized)))
       end
     end
 

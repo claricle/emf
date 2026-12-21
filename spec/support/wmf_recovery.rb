@@ -2,7 +2,7 @@
 
 require_relative "native_wmf"
 
-# Crafted WMF files with one record-level or placeable departure that Emf::Wmf::Recovery, the placeable reader and the
+# Crafted WMF files with one record-level or placeable departure that Eikogram::Emf::Wmf::Recovery, the placeable reader and the
 # object-table walk recover from, and the neighbouring shapes that stay rejected.
 module WmfRecovery
   include NativeWmfSupport
@@ -20,8 +20,8 @@ module WmfRecovery
     header = [1, 9, 0x300, 9 + (body.bytesize / 2), objects, records.map { |record| record.bytesize / 2 }.max, 0].pack("v3VvVv")
     return header + body unless placeable
 
-    prefix = [Emf::Wmf::Binary::PLACEABLE_KEY, 0, 0, 0, 100, 100, 96, 0].pack("Vvs<4vV")
-    prefix + [Emf::Wmf::Binary.checksum(prefix)].pack("v") + header + body
+    prefix = [Eikogram::Emf::Wmf::Binary::PLACEABLE_KEY, 0, 0, 0, 100, 100, 96, 0].pack("Vvs<4vV")
+    prefix + [Eikogram::Emf::Wmf::Binary.checksum(prefix)].pack("v") + header + body
   end
 
   def offset_of(records, index) = 18 + records.first(index).sum(&:bytesize)
@@ -58,7 +58,7 @@ module WmfRecovery
       "SelectClipRegion of a brush" => { bytes: stream([brush, clip, eof_words(3)], objects: 1), types: [0x02FC, 0x012C, 0],
                                          check: :object_reference_not_region, offset: 18 + brush.bytesize, declared: 0, actual: 1 },
       "placeable checksum mismatch" => { bytes: checksum_file, types: [0x0214, 0], check: :placeable_checksum_mismatch,
-                                         offset: 20, declared: 0xFFFF, actual: Emf::Wmf::Binary.checksum(checksum_file) }
+                                         offset: 20, declared: 0xFFFF, actual: Eikogram::Emf::Wmf::Binary.checksum(checksum_file) }
     }
   end
 

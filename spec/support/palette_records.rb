@@ -16,6 +16,6 @@ module PaletteRecords
   def palette_snapshot(payload, family, raw)
     envelope = [0, 108, raw.bytesize, family - 34, family, payload.bytesize].pack("Q<3V2Q<")
     body = [108, 1, 0, 0, 0].pack("Q<5") + ("\0" * 112) + ("\0" * 108) + envelope + payload
-    Emf::Native::Snapshot.new("EMFS#{[2, 16 + body.bytesize].pack('VQ<')}#{body}")
+    Eikogram::Emf::Native::Snapshot.new("EMFS#{[2, 16 + body.bytesize].pack('VQ<')}#{body}")
   end
 end

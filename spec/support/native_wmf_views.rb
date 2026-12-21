@@ -4,7 +4,7 @@ require "fiddle"
 require_relative "native_wmf_view_decoder"
 
 # Calls the Rust typed-view exports (emf_wmf_record_view, emf_wmf_embedded_emf) so Rust
-# semantics can be compared with Emf::Wmf::{Dib,Bitmap16,BitmapImage,EscapeViews,EmbeddedEmf}.
+# semantics can be compared with Eikogram::Emf::Wmf::{Dib,Bitmap16,BitmapImage,EscapeViews,EmbeddedEmf}.
 class NativeWmfViews
   POINTER = Fiddle::TYPE_VOIDP
 

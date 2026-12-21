@@ -8,8 +8,8 @@ module NativeWmfSupport
               records.map { |record| record.bytesize / 2 }.max, 7].pack("v3VvVv")
     prefix = "".b
     if placeable
-      prefix = [Emf::Wmf::Binary::PLACEABLE_KEY, 0, -5, -6, 50, 60, 1440, 0].pack("Vvs<4vV")
-      prefix += [Emf::Wmf::Binary.checksum(prefix)].pack("v")
+      prefix = [Eikogram::Emf::Wmf::Binary::PLACEABLE_KEY, 0, -5, -6, 50, 60, 1440, 0].pack("Vvs<4vV")
+      prefix += [Eikogram::Emf::Wmf::Binary.checksum(prefix)].pack("v")
     end
     prefix + header + records.join + trailing
   end

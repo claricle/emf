@@ -8,7 +8,7 @@ RSpec.describe "Ruby fuzz workflow seed wiring" do
 
   it "exports the generated seed as EMF_FUZZ_SEED before running rspec" do
     export = run_script.index('export EMF_FUZZ_SEED="$seed"')
-    rspec = run_script.index("bundle exec rspec spec/emf/property --seed")
+    rspec = run_script.index("bundle exec rspec spec/eikogram/emf/property --seed")
 
     expect(export).not_to be_nil
     expect(export).to be < rspec

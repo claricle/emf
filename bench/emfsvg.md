@@ -16,7 +16,7 @@ force that parser backend in every warm and cold child, overriding `EMF_BACKEND`
 For native conversion, supply the library explicitly:
 
 ```sh
-EMFSVG_PATH=/path/to/emfsvg EMF_NATIVE_LIBRARY=/path/to/libemf_ffi.dylib \
+EMFSVG_PATH=/path/to/emfsvg EMF_NATIVE_LIBRARY=/path/to/libeikogram_emf_ffi.dylib \
   ruby bench/emfsvg.rb --manifest spec/fixtures/manifest.json \
   --backend native --output tmp/bench/emfsvg-native.json --rss-limit-mb 512
 ```
@@ -40,7 +40,7 @@ loading and first conversion calls. Cold failures also make the command exit 1.
 Missing goldens are an input error rather than silently skipped fixtures.
 
 Children run outside Bundler with this repository's `lib` and the consumer's `lib`
-explicitly on the load path. They verify the resolved `Emf.parse` and
+explicitly on the load path. They verify the resolved `Eikogram::Emf.parse` and
 `Emfsvg.from_bytes` source files. The report includes consumer revision and source
 digest, parser revision/source digest, input manifest and fixture hashes, golden
 hashes, Ruby/OS/CPU metadata, resolved source paths, and actual loaded gem versions.

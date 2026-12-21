@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: real_row.sh RUST_TARGET INTENDED_PLATFORM OUTPUT_DIR
-# Acceptance for the real library: builds the emf-ffi cdylib, stages and checks the platform gem,
+# Acceptance for the real library: builds the eikogram-emf-ffi cdylib, stages and checks the platform gem,
 # install-smokes it with no compiler on PATH, installs it and runs a forced-native workload from
 # the installed gem. Every failing element is a BLOCKER line in OUTPUT_DIR/summary.txt.
 set -u -o pipefail
@@ -70,7 +70,7 @@ build_cdylib() {
     cd "$root/emf-rs" &&
     rustup toolchain install stable --profile minimal &&
     rustup target add "$target" &&
-    cargo +stable build --locked --release -p emf-ffi --target "$target"
+    cargo +stable build --locked --release -p eikogram-emf-ffi --target "$target"
   )
 }
 
@@ -93,7 +93,7 @@ gem_path() { ruby -e 'print [ARGV[0], Gem.default_dir].join(File::PATH_SEPARATOR
 install_gem() { # install_gem HOME STAGE VERSION : same command as native_install_smoke, RubyGems in-process
   (cd "$2" && env -u RUBYOPT -u RUBYLIB -u BUNDLE_GEMFILE PATH="$isolated" GEM_HOME="$1" GEM_PATH="$(gem_path "$1")" \
     "$ruby" -rrubygems/gem_runner -e 'Gem::GemRunner.new.run(ARGV)' -- \
-    install emf --version "$3" --local --no-document)
+    install eikogram-emf --version "$3" --local --no-document)
 }
 
 # A Windows DLL's imports resolve against PATH and the msys toolchain dirs on the build host, so
@@ -101,8 +101,8 @@ install_gem() { # install_gem HOME STAGE VERSION : same command as native_instal
 # shellcheck disable=SC2329  # invoked through step
 check_dll_closure() { # check_dll_closure HOME
   local dll
-  dll=$(find "$1"/gems -path "*/lib/emf/native/*/emf_ffi.dll" 2>/dev/null | head -n 1)
-  [ -n "$dll" ] || { echo "no installed emf_ffi.dll under $1"; return 1; }
+  dll=$(find "$1"/gems -path "*/lib/eikogram/emf/native/*/eikogram_emf_ffi.dll" 2>/dev/null | head -n 1)
+  [ -n "$dll" ] || { echo "no installed eikogram_emf_ffi.dll under $1"; return 1; }
   ruby "$here/dll_closure.rb" "$dll"
 }
 
@@ -128,10 +128,10 @@ if [ -n "$lib" ]; then
 fi
 if [ -z "$lib" ]; then
   if step "build_cdylib" build.log build_cdylib; then
-    for candidate in libemf_ffi.so libemf_ffi.dylib emf_ffi.dll; do
+    for candidate in libeikogram_emf_ffi.so libeikogram_emf_ffi.dylib eikogram_emf_ffi.dll; do
       [ -f "$root/emf-rs/target/$target/release/$candidate" ] && lib=$root/emf-rs/target/$target/release/$candidate
     done
-    [ -n "$lib" ] || blocker "no emf-ffi library under emf-rs/target/$target/release"
+    [ -n "$lib" ] || blocker "no eikogram-emf-ffi library under emf-rs/target/$target/release"
   fi
 fi
 
@@ -164,7 +164,7 @@ package_steps() {
   step "install_smoke" package-install.log env PATH="$isolated" "$ruby" "$nroot/script/native_install_smoke" \
     --directory "$nstage" --platform "$platform" \
     --require-native --forbid-compiler --resolve-dependencies || return
-  version=$(cd "$root" && ruby -e 'print Gem::Specification.load("emf.gemspec").version')
+  version=$(cd "$root" && ruby -e 'print Gem::Specification.load("eikogram-emf.gemspec").version')
   step "install_gem" install.log install_gem "$nhome" "$nstage" "$version" || return
   if [ "${RUNNER_OS:-}" = Windows ]; then
     step "dll_closure" dll-closure.log check_dll_closure "$nhome" || return

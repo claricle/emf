@@ -1,0 +1,21 @@
+[package]
+name = "eikogram-emf"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Eikogram EMF (Enhanced Metafile) model: lossless record parsing and a byte-faithful serializer"
+
+[dependencies]
+# The Eikogram Drawing Model super-model (claricle/claricle#125): the EMF
+# projection implements its ToDrawing / FromDrawing traits in `src/eikogram/`.
+eikogram = "0.1.0"
+# Stock zlib (vendored static build) — the deflate/inflate codec the EMF
+# projection's vendored DIB/PNG raster machinery needs for byte parity with
+# the Ruby chain (the same dependency eikopixel-png carries).
+libz-sys = "1.1"
+
+[[bench]]
+name = "parser"
+harness = false
