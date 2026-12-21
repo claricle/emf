@@ -1,0 +1,67 @@
+= Native Rust lineage
+:emf-rs-revision: aca581471fbbbd30a32a1886e890f33e108ae99c
+
+== Primary engine and copy direction
+
+https://github.com/claricle/emf-rs[claricle/emf-rs] is the primary Rust engine
+repository. The `emf-rs/` directory in https://github.com/claricle/emf[claricle/emf]
+is the gem's own vendored copy, with a divergent snapshot binding and bitmap
+crates. It is not the upstream checkout used by the record ABI CI job.
+
+The default direction for shared engine changes is from `claricle/emf-rs` into
+the gem's `emf-rs/`. Shared fixes developed in the gem copy should be contributed
+to the primary engine and then brought back into the gem. Preserve and verify
+the gem's snapshot contracts when copying changes; the two trees and their
+libraries are not interchangeable.
+
+== Gem workspace: snapshot ABI
+
+The link:../emf-rs/Cargo.toml[gem workspace] contains these crates:
+
+[cols="1,2",options="header"]
+|===
+|Crate path |Role
+|`emf-rs/crates/emf` |EMF format model, parser and serializer (crate name `emf`).
+|`emf-rs/crates/emf-ffi` |C binding for the gem's snapshot ABI.
+|`emf-rs/crates/png-model` |PNG format model and serializer.
+|`emf-rs/crates/dib-model` |DIB format model and pixel decoder.
+|`emf-rs/crates/dib-png` |Transformer between the DIB and PNG models.
+|===
+
+This tree provides the snapshot ABI identified by `emf_abi_version` (C ABI
+version 1). Its snapshot v1-v3 contracts transport the EMF model, including
+typed decoding, into Ruby. The
+link:../emf-rs/crates/emf-ffi/snapshot-v4.md[snapshot v4 render contract]
+is documented here, but its conversion implementation lives in
+`claricle/vectory`, under `vectory-rs/crates/eikogram-ffi`; it is not another
+crate in this workspace. Snapshot schema versions do not change the C ABI
+version into 2, 3 or 4.
+
+The `core` job in link:../.github/workflows/rust.yml[rust.yml] builds this tree
+and supplies `EMF_TEST_NATIVE_LIBRARY` to the Ruby snapshot adapter specs.
+The gem's packaged native manifest describes this snapshot ABI.
+
+== Upstream workspace: record ABI
+
+Pinned upstream revision: `{emf-rs-revision}`.
+This is `jobs.record-abi.env.EMF_RS_REVISION` in
+link:../.github/workflows/rust.yml[rust.yml]; update this document whenever
+that pin changes.
+
+At https://github.com/claricle/emf-rs/tree/{emf-rs-revision}[the pinned revision],
+the upstream workspace has two crates:
+
+* `crates/emf`: the engine's EMF and EMF+ record parsing crate (`emf`).
+* `crates/emf-ffi`: the record ABI C binding (`emf-ffi`).
+
+The record ABI is identified by `emf_rs_version` and `emf_record_payload`.
+It frames records in Rust and passes record types, sizes and parameter bytes
+to Ruby for decoding. Snapshot adapter coverage and performance claims do not
+describe this binding.
+
+The `record-abi` job checks out the primary repository into `emf-rs-upstream/`
+at the revision above, builds its `emf-ffi`, and supplies
+`EMF_TEST_RECORD_ABI_LIBRARY` to the record ABI specs. Both trees produce a
+library named `libemf_ffi`; the name alone does not identify its ABI. See
+link:../README.adoc[the README's Native library ABIs section]
+for dispatch and fallback behavior.
