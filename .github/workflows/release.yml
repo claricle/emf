@@ -279,10 +279,11 @@ jobs:
 
   # Record coverage counters (rake coverage:report) for the released revision.
   # The JSON goes to stdout and the markdown summary to stderr, so coverage.json
-  # is valid JSON. A dry run keeps it as a workflow artifact only.
+  # is valid JSON. It runs on every dispatch (dry run or real publish) and does
+  # not depend on the build, verify or publish jobs. A dry run keeps it as a
+  # workflow artifact only.
   coverage:
     needs: version
-    if: ${{ inputs.next_version == 'skip' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -309,9 +310,8 @@ jobs:
           path: coverage.json
           if-no-files-found: error
 
-  # Attach coverage.json to the GitHub release of the published version. No
-  # other step of this workflow creates a release, so this job creates it (and
-  # its tag, at the release revision) when it is missing.
+  # Attach coverage.json to the GitHub release of the published version. The
+  # release must already exist; this job never creates a release or a tag.
   release-asset:
     if: ${{ !inputs.dry_run }}
     needs: [version, publish, coverage]
@@ -328,8 +328,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
-          SHA: ${{ needs.version.outputs.sha }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --target "$SHA" --title "$TAG" --notes "emf $TAG"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::GitHub release $TAG does not exist; this workflow never creates releases or tags. Create it by hand, then re-run this job."
+            exit 1
+          fi
           gh release upload "$TAG" coverage.json --clobber
