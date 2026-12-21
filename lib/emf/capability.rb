@@ -19,8 +19,15 @@ module Emf
       raise ArgumentError, "invalid capability ledger: #{e.message}"
     end
 
+    autoload :Report, "emf/capability/report"
+
+    # The shipped ledger, loaded once.
+    def self.default
+      @default ||= load
+    end
+
     def self.lookup(group, name, target)
-      (@default ||= load).lookup(group, name, target)
+      default.lookup(group, name, target)
     end
 
     def initialize(data)
