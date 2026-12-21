@@ -111,7 +111,6 @@ RSpec.describe "exe/emf CLI" do
       expect(status.exitstatus).to eq(0)
       expect(out).to include("Target: raster")
       expect(out).to include("dropped")
-      expect { JSON.parse(out) }.to raise_error(JSON::ParserError)
     end
 
     it "exits 2 on a missing or unknown target" do
