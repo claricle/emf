@@ -328,6 +328,8 @@ module Emf
           return [build_raw(record_bytes), "".b]
         end
 
+        # A type with no wire class is kept verbatim as Raw; record that it is unsupported.
+        diagnostic(diagnostics, record_index, type_id, offset, :preserved_raw) unless Emf::Emr::Binary::Records::TYPE_TO_NAME.key?(type_id)
         read_typed(type_id, n_size, data, offset)
       rescue ResourceLimitError
         raise
