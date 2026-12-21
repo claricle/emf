@@ -6,8 +6,8 @@ class RecordCoverage
   def initialize(root, plan: nil, registry: nil, type_codes: nil)
     @root = root
     plan ||= File.read(File.join(root, "TODO.plan/11-record-coverage.md"))
-    registry ||= File.read(File.join(root, "lib/emf/emr/binary/records.rb"))
-    type_codes ||= File.read(File.join(root, "lib/emf/emr/binary/type_codes.rb"))
+    registry ||= File.read(File.join(root, "lib/eikogram/emf/emr/binary/records.rb"))
+    type_codes ||= File.read(File.join(root, "lib/eikogram/emf/emr/binary/type_codes.rb"))
     @autoloads = registry.scan(/^\s*autoload :(\w+), "([^"]+)"/)
     @registrations = registry.scan(/^\s*Binary::TypeCodes::(\w+)\s*=>\s*:(\w+),?/)
     @unsupported = registry.lines.grep(/^\s*autoload\b/).size != @autoloads.size ||

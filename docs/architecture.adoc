@@ -20,38 +20,38 @@ binary bytes ──[bindata]──▶ Emr::Binary::*Record (byte-faithful wire)
 | Concern | Lives in | Notes
 
 | Binary read/write primitives
-| `Emf::Binary::Types`
+| `Eikogram::Emf::Binary::Types`
 | 11 shared bindata primitives (`PointL`, `PointS`, `RectL`, `ColorRef`,
   `XForm`, …) registered for reuse across formats.
 
 | Per-record wire layouts
-| `Emf::Emr::Binary::Records::*`
+| `Eikogram::Emf::Emr::Binary::Records::*`
 | One file per EMR_* type. ~117 of ~122 record types implemented; the
   rest fall through to `Raw` which preserves bytes verbatim.
 
 | Geometric value objects
-| `Emf::Model::Geometry`
+| `Eikogram::Emf::Model::Geometry`
 | `Point`, `PointF`, `PointS`, `Size`, `Rect`, `RectS`, `Color`, `Matrix`.
   Immutable, value-equal, hashable, `from_wire`/`to_wire` translators.
 
 | Per-record semantic classes
-| `Emf::Model::Emr::*`
+| `Eikogram::Emf::Model::Emr::*`
 | Currently `Header` and `Records::WireAdapter`. TODO 10 adds a typed
   domain class per record.
 
 | Metafile container + base record + base visitor
-| `Emf::Model::{Metafile,Record,Visitor}`
+| `Eikogram::Emf::Model::{Metafile,Record,Visitor}`
 | Format-agnostic. Metafile is Enumerable.
 
 | Per-format parser
-| `Emf::Emr::Parser`
+| `Eikogram::Emf::Emr::Parser`
 | Reads header, walks records, dispatches via the registry, traps per-
   record errors, extracts EMF+ payload bytes, captures post-EOF
   trailing bytes.
 
 | Public entrypoints
-| `Emf.parse`, `Emf.parse_file`, `Emf.serialize`, `Emf.serialize_file`,
-  `Emf.detect_format`
+| `Eikogram::Emf.parse`, `Eikogram::Emf.parse_file`, `Eikogram::Emf.serialize`, `Eikogram::Emf.serialize_file`,
+  `Eikogram::Emf.detect_format`
 | Auto-detects WMF vs EMF.
 |===
 
@@ -65,7 +65,7 @@ Each format owns a `Binary::Records` module that declares:
   triggers autoload) or falls back to `Raw`.
 
 Adding a record = one new file under `records/` + three lines added to
-the format's `records.rb`. `emf` itself is closed: no central switch
+the format's `records.rb`. `eikogram-emf` itself is closed: no central switch
 statement to edit.
 
 == Visitor pattern
@@ -75,15 +75,15 @@ on the visitor. The base `Visitor` class auto-registers a no-op default
 via `register_visit(name, record_class)`. Subclasses override only what
 they need.
 
-`Emf::Visitors::Stats` and `Emf::Visitors::Dump` are shipped with the
-gem; `emfsvg` will provide its own visitor for SVG emission.
+`Eikogram::Emf::Visitors::Stats` and `Eikogram::Emf::Visitors::Dump` are shipped with the
+gem; `eikogram-emfsvg` will provide its own visitor for SVG emission.
 
 == Resilience policy
 
 Per-record errors are caught and stored on `Metafile#errors` (an array
-of `Emf::ParseError` with `offset`, `record_code`, `message`). Parsing
+of `Eikogram::Emf::ParseError` with `offset`, `record_code`, `message`). Parsing
 continues to the next record wherever possible. Truly invalid inputs
-(bad magic, truncated header) raise `Emf::FormatError` immediately.
+(bad magic, truncated header) raise `Eikogram::Emf::FormatError` immediately.
 
 For records with variable-length arrays, the parser sanity-checks the
 declared count against `nSize` before letting bindata allocate. This

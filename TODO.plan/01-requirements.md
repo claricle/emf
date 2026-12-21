@@ -6,7 +6,7 @@ Depends on: [overview](00-overview.md). Execution starts with [02](02-baseline-a
 
 ## Source baseline and issue interpretation
 
-At `a549346`, `lib/emf.rb` routes parsing and serialization to Ruby implementations.
+At `a549346`, `lib/eikogram/emf.rb` routes parsing and serialization to Ruby implementations.
 EMF parsing uses BinData wire records wrapped in `Model::Emr::Records::WireAdapter`.
 WMF detection exists, but its parser and serializer raise an unimplemented error.
 EMF+ comments expose raw payloads; standalone typed parsing is unimplemented.
@@ -27,15 +27,15 @@ does not need another nested `emf/` directory.
 
 | Surface | Current behavior / preservation check | Work package |
 | --- | --- | --- |
-| `Emf.parse(bytes)` | Format detection, EMF parsing, same model shape; invalid format/header raises `FormatError` | 02, 03, 05 |
-| `Emf.parse_file(path)` | Binary file input, same result/error behavior as parsing its bytes; preserve filesystem errors | 02, 05 |
-| `Emf.serialize(metafile)` | Format dispatch, current wire mutations respected, binary string returned; unsupported format/model errors preserved | 02, 03, 05 |
-| `Emf.serialize_file(metafile, path)` | Binary write and existing return/error semantics | 02, 05 |
-| `Emf.detect_format(bytes)` | Preserve detection boundaries and symbols: EMF+ input is detected as `:emf`, while a parsed metafile can be `:emf_plus` | 02, 03, 05 |
+| `Eikogram::Emf.parse(bytes)` | Format detection, EMF parsing, same model shape; invalid format/header raises `FormatError` | 02, 03, 05 |
+| `Eikogram::Emf.parse_file(path)` | Binary file input, same result/error behavior as parsing its bytes; preserve filesystem errors | 02, 05 |
+| `Eikogram::Emf.serialize(metafile)` | Format dispatch, current wire mutations respected, binary string returned; unsupported format/model errors preserved | 02, 03, 05 |
+| `Eikogram::Emf.serialize_file(metafile, path)` | Binary write and existing return/error semantics | 02, 05 |
+| `Eikogram::Emf.detect_format(bytes)` | Preserve detection boundaries and symbols: EMF+ input is detected as `:emf`, while a parsed metafile can be `:emf_plus` | 02, 03, 05 |
 | `Model::Metafile` | `format`, `header`, `records`, `errors`, `emf_plus`, `trailing`, enumeration, `ok?`, `errors?` | 02, 05 |
 | Header | Existing semantic fields, wire conversion, retained bytes and original optional header layout | 02, 03, 05 |
 | Records | Order, type IDs, offsets, concrete wire class behavior and fields, equality/hash, visitors, dump and writable wire data | 02, 03, 05 |
-| Errors | `Emf::Error`, `FormatError`, `ParseError` with offset/record code, `SerializeError`; raised versus recovered outcome | 02, 04, 05, 06 |
+| Errors | `Eikogram::Emf::Error`, `FormatError`, `ParseError` with offset/record code, `SerializeError`; raised versus recovered outcome | 02, 04, 05, 06 |
 | Unknown/recovered records | Raw bytes retained where recovery currently permits; original offsets and diagnostic association | 02, 03, 06 |
 | Binary fidelity | Unknown fields, padding, string encodings, float bit patterns, EOF and trailing data survive unchanged round trips | 02, 03, 05 |
 | Native availability | Automatic native selection when compatible artifact is available; pure Ruby remains usable without it | 05, 08 |
@@ -61,8 +61,8 @@ test; unexplained differences remain failures.
 | `spec/fixtures/simple/` | 1 EMF file | First integration controls and full parity |
 | `spec/fixtures/emf-corrupted/` | 21 `.emf` files; README is not a fixture | Bounded execution, explicit outcome manifest |
 | WMF fixtures | None in current corpus | Add licensed or synthetic standard/placeable examples in 09 |
-| `lib/emf/emr/binary/records.rb` | Wire-class dispatch registry and Raw fallback | Complete item inventory in [11](11-record-coverage.md) |
-| `lib/emf/emf_plus/` | Stub typed implementation; raw extraction occurs in EMR parser | Preserve extraction; add typed coverage in 09 |
+| `lib/eikogram/emf/emr/binary/records.rb` | Wire-class dispatch registry and Raw fallback | Complete item inventory in [11](11-record-coverage.md) |
+| `lib/eikogram/emf/emf_plus/` | Stub typed implementation; raw extraction occurs in EMR parser | Preserve extraction; add typed coverage in 09 |
 
 The existing round-trip spec covers 208 valid files. These counts are a baseline,
 not a permanent hardcoded test expectation. A shared manifest must detect missing

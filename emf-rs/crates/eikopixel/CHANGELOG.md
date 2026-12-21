@@ -9,4 +9,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
-- Claricle-emf / claricle-png / claricle-dib + eikopixel super-model (claricle/emf#123)
+- eikogram-emf / eikopixel-png / eikopixel-dib + eikopixel super-model (eikogram/eikogram-emf-ruby#123)

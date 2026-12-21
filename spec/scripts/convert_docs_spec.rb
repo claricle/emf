@@ -7,7 +7,7 @@ require "spec_helper"
 $LOAD_PATH.unshift(File.expand_path("../../scripts", __dir__))
 require "convert_docs"
 
-RSpec.describe Emf::Scripts::DocxToMarkdown do
+RSpec.describe Eikogram::Emf::Scripts::DocxToMarkdown do
   # Build a tiny synthetic .docx with two Heading1 chapters, a Heading2, a
   # paragraph, and a table. The real .docx files are 4-5 MB of OOXML — we
   # cannot use them in unit tests. This synthetic doc verifies the converter

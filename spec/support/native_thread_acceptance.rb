@@ -3,9 +3,9 @@
 require "digest"
 require "json"
 require "rbconfig"
-require "emf"
-require "emf/native"
-require "emf/native/loader"
+require "eikogram/emf"
+require "eikogram/emf/native"
+require "eikogram/emf/native/loader"
 require_relative "process_supervisor"
 
 module NativeThreadAcceptance
@@ -30,7 +30,7 @@ module NativeThreadAcceptance
   end
 
   def loader
-    Emf::Native::Loader.new(ENV.fetch("EMF_NATIVE_LIBRARY"))
+    Eikogram::Emf::Native::Loader.new(ENV.fetch("EMF_NATIVE_LIBRARY"))
   end
 
   # Each worker exclusively owns its loader and every handle it creates. Only copied Ruby strings escape scopes.
@@ -90,7 +90,7 @@ module NativeThreadAcceptance
       start.pop
       errors = %i[document wmf_document].map do |operation|
         native.public_send(operation, "invalid") { raise "malformed input unexpectedly parsed" }
-      rescue Emf::FormatError => e
+      rescue Eikogram::Emf::FormatError => e
         [e.class.name, e.message]
       end
       rejected.each { |gate| gate << true }

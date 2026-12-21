@@ -21,14 +21,14 @@ Layout/LineLength:
 Metrics/MethodLength:
   Max: 35
   Exclude:
-    - "lib/emf/model/geometry/**/*.rb"
+    - "lib/eikogram/emf/model/geometry/**/*.rb"
     - "spec/scripts/convert_docs_spec.rb"
     - "exe/emf"
 
 Metrics/ModuleLength:
   Max: 300
   Exclude:
-    - "lib/emf/emr/binary/records.rb"
+    - "lib/eikogram/emf/emr/binary/records.rb"
 
 Metrics/ClassLength:
   Exclude:
@@ -37,7 +37,7 @@ Metrics/ClassLength:
 Metrics/AbcSize:
   Max: 60
   Exclude:
-    - "lib/emf/model/geometry/**/*.rb"
+    - "lib/eikogram/emf/model/geometry/**/*.rb"
 
 Metrics/CyclomaticComplexity:
   Max: 10
@@ -49,20 +49,25 @@ Metrics/PerceivedComplexity:
 
 Metrics/BlockLength:
   Exclude:
-    - "emf.gemspec"
+    - "eikogram-emf.gemspec"
     - "spec/**/*"
 
 Metrics/ParameterLists:
   Max: 25
   Exclude:
-    - "lib/emf/model/geometry/matrix.rb"
-    - "lib/emf/model/emr/header.rb"
+    - "lib/eikogram/emf/model/geometry/matrix.rb"
+    - "lib/eikogram/emf/model/emr/header.rb"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes
 
 Style/Documentation:
   Enabled: false
+
+# The gem's hyphenated entry point matches the gem name.
+Naming/FileName:
+  Exclude:
+    - "lib/eikogram-emf.rb"
 
 Style/FrozenStringLiteralComment:
   Enabled: true
@@ -88,19 +93,19 @@ Naming/MethodParameterName:
 # when the floats come from a known source. We use this deliberately.
 Lint/FloatComparison:
   Exclude:
-    - "lib/emf/model/geometry/matrix.rb"
+    - "lib/eikogram/emf/model/geometry/matrix.rb"
 
 # Hex/format strings don't benefit from annotated tokens.
 Style/FormatStringToken:
   Exclude:
-    - "lib/emf/model/geometry/color.rb"
-    - "lib/emf/visitors/**/*"
+    - "lib/eikogram/emf/model/geometry/color.rb"
+    - "lib/eikogram/emf/visitors/**/*"
     - "scripts/convert_docs.rb"
 
 # Visitor subclasses intentionally don't call super (the base Visitor has no
 # initializer). The @visit_methods registry is set up at class-load time.
 Lint/MissingSuper:
   Exclude:
-    - "lib/emf/visitors/**/*"
-    - "lib/emf/model/emr/records.rb"
-    - "spec/emf/model/visitor_spec.rb"
+    - "lib/eikogram/emf/visitors/**/*"
+    - "lib/eikogram/emf/model/emr/records.rb"
+    - "spec/eikogram/emf/model/visitor_spec.rb"
