@@ -24,4 +24,15 @@ end
 RSpec::Core::RakeTask.new(:spec)
 RuboCop::RakeTask.new
 
+namespace :coverage do
+  desc "Print per-format record coverage as JSON on stdout (markdown summary on stderr)"
+  task :report do
+    $LOAD_PATH.unshift File.expand_path("lib", __dir__)
+    require "emf"
+    report = Emf::Coverage.report
+    puts Emf::Coverage.json_report(report)
+    warn Emf::Coverage.to_markdown(report)
+  end
+end
+
 task default: %i[spec rubocop]
