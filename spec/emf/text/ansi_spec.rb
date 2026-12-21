@@ -52,6 +52,11 @@ RSpec.describe Emf::Text::Ansi do
                                 diagnostics: [Emf::Text::Ansi::Problem.new(code: :no_font_selected)])
     end
 
+    it "gives no fallback diagnostic for an empty string, with no font or an unknown charset" do
+      expect(described_class.decode("".b, nil).to_h).to eq(string: "", encoding: Encoding::Windows_1252, diagnostics: [])
+      expect(described_class.decode("".b, 99).diagnostics).to eq([])
+    end
+
     it "falls back to Windows-1252 with a diagnostic for an unknown charset" do
       result = described_class.decode("A".b, 99)
       expect(result.string).to eq("A")
@@ -131,6 +136,11 @@ RSpec.describe Emf::Text::CharsetWalk do
 
   it "falls back to Windows-1252 with a diagnostic when no font is selected" do
     expect(summary(emf(ext_text_out_a("caf\xE9".b)))).to eq([[nil, "café", [:no_font_selected]]])
+  end
+
+  it "gives no diagnostic for an empty EMR_EXTTEXTOUTA (nChars 0, e.g. an ETO_OPAQUE fill) before any font" do
+    expect(summary(emf(ext_text_out_a("".b), ext_text_out_a("caf\xE9".b))))
+      .to eq([[nil, "", []], [nil, "café", [:no_font_selected]]])
   end
 
   it "reports unmappable bytes in the selected font's code page" do

@@ -72,7 +72,8 @@ module Emf
 
         encoding = encoding_for(charset)
         diagnostics = []
-        diagnostics << Problem.new(code: charset.nil? ? :no_font_selected : :unknown_charset) unless encoding
+        # Nothing is decoded from an empty string (e.g. an ETO_OPAQUE fill), so no fallback is reported.
+        diagnostics << Problem.new(code: charset.nil? ? :no_font_selected : :unknown_charset) unless encoding || bytes.empty?
         encoding ||= FALLBACK
         string = transcode(bytes, encoding, diagnostics)
         Result.new(string: string, encoding: encoding, diagnostics: diagnostics)
