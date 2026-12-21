@@ -43,7 +43,7 @@ RSpec.describe "EMR ColorMatchToTargetW semantic byte spans" do
       wire = entry[:klass].read(entry[:record])
       expected_fields = [0xFFFFFFFF, 0x80000001, entry[:name].bytesize, profile.bytesize]
       expect([wire.dw_action, wire.dw_flags, wire.cb_name, wire.cb_data]).to eq(expected_fields)
-      expect(wire.snapshot).to eq(i_type: 121, n_size: entry[:record].bytesize, body: entry[:body])
+      expect([wire.i_type, wire.n_size, wire.body]).to eq([121, entry[:record].bytesize, entry[:body]])
       expect(wire).not_to respond_to(:cb_name=, :cb_data=)
       expect(wire.name_bytes).to eq(entry[:name])
       expect(wire.profile_bytes).to eq(profile)
@@ -177,7 +177,7 @@ RSpec.describe "EMR ColorMatchToTargetW semantic byte spans" do
         parsed = Emf.parse(entry[:input])
         wire = parsed.records.first.wire
         expect(wire).to be_a(entry[:klass])
-        expect(wire.snapshot).to eq(i_type: 121, n_size: entry[:record].bytesize, body: entry[:body])
+        expect([wire.i_type, wire.n_size, wire.body]).to eq([121, entry[:record].bytesize, entry[:body]])
         expect(wire.dw_action).to eq(0xFFFFFFFF)
         expect(wire.name_bytes).to eq(entry[:name])
         expect(wire.profile_bytes).to eq(profile)

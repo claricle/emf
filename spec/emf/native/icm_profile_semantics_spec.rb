@@ -140,7 +140,7 @@ RSpec.describe "EMR ICM profile semantic byte spans" do
         parsed = Emf.parse(entry[:input])
         wire = parsed.records.first.wire
         expect(wire).to be_a(entry[:klass])
-        expect(wire.snapshot[:body]).to eq(entry[:body])
+        expect(wire.body).to eq(entry[:body])
         expect(wire.name_bytes).to eq(entry[:name])
         expect(wire.profile_bytes).to eq(profile)
         wire.dw_flags = 0

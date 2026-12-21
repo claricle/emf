@@ -1,103 +1,51 @@
 # frozen_string_literal: true
 
 require "bindata"
+require "emf/emr/binary/bounded_fields"
 require "emf/emr/binary/record"
 
 module Emf
   module Emr
     module Binary
       module Records
-        # Logical color space fields retain their original fixed-width wire bytes.
+        # MS-EMF EMR_CREATECOLORSPACEW: ihCS, a LogColorSpaceW (MS-EMF 2.2.12)
+        # with a 520-byte UTF-16LE filename, dwFlags, cbData and cbData bytes of
+        # embedded color profile. The LogColorSpaceW fields are present only
+        # when the whole 588-byte structure is.
         class CreateColorspaceW < Emf::Emr::Binary::Record
-          rest :body
+          include Emf::Emr::Binary::BoundedFields
 
-          [
-            [:ih_cs, 0, "V", 4],
-            [:lcs_signature, 4, "V", 592],
-            [:lcs_version, 8, "V", 592],
-            [:lcs_size, 12, "V", 592],
-            [:color_space_type, 16, "l<", 592],
-            [:intent, 20, "l<", 592],
-            [:gamma_red, 60, "V", 592],
-            [:gamma_green, 64, "V", 592],
-            [:gamma_blue, 68, "V", 592],
-            [:dw_flags, 592, "V", 600]
-          ].each do |name, offset, format, required|
-            define_method(name) do
-              colorspace_body(required).byteslice(offset, 4).unpack1(format)
-            end
+          LCS_END = 12 + 588
 
-            define_method("#{name}=") do |value|
-              write_colorspace_value(offset, value, format, required)
-            end
-          end
+          bounded :uint32, :ih_cs, ends: 12
+          bounded :uint32, :lcs_signature, ends: LCS_END
+          bounded :uint32, :lcs_version, ends: LCS_END
+          bounded :uint32, :lcs_size, ends: LCS_END
+          bounded :int32, :color_space_type, ends: LCS_END
+          bounded :int32, :intent, ends: LCS_END
+          # CIEXYZTRIPLE: red, green and blue CIEXYZ, each x, y, z FXPT2DOT30.
+          bounded :array, :endpoints, ends: LCS_END, type: :int32le, initial_length: 9
+          bounded :uint32, :gamma_red, ends: LCS_END
+          bounded :uint32, :gamma_green, ends: LCS_END
+          bounded :uint32, :gamma_blue, ends: LCS_END
+          bounded :string, :filename_bytes, ends: LCS_END, length: 520
+          bounded :uint32, :dw_flags, ends: LCS_END + 8
+          bounded :uint32, :cb_data, ends: LCS_END + 8, read_only: true
+          bounded :string, :profile_bytes, ends: -> { LCS_END + 8 + cb_data }, read_length: :cb_data
+          rest :trailing
 
           def endpoints_bytes
-            colorspace_body(592).byteslice(24, 36).b
+            endpoints.pack("l<9")
           end
 
           def endpoints_bytes=(value)
-            replace_colorspace_bytes(24, 36, value, 592)
+            raise ArgumentError, "endpoints_bytes must be a String of 36 bytes" unless value.is_a?(String) && value.bytesize == 36
+
+            self.endpoints = value.unpack("l<9")
           end
 
-          def filename_bytes
-            colorspace_body(592).byteslice(72, 520).b
-          end
-
-          def filename_bytes=(value)
-            replace_colorspace_bytes(72, 520, value, 592)
-          end
-
-          def cb_data
-            colorspace_body(600).byteslice(596, 4).unpack1("V")
-          end
-
-          def profile_bytes
-            bytes, length = profile_span
-            bytes.byteslice(600, length).b
-          end
-
-          def profile_bytes=(value)
-            _bytes, length = profile_span
-            replace_colorspace_bytes(600, length, value, 600)
-          end
-
-          private
-
-          def colorspace_body(required)
-            bytes = body.to_s
-            raise ArgumentError, "truncated logical color space body" if bytes.bytesize < required
-
-            bytes
-          end
-
-          def write_colorspace_value(offset, value, format, required)
-            colorspace_body(required)
-            raise ArgumentError, "color space value must be an Integer" unless value.is_a?(Integer)
-
-            range = format == "l<" ? (-0x80000000..0x7fffffff) : (0..0xffffffff)
-            raise RangeError, "color space value must fit its 32-bit field" unless range.cover?(value)
-
-            replace_colorspace_bytes(offset, 4, [value].pack(format), required)
-          end
-
-          def replace_colorspace_bytes(offset, length, value, required)
-            bytes = colorspace_body(required)
-            unless value.is_a?(String) && value.bytesize == length
-              raise ArgumentError, "color space value must be a String of #{length} bytes"
-            end
-
-            replacement = bytes.b
-            replacement[offset, length] = value.b
-            self.body = replacement
-          end
-
-          def profile_span
-            bytes = colorspace_body(600)
-            length = bytes.byteslice(596, 4).unpack1("V")
-            raise ArgumentError, "truncated color profile data" if length > bytes.bytesize - 600
-
-            [bytes, length]
+          def filename
+            utf16_text(filename_bytes)
           end
         end
       end
