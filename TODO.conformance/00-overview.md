@@ -2,11 +2,11 @@
 
 Status: planned; foundational work is in progress and unmerged
 Baseline: `origin/main` at `da21ae2`
-Issue: [claricle/emf#37](https://github.com/claricle/emf/issues/37)
+Issue: [eikogram/eikogram-emf-ruby#37](https://github.com/eikogram/eikogram-emf-ruby/issues/37)
 
 ## Goal
 
-Add `Emf::Conformance.check(input, profile:)`, a Ruby conformance lens over the
+Add `Eikogram::Emf::Conformance.check(input, profile:)`, a Ruby conformance lens over the
 same public record model returned by the parser. It validates EMF, embedded EMF+,
 and WMF record streams and returns deterministic, structured diagnostics using
 the `svg_conform` report shape plus a record offset and specification citation.
@@ -38,7 +38,7 @@ Completion requires:
 
 In scope:
 
-- One Ruby lens over `Emf::Model::Metafile`, its public `records`, record
+- One Ruby lens over `Eikogram::Emf::Model::Metafile`, its public `records`, record
   `offset`/`wire` data, `Metafile#errors`, and `Metafile#emf_plus_stream`.
 - Plain Ruby report/profile/requirement objects; no new runtime dependency.
 - Structural and semantic rules that can be evaluated from the public model.
@@ -64,10 +64,10 @@ Out of scope:
 - The native backend hydrates the same public model. A model-capability probe over
   the available fixture corpus found record and serialization parity, but also
   found fields that neither backend exposes semantically.
-- `lib/emf/emf_plus/stream/conformance.rb` provides a small existing EMF+ check
+- `lib/eikogram/emf/emf_plus/stream/conformance.rb` provides a small existing EMF+ check
   that should be adapted into the common registry.
 - WMF parsing currently rejects structural failures before a model exists. The
-  native `first_rejection` catalog and `lib/emf/native/wmf_rejection.rb` are
+  native `first_rejection` catalog and `lib/eikogram/emf/native/wmf_rejection.rb` are
   backend-contract assets, not APIs the lens may call.
 - The corruption manifest records 9 parsed inputs, 10 recovered inputs, and 2
   format rejections. The profile contract is specified in
@@ -93,5 +93,5 @@ Out of scope:
 
 The conformance work must remain compatible with open PRs #52 and #54. PR #52
 touches the WMF contract and existing plan documents. PR #54 owns
-`lib/emf/native/**` and `lib/emf/model/**`; any new public model data required by
+`lib/eikogram/emf/native/**` and `lib/eikogram/emf/model/**`; any new public model data required by
 this plan is a dependency on that ownership stream or a follow-up after it lands.

@@ -14,7 +14,7 @@ RSpec.describe EmfsvgComparison::CLI do
   let(:validity) { { "golden_identical" => true, "svg_sha256" => sha, "svg_size_bytes" => 10 } }
   let(:worker) do
     { "status" => "ok", "validity" => validity,
-      "resolved_sources" => { "emf" => "/parser/lib/emf.rb", "emfsvg" => "/consumer/lib/emfsvg.rb" },
+      "resolved_sources" => { "emf" => "/parser/lib/eikogram/emf.rb", "emfsvg" => "/consumer/lib/emfsvg.rb" },
       "gems" => { "bindata" => "2.5.1" } }
   end
   let(:stage) { { "samples_ns" => [10, 30], "summary_ns" => { "count" => 2, "median" => 20.0 }, "allocated_objects_median" => 4 } }

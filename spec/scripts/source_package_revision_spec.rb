@@ -14,7 +14,7 @@ RSpec.describe "script/check_native_package source revision binding" do
     {
       "emf_revision" => revision,
       "emf_cargo_lock_sha256" => Digest::SHA256.file(File.join(root, "emf-rs/Cargo.lock")).hexdigest,
-      "emf_crate_version" => File.read(File.join(root, "emf-rs/crates/emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
+      "emf_crate_version" => File.read(File.join(root, "emf-rs/crates/eikogram-emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
     }
   end
   let(:platform) { "ruby" }
@@ -29,7 +29,7 @@ RSpec.describe "script/check_native_package source revision binding" do
       script = ARGV.shift
       data = JSON.parse(STDIN.read)
       root = File.expand_path("..", File.dirname(script))
-      spec = Dir.chdir(root) { Gem::Specification.load("emf.gemspec") }
+      spec = Dir.chdir(root) { Gem::Specification.load("eikogram-emf.gemspec") }
       contents = spec.files + data.fetch("files").keys + data.fetch("extra_contents")
       spec.platform = data.fetch("platform")
       spec.add_runtime_dependency("fiddle", "~> 1.1") unless data.fetch("platform") == "ruby"
@@ -129,21 +129,21 @@ RSpec.describe "script/check_native_package source revision binding" do
   context "with a native package" do
     let(:platform) { "x86_64-linux" }
     let(:metadata) { {} }
-    let(:library) { "lib/emf/native/#{platform}/libemf.so" }
+    let(:library) { "lib/eikogram/emf/native/#{platform}/libemf.so" }
     let(:payload) { "stub native library bytes" }
     let(:provenance) do
       {
         platform: platform, target: "x86_64-unknown-linux-gnu", library_sha256: Digest::SHA256.hexdigest(payload),
         rustc: "rustc stub", cargo: "cargo stub", cargo_lock_sha256: "0" * 64,
-        crate_version: "0.1.0", revision: revision, gem_version: Emf::VERSION
+        crate_version: "0.1.0", revision: revision, gem_version: Eikogram::Emf::VERSION
       }
     end
     let(:files) do
       {
         library => payload,
-        "lib/emf/native/platforms.json" => JSON.generate(platform: platform, library: "libemf.so", abi_version: 1,
-                                                         sha256: Digest::SHA256.hexdigest(payload)),
-        "lib/emf/native/provenance.json" => JSON.generate(provenance)
+        "lib/eikogram/emf/native/platforms.json" => JSON.generate(platform: platform, library: "libemf.so", abi_version: 1,
+                                                                  sha256: Digest::SHA256.hexdigest(payload)),
+        "lib/eikogram/emf/native/provenance.json" => JSON.generate(provenance)
       }
     end
 

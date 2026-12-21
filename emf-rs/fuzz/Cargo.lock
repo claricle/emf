@@ -27,14 +27,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
-name = "claricle-dib"
+name = "eikogram"
 version = "0.1.0"
-dependencies = [
- "eikopixel",
-]
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "99299f34e318b05063659a8f7b9b27c974d7cff38016e6026cc99fa12945325c"
 
 [[package]]
-name = "claricle-emf"
+name = "eikogram-emf"
 version = "0.1.0"
 dependencies = [
  "eikogram",
@@ -42,7 +41,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "claricle-png"
+name = "eikogram-emf-ffi"
+version = "0.1.0"
+dependencies = [
+ "eikogram-emf",
+]
+
+[[package]]
+name = "eikopixel"
+version = "0.1.0"
+
+[[package]]
+name = "eikopixel-dib"
+version = "0.1.0"
+dependencies = [
+ "eikopixel",
+]
+
+[[package]]
+name = "eikopixel-png"
 version = "0.2.0"
 dependencies = [
  "eikopixel",
@@ -50,30 +67,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "eikogram"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99299f34e318b05063659a8f7b9b27c974d7cff38016e6026cc99fa12945325c"
-
-[[package]]
-name = "eikopixel"
-version = "0.1.0"
-
-[[package]]
-name = "emf-ffi"
-version = "0.1.0"
-dependencies = [
- "claricle-emf",
-]
-
-[[package]]
 name = "emf-fuzz"
 version = "0.0.0"
 dependencies = [
- "claricle-dib",
- "claricle-emf",
- "claricle-png",
- "emf-ffi",
+ "eikogram-emf",
+ "eikogram-emf-ffi",
+ "eikopixel-dib",
+ "eikopixel-png",
  "libfuzzer-sys",
 ]
 

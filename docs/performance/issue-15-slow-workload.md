@@ -101,7 +101,7 @@ row times three wall-clock phases in one process:
   released gem.
 - **Blocker:** on this revision, `Emfsvg.from_svg` fails for every golden SVG
   with text, with `BinData::ValidityError: font body does not match record size`.
-  - The error comes from `lib/emf/emr/binary/font.rb`.
+  - The error comes from `lib/eikogram/emf/emr/binary/font.rb`.
   - The consumer builds `CreateFontIndirectW` with a raw body and serializes it
     before setting `n_size`.
   - The size check came in with commit `4030443`, which reached main through
@@ -119,7 +119,7 @@ row times three wall-clock phases in one process:
 The pinned consumer's `spec/round_trip_golden_spec.rb` ran once against
 integration head `9dce2d6ff88791c000ae9db86d9f5592d16e114a`. The run used the
 same machine, with `EMF_BACKEND=ruby`, and the loaded path was checked as this
-checkout's `lib/emf.rb`. It ran in an exclusive window, from 16:30:41Z to
+checkout's `lib/eikogram/emf.rb`. It ran in an exclusive window, from 16:30:41Z to
 16:34:54Z.
 
 ```sh
@@ -159,8 +159,8 @@ and run identity are execution artifacts, not checked in.
 A single profiled run of the `test-031` consumer round trip at `d93967d`, with
 the Ruby backend, took 19.4 s of CPU:
 - `Emfsvg.from_svg` took 12.2 s: the SVG parse 0.7 s, the record build 10.3 s
-  (about 61% of it inside emf), and `Emf.serialize` 1.2 s.
-- `Emfsvg.from_bytes` took 6.6 s: `Emf.parse` 4.35 s and the SVG render 2.25 s.
+  (about 61% of it inside emf), and `Eikogram::Emf.serialize` 1.2 s.
+- `Emfsvg.from_bytes` took 6.6 s: `Eikogram::Emf.parse` 4.35 s and the SVG render 2.25 s.
 
 About 62% of the round trip is inside emf. The EMF the consumer emits has 194,122
 records, and 174,646 of them are fixed-layout types on the fast-fill path. The
@@ -169,7 +169,7 @@ the fast fill.
 
 Commit `de722ac` (integrated as `3498507`) generates the fill and pack code for
 each class and clones an already-instantiated template record. On the emitted
-file, `Emf.parse` fell from 4.5 s to 2.2 s and `Emf.serialize` from 1.24 s to
+file, `Eikogram::Emf.parse` fell from 4.5 s to 2.2 s and `Eikogram::Emf.serialize` from 1.24 s to
 0.67 s (medians of 3 alternating runs). Every one of the 174,646 records matched
 a plain BinData read in snapshot and bytes.
 
@@ -214,7 +214,7 @@ alternately, 3 times each, one fresh process per run, on the same machine
 (Apple M2, 8 GiB, Ruby 3.4.8, `EMF_BACKEND=ruby`). Load average was 13 to 23
 throughout, so read the figures as order of magnitude. Every output was
 identical: emitted EMF `bc1437fa9a34`, SVG `787b5f25eb01`, and every
-`Emf.serialize` byte-identical.
+`Eikogram::Emf.serialize` byte-identical.
 
 | Workload (process CPU, median of 3) | Baseline `d93967d` | Candidate `b12f4bd` | Change |
 | --- | --- | --- | --- |
@@ -222,10 +222,10 @@ identical: emitted EMF `bc1437fa9a34`, SVG `787b5f25eb01`, and every
 | emfsvg round trip `test-031`, `from_bytes` | 5.60 s | 2.93 s | -48% |
 | emfsvg round trip `test-031`, total | 16.84 s | 9.34 s | -45% |
 | peak RSS of the round-trip process | 585 MiB | 416 MiB | -29% |
-| `Emf.parse` `test-031.emf` | 1618 ms | 618 ms | -62% |
-| `Emf.serialize` `test-031.emf` | 491 ms | 173 ms | -65% |
-| `Emf.parse` `test-178.emf` | 1566 ms | 671 ms | -57% |
-| `Emf.serialize` `test-178.emf` | 532 ms | 257 ms | -52% |
+| `Eikogram::Emf.parse` `test-031.emf` | 1618 ms | 618 ms | -62% |
+| `Eikogram::Emf.serialize` `test-031.emf` | 491 ms | 173 ms | -65% |
+| `Eikogram::Emf.parse` `test-178.emf` | 1566 ms | 671 ms | -57% |
+| `Eikogram::Emf.serialize` `test-178.emf` | 532 ms | 257 ms | -52% |
 
 The round trip's allocations fell from 52.9 M to 27.1 M objects, measured
 separately and deterministically.
@@ -275,10 +275,10 @@ the totals slightly: emf accounts for 3.7 s of about 9.1 s, roughly 40%.
 
 | emf part | CPU |
 | --- | --- |
-| `Emf.parse` of the 194,122-record EMF the consumer emits | 1.39 s |
+| `Eikogram::Emf.parse` of the 194,122-record EMF the consumer emits | 1.39 s |
 | `Record.new` | 1.14 s |
 | `Record#to_binary_s` (the consumer's `n_size` pass) | 0.54 s |
-| `Emf.serialize` | 0.45 s |
+| `Eikogram::Emf.serialize` | 0.45 s |
 | `WireAdapter.new` | 0.16 s |
 
 The other 5.4 s is the consumer's own SVG parsing, emission and rendering.

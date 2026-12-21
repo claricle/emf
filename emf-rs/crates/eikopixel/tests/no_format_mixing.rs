@@ -7,11 +7,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const CRATES: &[&str] = &[
-    "claricle-emf",
-    "claricle-png",
-    "claricle-dib",
+    "eikogram-emf",
+    "eikopixel-png",
+    "eikopixel-dib",
     "eikopixel",
-    "emf-ffi",
+    "eikogram-emf-ffi",
 ];
 
 fn crate_root() -> PathBuf {
@@ -51,37 +51,37 @@ fn super_model_imports_nothing_format_specific() {
 
 #[test]
 fn png_model_depends_only_on_its_super_model() {
-    let deps = declared_deps("claricle-png");
+    let deps = declared_deps("eikopixel-png");
     assert_eq!(deps, vec!["eikopixel".to_string()]);
 }
 
 #[test]
 fn dib_model_depends_only_on_its_super_model() {
-    let deps = declared_deps("claricle-dib");
+    let deps = declared_deps("eikopixel-dib");
     assert_eq!(deps, vec!["eikopixel".to_string()]);
 }
 
 #[test]
 fn format_models_do_not_import_another_format_model() {
     for sibling in [
-        "claricle-emf",
-        "claricle-png",
-        "claricle-dib",
+        "eikogram-emf",
+        "eikopixel-png",
+        "eikopixel-dib",
         "eikopixel",
-        "emf-ffi",
+        "eikogram-emf-ffi",
     ] {
         let deps = declared_deps(sibling);
-        let both = deps.contains(&"claricle-png".to_string())
-            && deps.contains(&"claricle-dib".to_string());
+        let both = deps.contains(&"eikopixel-png".to_string())
+            && deps.contains(&"eikopixel-dib".to_string());
         assert!(
             !both,
             "{sibling} must not import both bitmap formats; found {deps:?}"
         );
     }
-    let emf = declared_deps("claricle-emf");
+    let emf = declared_deps("eikogram-emf");
     assert!(
         emf.iter()
-            .all(|dep| dep != "claricle-png" && dep != "claricle-dib"),
-        "claricle-emf must not depend on another format model; found {emf:?}"
+            .all(|dep| dep != "eikopixel-png" && dep != "eikopixel-dib"),
+        "eikogram-emf must not depend on another format model; found {emf:?}"
     );
 }
