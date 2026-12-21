@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/bin" "$tmp/caller/relative-output" "$tmp/caller/relative-library"
-printf 'fake native library\n' >"$tmp/caller/relative-library/libemf_ffi.so"
+printf 'fake native library\n' >"$tmp/caller/relative-library/libeikogram_emf_ffi.so"
 cat >"$tmp/bin/ruby" <<'RUBY'
 #!/bin/bash
 set -euo pipefail
@@ -44,7 +44,7 @@ case "${1:-}" in
       printf '%s\n' "$revision" >"$TEST_REVISION_RESULT"
     fi
     mkdir -p "$output"
-    : >"$output/emf-1.0.0.gem"
+    : >"$output/eikogram-emf-1.0.0.gem"
     ;;
   */check_native_package|*/native_install_smoke)
     ;;
@@ -80,7 +80,7 @@ run_case() {
   local script=$1 expected_status=$2 revision_mode=${3:-override} caller="$tmp/caller"
   local expected_out="$caller/relative-output/real"
   local expected_home="$expected_out/gem-home"
-  local expected_library="$caller/relative-library/libemf_ffi.so"
+  local expected_library="$caller/relative-library/libeikogram_emf_ffi.so"
   local expected_revision=github-sha-fixture
   local result
   if [[ "$revision_mode" == override ]]; then expected_revision=release-sha-fixture; fi
@@ -96,7 +96,7 @@ run_case() {
     export GITHUB_SHA=github-sha-fixture
     unset EMF_RELEASE_REVISION
     if [[ "$revision_mode" == override ]]; then export EMF_RELEASE_REVISION=release-sha-fixture; fi
-    EMF_REAL_LIBRARY=relative-library/libemf_ffi.so bash "$script" fake-target ruby relative-output
+    EMF_REAL_LIBRARY=relative-library/libeikogram_emf_ffi.so bash "$script" fake-target ruby relative-output
   ) >"$tmp/run.log" 2>&1; then
     result=0
   else

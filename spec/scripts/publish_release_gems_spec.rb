@@ -32,9 +32,9 @@ RSpec.describe "script/publish_release_gems" do
     when "fetch"
       File.open(File.join(state, "calls.log"), "a") { |f| f.puts args.join(" ") }
       platform = args.include?("--platform") ? "-#{args[args.index('--platform') + 1]}" : ""
-      name = "emf-#{args[args.index('--version') + 1]}#{platform}.gem"
+      name = "eikogram-emf-#{args[args.index('--version') + 1]}#{platform}.gem"
       remote = File.join(state, "#{name}.remote")
-      abort "ERROR:  Could not find a valid gem 'emf'" unless File.exist?(remote)
+      abort "ERROR:  Could not find a valid gem 'eikogram-emf'" unless File.exist?(remote)
       File.write(name, File.read(remote))
       puts "Downloaded #{name.delete_suffix('.gem')}"
     end
@@ -70,63 +70,63 @@ RSpec.describe "script/publish_release_gems" do
   def calls = File.exist?(File.join(@state, "calls.log")) ? File.readlines(File.join(@state, "calls.log"), chomp: true) : []
 
   it "pushes every gem when all versions are new" do
-    add_gem("emf-1.0.0.gem", push: "ok")
-    add_gem("emf-1.0.0-arm64-darwin.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0-arm64-darwin.gem", push: "ok")
     status, out, = publish
     expect(status).to eq(0)
-    expect(out).to include("pushed emf-1.0.0.gem", "pushed emf-1.0.0-arm64-darwin.gem", "published 2 gems")
-    expect(calls).to eq(["push emf-1.0.0-arm64-darwin.gem", "push emf-1.0.0.gem"])
+    expect(out).to include("pushed eikogram-emf-1.0.0.gem", "pushed eikogram-emf-1.0.0-arm64-darwin.gem", "published 2 gems")
+    expect(calls).to eq(["push eikogram-emf-1.0.0-arm64-darwin.gem", "push eikogram-emf-1.0.0.gem"])
   end
 
   it "continues and reports a gem already published with identical bytes" do
-    add_gem("emf-1.0.0-arm64-darwin.gem", push: "exists", remote: "local bytes of emf-1.0.0-arm64-darwin.gem")
-    add_gem("emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0-arm64-darwin.gem", push: "exists", remote: "local bytes of eikogram-emf-1.0.0-arm64-darwin.gem")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
     status, out, = publish
     expect(status).to eq(0)
-    expect(out).to include("already published, identical: emf-1.0.0-arm64-darwin.gem", "pushed emf-1.0.0.gem")
-    expect(calls).to include("emf --version 1.0.0 --prerelease --platform arm64-darwin")
+    expect(out).to include("already published, identical: eikogram-emf-1.0.0-arm64-darwin.gem", "pushed eikogram-emf-1.0.0.gem")
+    expect(calls).to include("eikogram-emf --version 1.0.0 --prerelease --platform arm64-darwin")
   end
 
   it "fetches the source gem without a platform" do
-    add_gem("emf-1.0.0.gem", push: "exists", remote: "local bytes of emf-1.0.0.gem")
+    add_gem("eikogram-emf-1.0.0.gem", push: "exists", remote: "local bytes of eikogram-emf-1.0.0.gem")
     status, = publish
     expect(status).to eq(0)
-    expect(calls).to include("emf --version 1.0.0 --prerelease")
+    expect(calls).to include("eikogram-emf --version 1.0.0 --prerelease")
   end
 
   it "fails when the published gem has different bytes" do
-    add_gem("emf-1.0.0-arm64-darwin.gem", push: "exists", remote: "someone else's bytes")
-    add_gem("emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0-arm64-darwin.gem", push: "exists", remote: "someone else's bytes")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
     status, _out, err = publish
     expect(status).to eq(1)
-    expect(err).to match(/emf-1\.0\.0-arm64-darwin\.gem is already published with different bytes/)
-    expect(calls).not_to include("push emf-1.0.0.gem")
+    expect(err).to match(/eikogram-emf-1\.0\.0-arm64-darwin\.gem is already published with different bytes/)
+    expect(calls).not_to include("push eikogram-emf-1.0.0.gem")
   end
 
   it "fails when the published gem cannot be fetched back" do
-    add_gem("emf-1.0.0.gem", push: "exists")
+    add_gem("eikogram-emf-1.0.0.gem", push: "exists")
     status, _out, err = publish
     expect(status).to eq(1)
     expect(err).to match(/already published but could not be fetched back/)
   end
 
   it "fails on any other push error" do
-    add_gem("emf-1.0.0.gem", push: "network down")
+    add_gem("eikogram-emf-1.0.0.gem", push: "network down")
     status, _out, err = publish
     expect(status).to eq(1)
-    expect(err).to match(/gem push emf-1\.0\.0\.gem failed:.*network down/m)
-    expect(calls).to eq(["push emf-1.0.0.gem"])
+    expect(err).to match(/gem push eikogram-emf-1\.0\.0\.gem failed:.*network down/m)
+    expect(calls).to eq(["push eikogram-emf-1.0.0.gem"])
   end
 
   it "stops at the first failure and reports what was already published" do
-    add_gem("emf-1.0.0-arm64-darwin.gem", push: "ok")
-    add_gem("emf-1.0.0-x86_64-linux-gnu.gem", push: "boom")
-    add_gem("emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0-arm64-darwin.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0-x86_64-linux-gnu.gem", push: "boom")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
     status, out, err = publish
     expect(status).to eq(1)
-    expect(out).to include("pushed emf-1.0.0-arm64-darwin.gem")
-    expect(err).to include("published or already identical before the failure: emf-1.0.0-arm64-darwin.gem")
-    expect(calls).to eq(["push emf-1.0.0-arm64-darwin.gem", "push emf-1.0.0-x86_64-linux-gnu.gem"])
+    expect(out).to include("pushed eikogram-emf-1.0.0-arm64-darwin.gem")
+    expect(err).to include("published or already identical before the failure: eikogram-emf-1.0.0-arm64-darwin.gem")
+    expect(calls).to eq(["push eikogram-emf-1.0.0-arm64-darwin.gem", "push eikogram-emf-1.0.0-x86_64-linux-gnu.gem"])
   end
 
   it "fails on an empty directory" do
@@ -136,47 +136,47 @@ RSpec.describe "script/publish_release_gems" do
   end
 
   it "rejects modified bytes in any gem before attempting the first push" do
-    add_gem("emf-1.0.0-arm64-darwin.gem", push: "ok")
-    add_gem("emf-1.0.0.gem", push: "ok")
-    File.write(File.join(@gems, "emf-1.0.0.gem"), "tampered after verification")
+    add_gem("eikogram-emf-1.0.0-arm64-darwin.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
+    File.write(File.join(@gems, "eikogram-emf-1.0.0.gem"), "tampered after verification")
     status, _out, err = publish
-    expect([status, err, calls]).to match([1, /sha256 mismatch.*emf-1.0.0.gem/, []])
+    expect([status, err, calls]).to match([1, /sha256 mismatch.*eikogram-emf-1.0.0.gem/, []])
   end
 
   it "requires the verified checksum manifest before pushing" do
-    add_gem("emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
     FileUtils.rm(File.join(@gems, "SHA256SUMS"))
     status, _out, err = publish
     expect([status, err, calls]).to match([1, /missing SHA256SUMS/, []])
   end
 
   it "rejects an extra gem absent from the verified manifest" do
-    add_gem("emf-1.0.0.gem", push: "ok")
-    File.write(File.join(@gems, "emf-2.0.0.gem"), "unverified")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
+    File.write(File.join(@gems, "eikogram-emf-2.0.0.gem"), "unverified")
     status, _out, err = publish
-    expect([status, err, calls]).to match([1, /checksum inventory.*emf-2.0.0.gem/, []])
+    expect([status, err, calls]).to match([1, /checksum inventory.*eikogram-emf-2.0.0.gem/, []])
   end
 
   it "rejects a missing gem from the verified manifest" do
-    add_gem("emf-1.0.0.gem", push: "ok")
-    add_gem("emf-1.0.0-arm64-darwin.gem", push: "ok")
-    FileUtils.rm(File.join(@gems, "emf-1.0.0-arm64-darwin.gem"))
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0-arm64-darwin.gem", push: "ok")
+    FileUtils.rm(File.join(@gems, "eikogram-emf-1.0.0-arm64-darwin.gem"))
     status, _out, err = publish
-    expect([status, err, calls]).to match([1, /checksum inventory.*emf-1.0.0-arm64-darwin.gem/, []])
+    expect([status, err, calls]).to match([1, /checksum inventory.*eikogram-emf-1.0.0-arm64-darwin.gem/, []])
   end
 
   it "rejects duplicate checksum entries before pushing" do
-    add_gem("emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
     manifest = File.join(@gems, "SHA256SUMS")
     File.write(manifest, File.read(manifest) * 2)
     status, _out, err = publish
-    expect([status, err, calls]).to match([1, /duplicate checksum.*emf-1.0.0.gem/, []])
+    expect([status, err, calls]).to match([1, /duplicate checksum.*eikogram-emf-1.0.0.gem/, []])
   end
 
   it "rejects checksum paths outside the flat verified directory" do
-    add_gem("emf-1.0.0.gem", push: "ok")
+    add_gem("eikogram-emf-1.0.0.gem", push: "ok")
     manifest = File.join(@gems, "SHA256SUMS")
-    File.write(manifest, File.read(manifest).sub("  emf-", "  ../emf-"))
+    File.write(manifest, File.read(manifest).sub("  eikogram-emf-", "  ../eikogram-emf-"))
     status, _out, err = publish
     expect([status, err, calls]).to match([1, /invalid SHA256SUMS entry/, []])
   end

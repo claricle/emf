@@ -14,7 +14,7 @@ on:
       - spec/fixtures/simple/image1.emf
       - Gemfile
       - Gemfile.lock
-      - emf.gemspec
+      - eikogram-emf.gemspec
       - emf-rs/**
   pull_request:
     paths:
@@ -28,7 +28,7 @@ on:
       - spec/fixtures/simple/image1.emf
       - Gemfile
       - Gemfile.lock
-      - emf.gemspec
+      - eikogram-emf.gemspec
       - emf-rs/**
   workflow_dispatch:
 
@@ -56,7 +56,7 @@ jobs:
 
       - name: Build release native library
         timeout-minutes: 15
-        run: timeout 900s cargo build --release --locked -p emf-ffi --manifest-path emf-rs/Cargo.toml
+        run: timeout 900s cargo build --release --locked -p eikogram-emf-ffi --manifest-path emf-rs/Cargo.toml
 
       - name: Run forced Ruby and native parser benchmarks
         timeout-minutes: 22
@@ -93,7 +93,7 @@ jobs:
             --warmups 1 --cold-runs 1 --timeout 60 --rss-limit-mb 2048 \
             --output tmp/bench/parser-ruby.json
           ruby_status=$?
-          EMF_NATIVE_LIBRARY="$GITHUB_WORKSPACE/emf-rs/target/release/libemf_ffi.so" \
+          EMF_NATIVE_LIBRARY="$GITHUB_WORKSPACE/emf-rs/target/release/libeikogram_emf_ffi.so" \
             timeout 600s bundle exec ruby bench/parser.rb \
             --manifest tmp/bench/manifest-v2.json --backend native \
             --fixture spec/fixtures/simple/image1.emf --iterations 3 \

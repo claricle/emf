@@ -13,10 +13,10 @@ members = ["."]
 
 [dependencies]
 libfuzzer-sys = "=0.4.10"
-claricle-emf = { path = "../crates/claricle-emf" }
-emf-ffi = { path = "../crates/emf-ffi" }
-claricle-dib = { path = "../crates/claricle-dib" }
-claricle-png = { path = "../crates/claricle-png" }
+eikogram-emf = { path = "../crates/eikogram-emf" }
+eikogram-emf-ffi = { path = "../crates/eikogram-emf-ffi" }
+eikopixel-dib = { path = "../crates/eikopixel-dib" }
+eikopixel-png = { path = "../crates/eikopixel-png" }
 
 [[bin]]
 name = "parse"

@@ -60,7 +60,7 @@ case "${1:-}" in
       if [[ "$1" == --output ]]; then output=$2; shift 2; else shift; fi
     done
     mkdir -p "$output"
-    : >"$output/emf-1.0.0.gem"
+    : >"$output/eikogram-emf-1.0.0.gem"
     ;;
   */load.rb|*/platform_gem.rb|*/check_native_package|*/native_install_smoke) ;;
   *) echo "unexpected fake Ruby invocation: $*" >&2; exit 2 ;;

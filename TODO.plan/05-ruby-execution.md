@@ -15,14 +15,14 @@ wire hydration and native ownership; the steps below identify where to apply it.
 
 | Existing path | Current responsibility | Planned treatment |
 | --- | --- | --- |
-| `lib/emf.rb` | Public parse/file/serialize/detection dispatch, autoloads and shared BinData primitives | Add internal backend dispatch while retaining entry points and binary file semantics |
-| `lib/emf/detector.rb` | EMF and standard/placeable WMF detection | Preserve detection symbols, boundaries and errors through the public API |
-| `lib/emf/emr/parser.rb` | Ruby EMF decoding, recovery, record wrapping and raw EMF+ extraction | Retain as selectable fallback and parity oracle; avoid calling it to reconstruct native results |
-| `lib/emf/emr/serializer.rb` | Header conversion, live wire bytes and trailing bytes | Preserve Ruby serialization and support mixed Ruby/native records through the shared model contract |
-| `lib/emf/model/emr/records.rb` | `WireAdapter` identity, wire access, equality, hash and visitor entry | Make lazy native construction compatible with these existing observations |
-| `lib/emf/model/emr/header.rb` | Header fields and `from_wire`/`to_wire` conversion | Construct compatible native results without losing optional layout or retained bytes |
-| `lib/emf/model/metafile.rb` | Enumerable document with frozen record/error arrays and trailing bytes | Retain classes, container behavior and raw EMF+ representation |
-| `lib/emf/visitors/dump.rb`, `lib/emf/visitors/stats.rb` | Human-readable and record statistics consumers | Preserve dispatch, field access and output with either backend |
+| `lib/eikogram/emf.rb` | Public parse/file/serialize/detection dispatch, autoloads and shared BinData primitives | Add internal backend dispatch while retaining entry points and binary file semantics |
+| `lib/eikogram/emf/detector.rb` | EMF and standard/placeable WMF detection | Preserve detection symbols, boundaries and errors through the public API |
+| `lib/eikogram/emf/emr/parser.rb` | Ruby EMF decoding, recovery, record wrapping and raw EMF+ extraction | Retain as selectable fallback and parity oracle; avoid calling it to reconstruct native results |
+| `lib/eikogram/emf/emr/serializer.rb` | Header conversion, live wire bytes and trailing bytes | Preserve Ruby serialization and support mixed Ruby/native records through the shared model contract |
+| `lib/eikogram/emf/model/emr/records.rb` | `WireAdapter` identity, wire access, equality, hash and visitor entry | Make lazy native construction compatible with these existing observations |
+| `lib/eikogram/emf/model/emr/header.rb` | Header fields and `from_wire`/`to_wire` conversion | Construct compatible native results without losing optional layout or retained bytes |
+| `lib/eikogram/emf/model/metafile.rb` | Enumerable document with frozen record/error arrays and trailing bytes | Retain classes, container behavior and raw EMF+ representation |
+| `lib/eikogram/emf/visitors/dump.rb`, `lib/eikogram/emf/visitors/stats.rb` | Human-readable and record statistics consumers | Preserve dispatch, field access and output with either backend |
 | `exe/emf` | Info, dump, validate, stats and round-trip commands | Exercise existing commands against both backends, preserving output and exit status |
 
 ## Ordered work
@@ -41,13 +41,13 @@ precedes the native slice and can proceed without any Rust files.
 
 ### R2 — Add dispatch and availability policy
 
-Introduce `lib/emf/backend.rb`, the native autoload entry and loader paths listed
-in package 05. Route public parsing and serialization in `lib/emf.rb` through the
+Introduce `lib/eikogram/emf/backend.rb`, the native autoload entry and loader paths listed
+in package 05. Route public parsing and serialization in `lib/eikogram/emf.rb` through the
 selection layer without changing format detection or file I/O contracts. Retain
 the existing eager BinData primitive registration: native records still need
 actual BinData compatibility objects. This plan does not remove that dependency.
 
-Use fresh processes in proposed `spec/emf/native/backend_spec.rb` for environment
+Use fresh processes in proposed `spec/eikogram/emf/native/backend_spec.rb` for environment
 selection and loader failures. Assert that requiring `emf` with forced Ruby does
 not load Fiddle or the native loader, then prove parsing and serialization still
 work. Compare loaded features before/after the call. Auto selection may fall back
@@ -61,13 +61,13 @@ assets leave the Ruby path usable, and forced native fails clearly when absent.
 ### R3 — Adapt the first native result to existing Ruby objects
 
 After the header/fixed/variable/raw/EOF/trailing core and ABI slice exists, add
-`lib/emf/native/backend.rb` and `lib/emf/native/model.rb`. Construct existing
+`lib/eikogram/emf/native/backend.rb` and `lib/eikogram/emf/native/model.rb`. Construct existing
 metafile/header/record objects and ordered error objects. Refactor direct `@wire`
 reads in `WireAdapter` coherently with lazy access; retain repeated wire identity,
 class, equality/hash, inspect, visitors and offsets. Keep record ownership alive
 when callers retain a record after releasing the metafile.
 
-Add assertions in `spec/emf/backend_parity_spec.rb` and existing model/visitor
+Add assertions in `spec/eikogram/emf/backend_parity_spec.rb` and existing model/visitor
 specs for retained records, repeated traversal, GC stress and exceptions during
 construction. Assert cleanup exactly once and ensure temporary handles are freed
 on failed conversion. Measure full wire traversal before expanding record groups.
@@ -77,11 +77,11 @@ public model, and its complete consumption cost supports the chosen adaptation.
 
 ### R4 — Preserve serialization after edits
 
-Apply the hybrid serialization policy from package 05 to `Emf.serialize` and the
+Apply the hybrid serialization policy from package 05 to `Eikogram::Emf.serialize` and the
 native backend. Exposed wires serialize from their current cached BinData object;
 unexposed records may reuse preserved native bytes. Keep existing Ruby models and
 mixed record collections serializable. Retain the unsupported-model error and
-header/trailing-byte behavior of `lib/emf/emr/serializer.rb`.
+header/trailing-byte behavior of `lib/eikogram/emf/emr/serializer.rb`.
 
 Assert scalar edits, nested-array edits, unchanged sibling bytes, header
 conversion, unknown records and reparsed output in the parity harness. Include
@@ -111,9 +111,9 @@ their results, and required platform/backend evidence is linked in
 After proposed specs and the native library exist, run from the repository root:
 
 ```sh
-EMF_BACKEND=ruby bundle exec rspec spec/emf/backend_parity_spec.rb spec/emf/native/backend_spec.rb spec/emf/model spec/emf/detector_spec.rb spec/emf/visitors_spec.rb spec/emf/cli_spec.rb spec/emf/round_trip_spec.rb
-EMF_BACKEND=native bundle exec rspec spec/emf/backend_parity_spec.rb spec/emf/native/backend_spec.rb spec/emf/model spec/emf/detector_spec.rb spec/emf/visitors_spec.rb spec/emf/cli_spec.rb spec/emf/round_trip_spec.rb
-EMF_BACKEND=auto bundle exec rspec spec/emf/native/backend_spec.rb
+EMF_BACKEND=ruby bundle exec rspec spec/eikogram/emf/backend_parity_spec.rb spec/eikogram/emf/native/backend_spec.rb spec/eikogram/emf/model spec/eikogram/emf/detector_spec.rb spec/eikogram/emf/visitors_spec.rb spec/eikogram/emf/cli_spec.rb spec/eikogram/emf/round_trip_spec.rb
+EMF_BACKEND=native bundle exec rspec spec/eikogram/emf/backend_parity_spec.rb spec/eikogram/emf/native/backend_spec.rb spec/eikogram/emf/model spec/eikogram/emf/detector_spec.rb spec/eikogram/emf/visitors_spec.rb spec/eikogram/emf/cli_spec.rb spec/eikogram/emf/round_trip_spec.rb
+EMF_BACKEND=auto bundle exec rspec spec/eikogram/emf/native/backend_spec.rb
 ```
 
 The selection spec sets each case's subprocess environment explicitly, independent
@@ -126,8 +126,8 @@ this planning PR has not implemented or run them.
 
 Backend selection, setup-only fallback, direct native model hydration and lazy
 mutable wires are implemented. Preservation controls in
-`spec/emf/backend_parity_spec.rb`, `spec/emf/native/backend_spec.rb`,
-`spec/emf/native/adapter_spec.rb` and `spec/emf/native/lazy_wire_spec.rb` exercise
+`spec/eikogram/emf/backend_parity_spec.rb`, `spec/eikogram/emf/native/backend_spec.rb`,
+`spec/eikogram/emf/native/adapter_spec.rb` and `spec/eikogram/emf/native/lazy_wire_spec.rb` exercise
 these contracts. They do not establish every R1–R5 exit condition.
 
 PR #33 adds compatible classes for the remaining registered opaque record

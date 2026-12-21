@@ -87,7 +87,7 @@ class NativeInstallSmoke
   def skip = puts "skipped: #{@platform} does not match #{Gem::Platform.local}"
 
   def version
-    gems = Dir.glob(File.join(@directory, "emf-*.gem"))
+    gems = Dir.glob(File.join(@directory, "eikogram-emf-*.gem"))
     fail!("no emf .gem files in #{@directory}") if gems.empty?
     Gem::Package.new(gems.first).spec.version.to_s
   end
@@ -95,14 +95,14 @@ class NativeInstallSmoke
   def install(home)
     env = CLEAN_ENV.merge("GEM_HOME" => home, "GEM_PATH" => [home, Gem.default_dir].join(File::PATH_SEPARATOR))
     cmd = [RbConfig.ruby, "-rrubygems/gem_runner", "-e", "Gem::GemRunner.new.run(ARGV)",
-           "install", "emf", "--version", version, "--local", "--no-document"]
+           "install", "eikogram-emf", "--version", version, "--local", "--no-document"]
     cmd << "--ignore-dependencies" unless @resolve_dependencies
     out, status = Open3.capture2e(env, *cmd, chdir: @directory)
     fail!("gem install failed: #{out}") unless status.success?
   end
 
   def installed_spec(home)
-    paths = Dir.glob(File.join(home, "specifications", "emf-*.gemspec"))
+    paths = Dir.glob(File.join(home, "specifications", "eikogram-emf-*.gemspec"))
     fail!("expected one installed emf, found #{paths.size}") unless paths.size == 1
     Gem::Specification.load(paths.first)
   end
@@ -110,12 +110,12 @@ class NativeInstallSmoke
   def check_selection(spec, home)
     fail!("RubyGems installed the #{spec.platform} gem, expected #{@platform}") unless spec.platform.to_s == @platform
     fail!("installed gem declares extensions") unless spec.extensions.empty?
-    fail!("installed gem has a build directory") if Dir.glob(File.join(home, "extensions", "*", "*", "emf-*")).any?
+    fail!("installed gem has a build directory") if Dir.glob(File.join(home, "extensions", "*", "*", "eikogram-emf-*")).any?
     fail!("bindata dependency missing from installed spec") unless spec.runtime_dependencies.any? { |d| d.name == "bindata" }
   end
 
   def check_library(spec)
-    manifest_path = File.join(spec.full_gem_path, "lib/emf/native/platforms.json")
+    manifest_path = File.join(spec.full_gem_path, "lib/eikogram/emf/native/platforms.json")
     if @platform == "ruby"
       fail!("source gem installed a native manifest") if File.exist?(manifest_path)
       return
@@ -124,7 +124,7 @@ class NativeInstallSmoke
   end
 
   def check_abi(spec, manifest)
-    path = File.join(spec.full_gem_path, "lib/emf/native", @platform, manifest.fetch("library"))
+    path = File.join(spec.full_gem_path, "lib/eikogram/emf/native", @platform, manifest.fetch("library"))
     fail!("installed library missing: #{path}") unless File.file?(path)
     fail!("installed library sha256 mismatch: #{path}") unless Digest::SHA256.file(path).hexdigest == manifest.fetch("sha256")
     actual = abi_version(path)

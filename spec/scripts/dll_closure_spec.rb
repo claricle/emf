@@ -43,7 +43,7 @@ RSpec.describe DllClosure do
   end
 
   def write_dll(names, **options)
-    File.join(@directory, "emf_ffi.dll").tap { |path| File.binwrite(path, pe_with_imports(names, **options)) }
+    File.join(@directory, "eikogram_emf_ffi.dll").tap { |path| File.binwrite(path, pe_with_imports(names, **options)) }
   end
 
   def write_sibling(name, imports)
@@ -85,7 +85,7 @@ RSpec.describe DllClosure do
 
   it "terminates on import cycles between shipped DLLs" do
     dll = write_dll(%w[b.dll])
-    write_sibling("b.dll", %w[EMF_FFI.dll])
+    write_sibling("b.dll", %w[EIKOGRAM_EMF_FFI.dll])
 
     expect(described_class.missing(dll)).to eq([])
   end
