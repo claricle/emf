@@ -10,8 +10,8 @@ module Emf
     #   JSON.generate(report.to_h)
     #
     # Entries keep file order within each layer: the EMF header (offset 0) and the
-    # EMR records, or the WMF records, then the EMF+ records of an EMF+ file. The
-    # WMF header has no ledger entry and is not reported. `format` is the ledger
+    # EMR records, or the WMF headers (PlaceableHeader at 0 when present, then
+    # Header) and WMF records, then the EMF+ records of an EMF+ file. `format` is the ledger
     # group ("wmf", "emf" or "emf_plus"); `offset` is the record's absolute file
     # offset (nil for an EMF+ record of a hand-built metafile). A record the
     # ledger does not list has status "unknown" and reason UNLISTED; it never
@@ -57,11 +57,20 @@ module Emf
       private
 
       def walk(metafile)
-        return metafile.records.map { |record| ["wmf", short_name(record), record.offset] } if metafile.format == :wmf
+        if metafile.format == :wmf
+          return wmf_headers(metafile.header) + metafile.records.map { |record| ["wmf", short_name(record), record.offset] }
+        end
 
         [["emf", "Header", 0]] +
           metafile.records.map { |record| ["emf", emr_name(record), record.offset] } +
           emf_plus(metafile.emf_plus_stream)
+      end
+
+      # The optional placeable header comes first; the standard header follows it.
+      def wmf_headers(header)
+        return [["wmf", "Header", 0]] unless header.placeable
+
+        [["wmf", "PlaceableHeader", 0], ["wmf", "Header", Wmf::Binary::PLACEABLE_BYTES]]
       end
 
       # Recovery keeps a record's original type ID even when its wire is Raw.

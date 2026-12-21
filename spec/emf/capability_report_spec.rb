@@ -40,16 +40,27 @@ RSpec.describe Emf::Capability::Report do
 
   %i[svg raster].each do |target|
     context "with target #{target}" do
-      # standard-line.wmf: MoveTo, an unregistered 0x7FFE record, LineTo and EOF after the 18-byte header.
-      it "reports every WMF record as dropped" do
+      # standard-line.wmf: the 18-byte header, then MoveTo, an unregistered 0x7FFE record, LineTo and EOF.
+      it "reports the WMF header and every WMF record as dropped" do
         report = described_class.call(fixture("wmf", "standard-line.wmf"), target: target)
 
         expect(report).to have_attributes(target: target.to_s, format: "wmf")
-        expect(rows(report)).to eq([["MoveTo", 18, "dropped"], ["UnknownRecord", 28, "dropped"],
+        expect(rows(report)).to eq([["Header", 0, "dropped"], ["MoveTo", 18, "dropped"], ["UnknownRecord", 28, "dropped"],
                                     ["LineTo", 38, "dropped"], ["Eof", 48, "dropped"]])
         expect(report.entries.map(&:format).uniq).to eq(["wmf"])
         expect(report.entries.map(&:reason).uniq).to eq([wmf_reason])
-        expect(report.totals).to eq(totals(dropped: 4))
+        expect(report.totals).to eq(totals(dropped: 5))
+      end
+
+      # placeable-line.wmf: the 22-byte placeable header, the 18-byte header, then the same four records at 40.
+      it "reports the placeable header before the WMF header" do
+        report = described_class.call(fixture("wmf", "placeable-line.wmf"), target: target)
+
+        expect(rows(report)).to eq([["PlaceableHeader", 0, "dropped"], ["Header", 22, "dropped"],
+                                    ["MoveTo", 40, "dropped"], ["UnknownRecord", 50, "dropped"],
+                                    ["LineTo", 60, "dropped"], ["Eof", 70, "dropped"]])
+        expect(report.entries.first.reason).to eq(Emf::Capability.lookup(:wmf, :PlaceableHeader, target)["reason"])
+        expect(report.totals).to eq(totals(dropped: 6))
       end
 
       # test-030.emf: a 128-byte header, ten 12-byte EMR_SELECTOBJECT records and EMR_EOF.
