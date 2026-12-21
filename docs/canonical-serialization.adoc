@@ -37,30 +37,46 @@ Status labels used below:
 |Field |Canonical value |Status
 
 |`nBytes`
-|Total byte length of the output stream.
-|Target
+|Byte length of the header record and every record through `EMR_EOF`. Bytes
+ after `EMR_EOF` (`Metafile#trailing`) are written but not counted.
+|Implemented
 
 |`nRecords`
 |Number of records written, including the header and `EMR_EOF`.
-|Target
+|Implemented
 
 |`nHandles`
-|One more than the highest object-table index selected or created by any
- record (index 0 is reserved).
-|Target
+|One more than the highest object-table index created, selected, deleted or
+ otherwise named by any record (index 0 is reserved; stock objects, with the
+ high bit set, are not in the table). `1` when no record names an object. An
+ index that does not fit the 16-bit field raises `SerializeError`.
+|Implemented
 
 |`nSize` (header record size)
-|Size of the header record as written, including description and pixel format
- data.
-|Target
+|Size of the header record as written, including description, pixel format
+ data and opaque gaps.
+|Implemented
 
 |`nDescription`, `offDescription`
-|Recomputed from the description actually stored; `0`/`0` when there is none.
-|Target
+|Recomputed from the description actually stored after the 88-byte fixed
+ part; `0`/`0` when there is none (including a stale offset or a range that
+ leaves the record).
+|Implemented
 |===
 
-Currently the EMF serializer writes the header's stored `to_wire` values
-unchanged.
+`Emf::Emr::Serializer.call(metafile, canonical: true)` recomputes these
+fields. Without `canonical: true` (the default, and what `Emf.serialize` uses)
+the serializer still writes the header's stored `to_wire` values unchanged, so
+existing byte-for-byte round trips of non-canonical input are unaffected.
+
+An unedited description stays where it was read. When the model's description
+differs from the stored one (a `Header` built with `description:`), it is
+written as UTF-16LE with a NUL terminator, NUL-padded to a multiple of 4
+bytes. It replaces the stored description bytes in place, or is appended
+after the existing header bytes when none was stored. `offPixelFormat` moves
+with it when the pixel format data follows the description. The record is
+zero-padded to 4 bytes. An empty description removes the stored bytes and
+writes `0`/`0`.
 
 === Padding and reserved bytes
 
@@ -80,7 +96,7 @@ Status: Target.
 * Bytes between the fixed header fields and the description / pixel format
   data, and any header extension beyond the sizes the library decodes
   (`Header#trailing`), are *kept verbatim*. They are counted in `nSize` and
-  `nBytes`.
+  `nBytes`. *Implemented* (`canonical: true`).
 * *OPEN:* whether canonical mode may drop trailing bytes and opaque header gaps
   (a "strip" mode) instead of keeping them. Default until decided: keep.
 
