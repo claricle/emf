@@ -78,7 +78,7 @@
     },
     {
       "path": "spec/fixtures/emf-color-text/palette.emf",
-      "sha256": "8c22d53ffc908a37531e24696d4d30373dd87f007d844a838648660aee0b69cb",
+      "sha256": "0f506f1449c006f62f0d6eb04070d675b0a9b857caa6af0dc43aef473452d18b",
       "size_bytes": 956,
       "expected_format": "emf",
       "provenance": "synthetic",

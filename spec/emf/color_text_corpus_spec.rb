@@ -58,6 +58,27 @@ RSpec.describe "Colour- and text-critical EMF corpus" do
     end
   end
 
+  # LogPaletteEntry bytes as GDI writes them: Windows PALETTEENTRY order (red, green, blue,
+  # flags). The real fixture test-164.emf anchors that order: its 16-entry palette only reads as
+  # the VGA colours (black, maroon, green, olive, navy, purple, ...) that way.
+  palette_entries = lambda do |bytes|
+    record = Emf.parse(bytes).records.find { |r| r.type_id == 49 } # EMR_CREATEPALETTE
+    count = bytes.unpack1("v", offset: record.offset + 14)
+    (0...count).map { |i| bytes.unpack("C4", offset: record.offset + 16 + (i * 4)) }
+  end
+
+  it "reads the real corpus palette as VGA colours in PALETTEENTRY byte order" do
+    vga = palette_entries.call(File.binread(File.expand_path("../fixtures/emf/test-164.emf", __dir__)))
+    expect(vga.first(6)).to eq([[0, 0, 0, 0], [128, 0, 0, 0], [0, 128, 0, 0],
+                                [128, 128, 0, 0], [0, 0, 128, 0], [128, 0, 128, 0]])
+  end
+
+  it "stores palette.emf's entries in the same byte order, so they decode to the intended colours" do
+    entries = palette_entries.call(File.binread(File.join(directory, "palette.emf")))
+    expect(entries).to eq([[255, 0, 0, 0], [0, 160, 0, 0], [0, 0, 255, 0],
+                           [255, 200, 0, 0], [128, 0, 128, 0], [0, 200, 200, 0]])
+  end
+
   it "keeps the glyph-index and Unicode text cases distinct" do
     glyphs = File.binread(File.join(directory, "text-glyph-index.emf"))
     texts = Emf.parse(glyphs).records.select { |record| record.type_id == 84 }

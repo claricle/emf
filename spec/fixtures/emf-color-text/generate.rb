@@ -171,9 +171,11 @@ module EmfColorText
     preamble(emf)
     entries = [[255, 0, 0], [0, 160, 0], [0, 0, 255], [255, 200, 0], [128, 0, 128], [0, 200, 200]]
     pal = emf.handle
-    # LogPaletteEntry per MS-EMF 2.2.18: Reserved, Blue, Green, Red.
+    # LogPaletteEntry bytes in the order GDI writes them, Windows PALETTEENTRY (red, green, blue,
+    # flags). MS-EMF 2.2.18 draws the fields as Reserved, Blue, Green, Red, but real files such as
+    # spec/fixtures/emf/test-164.emf (a VGA palette) carry red first.
     emf.record(49, [pal, 0x0300, entries.size].pack("Vvv") +
-                   entries.map { |r, g, b| [0, b, g, r].pack("C4") }.join)
+                   entries.map { |r, g, b| [r, g, b, 0].pack("C4") }.join)
     emf.record(48, [pal].pack("V"))
     emf.record(52)
     entries.each_index do |i|

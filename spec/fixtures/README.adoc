@@ -68,8 +68,8 @@ All cases share one frame: 400 x 300 logical units in `MM_TEXT` on a reference d
 |`EMR_GRADIENTFILL` in `GRADIENT_FILL_TRIANGLE`: two triangles over four red, green, blue and yellow vertices.
 |`mono-pattern-brush.emf` |500 |`b9f6def1890b3ca7f27c9b60d0b6587c0605febca3689dcbc41849b7f27f0e0e`
 |`EMR_CREATEMONOBRUSH`: one 1 bpp 8 x 8 brush painted under two text/background colour pairs with `OPAQUE` background mode.
-|`palette.emf` |956 |`8c22d53ffc908a37531e24696d4d30373dd87f007d844a838648660aee0b69cb`
-|`EMR_CREATEPALETTE`, `EMR_SELECTPALETTE` and `EMR_REALIZEPALETTE`, then brushes coloured by `PALETTEINDEX` (0x01) and `PALETTERGB` (0x02) COLORREFs. Entries follow MS-EMF 2.2.18 (Reserved, Blue, Green, Red).
+|`palette.emf` |956 |`0f506f1449c006f62f0d6eb04070d675b0a9b857caa6af0dc43aef473452d18b`
+|`EMR_CREATEPALETTE`, `EMR_SELECTPALETTE` and `EMR_REALIZEPALETTE`, then brushes coloured by `PALETTEINDEX` (0x01) and `PALETTERGB` (0x02) COLORREFs. Entry bytes are in Windows `PALETTEENTRY` order (red, green, blue, flags), the order GDI writes and the real `emf/test-164.emf` palette uses, not the Reserved, Blue, Green, Red field order drawn in MS-EMF 2.2.18. The gem's `Emf::Binary::Types::PaletteEntry` currently reads them as (flags, red, green, blue), so its decoded palette colours for this case are wrong until that reader is fixed.
 |`text-align.emf` |2624 |`d87064b7bf8dfd01c99cd5706a927ab94524b1b0b4cdf040ae0e2bb04b3bf68a`
 |`EMR_SETTEXTALIGN`: left, centre and right by top, baseline and bottom, each at a red cross marking the anchor, then `TA_UPDATECP` from a `MoveTo`.
 |`text-cjk-emoji.emf` |2208 |`a4863507c6171becdd36dee8afd068e5651e93745ea655858e90703993b43332`
