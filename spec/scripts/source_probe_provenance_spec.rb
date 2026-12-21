@@ -33,7 +33,7 @@ RSpec.describe "script/build_native_gem source provenance" do
       end
       Gem::Specification.define_singleton_method(:load) do |_path|
         Gem::Specification.new do |spec|
-          spec.name = "emf"
+          spec.name = "eikogram-emf"
           spec.version = "1.2.3"
           spec.files = ["README.adoc"]
           spec.metadata = { "preserved" => "value" }
@@ -108,7 +108,8 @@ RSpec.describe "script/build_native_gem source provenance" do
       expect([result.last.exitstatus, result[1]]).to eq([0, ""])
       expect(report.fetch("package")).to include("platform" => "x86_64-linux", "metadata" => { "preserved" => "value" })
       expect(report.fetch("package").fetch("files")).to include(
-        "README.adoc", "lib/emf/native/x86_64-linux/Cargo.lock", "lib/emf/native/platforms.json", "lib/emf/native/provenance.json"
+        "README.adoc", "lib/eikogram/emf/native/x86_64-linux/Cargo.lock", "lib/eikogram/emf/native/platforms.json",
+        "lib/eikogram/emf/native/provenance.json"
       )
       expect(report.fetch("writes").fetch("provenance.json")).to include(
         "revision" => "2" * 40, "target" => "x86_64-unknown-linux-gnu", "gem_version" => "1.2.3"

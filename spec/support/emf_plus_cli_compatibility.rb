@@ -24,6 +24,15 @@ module EmfPlusCliCompatibility
     end
   end
 
+  # The historical CLI fixture predates the gem rename: it requires "emf" and
+  # names the module Emf. The shim resolves both to this checkout's renamed gem.
+  COMPAT_SHIM = <<~RUBY
+    # frozen_string_literal: true
+
+    require "eikogram/emf"
+    Emf = Eikogram::Emf unless defined?(Emf)
+  RUBY
+
   module_function
 
   def reference_cli(root, directory)
@@ -42,7 +51,10 @@ module EmfPlusCliCompatibility
     paths = %w[stdout stderr].map { |channel| "#{prefix}.#{channel}" }
     # exec preserves the actual entrypoint, ARGV and exit status, including errors.
     launcher = '$stdout.reopen(ARGV.shift, "wb"); $stderr.reopen(ARGV.shift, "wb"); exec(*ARGV)'
-    invocation = [RbConfig.ruby, "-I#{root}/lib", executable, command, fixture]
+    shim = File.join(File.dirname(prefix), "compat-shim")
+    FileUtils.mkdir_p(shim)
+    File.write(File.join(shim, "emf.rb"), COMPAT_SHIM)
+    invocation = [RbConfig.ruby, "-I#{shim}", "-I#{root}/lib", executable, command, fixture]
     result = Capture.new(paths).call([RbConfig.ruby, "-e", launcher, *paths, *invocation], env: { "EMF_BACKEND" => "ruby" })
     observation = {
       status: result.status.to_s, exit_code: result.exit_code, signal: result.signal, elapsed: result.elapsed,

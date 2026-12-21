@@ -1,18 +1,18 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/claricle-emf",
-    "crates/claricle-png",
-    "crates/claricle-dib",
+    "crates/eikogram-emf",
+    "crates/eikopixel-png",
+    "crates/eikopixel-dib",
     "crates/eikopixel",
-    "crates/emf-ffi",
+    "crates/eikogram-emf-ffi",
 ]
 
 [workspace.package]
 edition = "2021"
 rust-version = "1.73"
 license = "BSD-2-Clause"
-repository = "https://github.com/claricle/emf"
+repository = "https://github.com/eikogram/eikogram-emf-ruby"
 
 [profile.release]
 overflow-checks = true

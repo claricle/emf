@@ -1,0 +1,18 @@
+[package]
+name = "eikopixel-png"
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Eikogram PNG chunk-tree model: strict decode, pixel surface, and byte-faithful serializer"
+
+[dependencies]
+# Stock zlib (vendored static build) — the deflate/inflate codec. Byte parity
+# with the Ruby ground truth (libpng + zlib) requires the reference zlib
+# implementation; every other part of PNG emission is implemented here.
+libz-sys = "1.1"
+eikopixel = { path = "../eikopixel", version = "0.1.0" }
+
+[dev-dependencies]
+serde_json = "1"

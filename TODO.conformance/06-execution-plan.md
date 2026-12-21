@@ -18,7 +18,7 @@ outside lens ownership.
 
 | ID | Status | Owner | Work item and output | Depends on | Effort |
 | --- | --- | --- | --- | --- | ---: |
-| W01 | done |  | Add `Emf::Conformance.check`, `Diagnostic`, and plain-Ruby `Report` with svg_conform-compatible top-level keys plus offsets/citations. | — | 30–40m |
+| W01 | done |  | Add `Eikogram::Emf::Conformance.check`, `Diagnostic`, and plain-Ruby `Report` with svg_conform-compatible top-level keys plus offsets/citations. | — | 30–40m |
 | W02 | done |  | Add registry and immutable strict/tolerant profile entries; reject unknown profiles and keep requirement IDs severity-independent. | W01 | 30–40m |
 | W03 | done |  | Register EMF header, EOF, common framing, trailing-byte, Raw and `Metafile#errors` recovery rules with cited diagnostics. | W01–W02 | 35–40m |
 | W04 | done |  | Adapt the existing EMF+ stream conformance results to the common report/registry without duplicating decoding. | W01–W02 | 20–30m |
@@ -47,7 +47,7 @@ outside lens ownership.
 | W27 | done |  | Add strict/tolerant oracle specs for corrupted fixtures 15–21 and assert continuation after Raw/ParseError recovery. | W02–W19 and blocked text/font fields | 30–40m |
 | W28 | done |  | In the parity work stream, compare normalized full reports for forced Ruby/native EMF and EMF+ inputs, including Raw and recovery cases. | W05, relevant rules | 30–40m |
 | W29 | done |  | Extend forced-backend full-report parity to accepted and rejected WMF cases. | W21–W24, neutral rejection result | 30–40m |
-| W30 | done |  | Rust CI runs all of `spec/emf` with `EMF_TEST_NATIVE_LIBRARY` set and fails on library-missing skips (#56), so every `backend_parity*_spec.rb` runs natively there. The parity guard counts only native wire sources (#64). | W28 | 20–30m |
+| W30 | done |  | Rust CI runs all of `spec/eikogram/emf` with `EMF_TEST_NATIVE_LIBRARY` set and fails on library-missing skips (#56), so every `backend_parity*_spec.rb` runs natively there. The parity guard counts only native wire sources (#64). | W28 | 20–30m |
 | W31 | done |  | Document bytes/model input, report keys, profile semantics, blocked coverage and examples without adding a runtime dependency. | W05, W27 | 20–30m |
 | W32 | done |  | Final run: main at `b79254a` passed Test, Rust, the corrupted-corpus resilience run and the downstream goldens. | W07–W31 and owner corpus decision | 30–40m |
 | W33 | done |  | Investigated EMF SELECTOBJECT in `2014-12-07-140817.emf`: all 28 SELECTOBJECT and 12 DELETEOBJECT records are valid (sizes, stock indices, handle lifecycle), so the corruption is not detectable from the stream. Recorded as `not_checkable` row `emf.select_object.corpus_corruption`; the corpus oracle references it. | W09, W25 | 20–30m |
@@ -65,8 +65,8 @@ outside lens ownership.
 
 ## Model/native dependencies
 
-These changes are prerequisites owned under `lib/emf/model/**` and
-`lib/emf/native/**`, coordinated with PR #54 or a follow-up. They are not lens
+These changes are prerequisites owned under `lib/eikogram/emf/model/**` and
+`lib/eikogram/emf/native/**`, coordinated with PR #54 or a follow-up. They are not lens
 implementation work:
 
 1. expose full variable buffers even when a wire `body`/`trailing` field absorbed
@@ -94,9 +94,9 @@ family; corpus and parity items integrate only after their cited rules land.
 All implementation commands below are **planned, not run** during planning:
 
 ```sh
-bundle exec rspec spec/emf/conformance
-bundle exec rspec spec/emf/conformance/corpus*_spec.rb
-bundle exec rspec spec/emf/conformance/backend_parity*_spec.rb
+bundle exec rspec spec/eikogram/emf/conformance
+bundle exec rspec spec/eikogram/emf/conformance/corpus*_spec.rb
+bundle exec rspec spec/eikogram/emf/conformance/backend_parity*_spec.rb
 bundle exec rspec
 bundle exec rubocop
 ```
@@ -105,8 +105,8 @@ The backend-parity command is valid only with the native library forced:
 
 ```sh
 EMF_TEST_NATIVE_LIBRARY="$library" bundle exec rspec \
-  spec/emf/native spec/emf/native_wmf*_spec.rb spec/emf/wmf \
-  spec/emf/conformance/backend_parity*_spec.rb
+  spec/eikogram/emf/native spec/eikogram/emf/native_wmf*_spec.rb spec/eikogram/emf/wmf \
+  spec/eikogram/emf/conformance/backend_parity*_spec.rb
 ```
 
 Acceptance requires:
