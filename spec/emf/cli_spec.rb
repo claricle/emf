@@ -93,6 +93,46 @@ RSpec.describe "exe/emf CLI" do
     end
   end
 
+  describe "lossiness" do
+    %w[svg raster].each do |target|
+      it "prints the report as JSON for #{target}" do
+        out, _, status = run("lossiness", fixture, "--target", target, "--json")
+        expect(status.exitstatus).to eq(0)
+        data = JSON.parse(out)
+        expect(data.keys).to eq(%w[target format totals entries])
+        expect(data["target"]).to eq(target)
+        expect(data["format"]).to eq(Emf.parse_file(fixture).format.to_s)
+        expect(data["totals"].values.sum).to eq(data["entries"].size)
+      end
+    end
+
+    it "prints totals as text" do
+      out, _, status = run("lossiness", fixture, "--target", "svg")
+      expect(status.exitstatus).to eq(0)
+      expect(out).to include("Target:", "Dropped:", "Approximate:")
+    end
+
+    it "exits 2 without a valid target" do
+      _, err, status = run("lossiness", fixture)
+      expect(status.exitstatus).to eq(2)
+      expect(err).to match(/--target/)
+      _, _, status = run("lossiness", fixture, "--target", "pdf")
+      expect(status.exitstatus).to eq(2)
+    end
+
+    it "exits 2 when FILE is missing" do
+      _, err, status = run("lossiness", "--target", "svg")
+      expect(status.exitstatus).to eq(2)
+      expect(err).to match(/missing FILE/i)
+    end
+
+    it "prints the typed error for an unparseable file" do
+      _, err, status = run("lossiness", File.expand_path("../../README.adoc", __dir__), "--target", "svg")
+      expect(status.exitstatus).to eq(1)
+      expect(err).to match(/Emf::\w*Error/)
+    end
+  end
+
   describe "unknown command" do
     it "exits 1 with a helpful message" do
       _, err, status = run("bogus-command")
