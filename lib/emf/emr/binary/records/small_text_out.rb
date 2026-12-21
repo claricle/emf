@@ -47,7 +47,7 @@ module Emf
             def text_bytes=(value)
               raise ArgumentError, "truncated small text output body" unless text_present?
 
-              super(checked_span(value, text_length))
+              super(checked_span(value, text_span_length))
             end
           end
 
@@ -97,9 +97,24 @@ module Emf
 
           private
 
+          # Whether Bounds and TextString are present is settled while the
+          # record is read and fixed afterwards, so a later fu_options or
+          # c_chars edit never drops or adds bytes the record was read with.
           def do_read(io)
             @available = io.num_bytes_remaining
+            @settled = {}
+            @settling = true
             super
+          ensure
+            @settling = false
+          end
+
+          def settled(name)
+            return @settled[name] if @settled&.key?(name)
+
+            value = yield
+            @settled[name] = value if @settling
+            value
           end
 
           def no_rectangle?
@@ -120,13 +135,16 @@ module Emf
 
           # A record built from field values has every field its options name.
           def bounds_present?
-            !no_rectangle? && (@available.nil? || text_start <= @available)
+            settled(:bounds) { !no_rectangle? && (@available.nil? || text_start <= @available) }
           end
 
           def text_present?
-            return true if @available.nil?
+            settled(:text) { @available.nil? || text_start + text_length <= @available }
+          end
 
-            text_start + text_length <= @available
+          # A read record's text keeps the length it was read with.
+          def text_span_length
+            @settled&.key?(:text) ? find_obj_for_name(:text_bytes).num_bytes : text_length
           end
 
           def checked_span(value, length)

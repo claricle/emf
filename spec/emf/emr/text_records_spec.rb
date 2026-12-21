@@ -157,6 +157,31 @@ RSpec.describe "EMF text and font-mapping records" do
       expect(wire.body).to eq(bytes.byteslice(36..))
     end
 
+    it "keeps the bounds bytes when fu_options gains ETO_NO_RECT after parsing" do
+      bytes = small(0, "A\0B\0".b)
+      input = metafile_header + bytes + eof
+      parsed = Emf::Emr::Parser.call(input)
+      parsed.records.first.wire.fu_options = 0x100
+      output = Emf::Emr::Serializer.call(parsed)
+
+      expected = bytes.dup
+      expected[20, 4] = [0x100].pack("V")
+      expect(output).to eq(metafile_header + expected + eof)
+      expect(Emf::Emr::Parser.call(output).records.map { |r| r.wire.class })
+        .to eq([records::SmallTextOut, records::Eof])
+    end
+
+    it "keeps the text bytes when c_chars changes after reading" do
+      bytes = small(0, "A\0B\0".b)
+      wire = records::SmallTextOut.read(bytes)
+      wire.c_chars = 10
+
+      expected = bytes.dup
+      expected[16, 4] = [10].pack("V")
+      expect(wire.to_binary_s).to eq(expected)
+      expect(wire.text_bytes).to eq("A\0B\0".b)
+    end
+
     it "builds from field values" do
       built = records::SmallTextOut.new(i_type: 108, n_size: 61, x_dest: -12, y_dest: 25, c_chars: 2, fu_options: 0,
                                         i_graphics_mode: 2, ex_scale: 1.0, ey_scale: -2.0, bounds: bounds,
