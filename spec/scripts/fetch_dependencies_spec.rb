@@ -36,11 +36,11 @@ RSpec.describe PlatformProbeDependencies do
     direct = package("staging-direct") { |gem| gem.add_dependency "staging-transitive", "~> 1.0" }
     transitive = package("staging-transitive")
     platform = package("staging-platform")
-    package("emf", directory: @stage) do |gem|
+    package("eikogram-emf", directory: @stage) do |gem|
       gem.add_dependency "staging-direct", "~> 1.0"
       gem.add_development_dependency "not-a-runtime-dependency"
     end
-    package("emf", directory: @stage, platform: Gem::Platform.local.to_s) do |gem|
+    package("eikogram-emf", directory: @stage, platform: Gem::Platform.local.to_s) do |gem|
       gem.add_dependency "staging-direct", "~> 1.0"
       gem.add_dependency "staging-platform", "~> 1.0"
     end
@@ -81,7 +81,7 @@ RSpec.describe PlatformProbeDependencies do
   it "resolves and downloads with the default resolver in a fresh Ruby process" do
     direct = package("staging-direct") { |gem| gem.add_dependency "staging-transitive", "~> 1.0" }
     transitive = package("staging-transitive")
-    package("emf", directory: @stage) { |gem| gem.add_dependency "staging-direct", "~> 1.0" }
+    package("eikogram-emf", directory: @stage) { |gem| gem.add_dependency "staging-direct", "~> 1.0" }
     source = repository([direct, transitive])
     script = File.expand_path("../../script/platform_probe/fetch_dependencies.rb", __dir__)
     environment = { "RUBYOPT" => nil, "RUBYLIB" => nil, "BUNDLE_GEMFILE" => nil,

@@ -21,7 +21,7 @@ RSpec.describe PlatformAcceptance::Report do
   let(:report) { described_class.new(@tmp).call }
   let(:emf_workload) do
     <<~LOG
-      installed gem: emf-0.1.2-arm64-darwin /isolated/gems/emf
+      installed gem: eikogram-emf-0.1.2-arm64-darwin /isolated/gems/emf
       discovery_without_env=works
       parsed: format=emf records=3
       dump: roundtrip_identical=true
@@ -45,10 +45,10 @@ RSpec.describe PlatformAcceptance::Report do
   end
   let(:source_metadata) { contract.dup }
   let(:source_spec) do
-    double(name: "emf", platform: "ruby", version: Gem::Version.new("0.1.2"), metadata: source_metadata)
+    double(name: "eikogram-emf", platform: "ruby", version: Gem::Version.new("0.1.2"), metadata: source_metadata)
   end
   let(:real_source_spec) do
-    double(name: "emf", platform: "ruby", version: source_spec.version,
+    double(name: "eikogram-emf", platform: "ruby", version: source_spec.version,
            metadata: source_metadata.merge("emf_revision" => real_revision))
   end
   let(:source_package) { double(spec: source_spec) }
@@ -74,10 +74,10 @@ RSpec.describe PlatformAcceptance::Report do
           end
         end
         allow(package).to receive(:extract_files) do |directory, _pattern|
-          FileUtils.mkdir_p(File.join(directory, "lib/emf/native"))
+          FileUtils.mkdir_p(File.join(directory, "lib/eikogram/emf/native"))
           metadata_revision = @cli_package_path.include?("/real/") ? real_revision : revision
           provenance = native_metadata.merge("revision" => metadata_revision)
-          File.write(File.join(directory, "lib/emf/native/provenance.json"), JSON.generate(provenance))
+          File.write(File.join(directory, "lib/eikogram/emf/native/provenance.json"), JSON.generate(provenance))
         end
         $0 = script
         ARGV.replace(arguments)
@@ -100,7 +100,7 @@ RSpec.describe PlatformAcceptance::Report do
       [status, output.string, clean_errors]
     end
   end
-  let(:package_spec) { double(name: "emf", platform: platform, version: Gem::Version.new("0.1.2")) }
+  let(:package_spec) { double(name: "eikogram-emf", platform: platform, version: Gem::Version.new("0.1.2")) }
   let(:package) { double(spec: package_spec) }
   let(:row) { report.fetch(:targets).find { |entry| entry[:target] == target }.fetch(:rubies).last }
   let(:load_record) do
@@ -362,7 +362,7 @@ RSpec.describe PlatformAcceptance::Report do
   end
 
   it "keeps truncated workload and omitted dependency controls open despite PASS summaries" do
-    File.write(File.join(@real, "workload.log"), "installed gem: emf-0.1.2-arm64-darwin /isolated\n")
+    File.write(File.join(@real, "workload.log"), "installed gem: eikogram-emf-0.1.2-arm64-darwin /isolated\n")
     path = File.join(@real, "availability.log")
     File.write(path, File.read(path).lines.reject { |line| line.include?("missing_dependent_library/") }.join)
     expect(row.fetch(:status)).to eq("OPEN")

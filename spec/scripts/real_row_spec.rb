@@ -28,7 +28,7 @@ RSpec.describe "script/platform_probe/real_row.sh" do
     log, = build_command("aarch64-pc-windows-gnullvm", rustflags: "-C debuginfo=0")
 
     expect(log).to include("RUSTFLAGS=-C debuginfo=0 -C target-feature=+crt-static -C link-arg=-static\n")
-    expect(log).to include("ARGS=+stable build --locked --release -p emf-ffi --target aarch64-pc-windows-gnullvm")
+    expect(log).to include("ARGS=+stable build --locked --release -p eikogram-emf-ffi --target aarch64-pc-windows-gnullvm")
   end
 
   it "keeps the musl crt-static override" do
@@ -60,7 +60,7 @@ RSpec.describe "script/platform_probe/real_row.sh" do
         exec #{RbConfig.ruby} "$@"
       SH
       File.chmod(0o755, File.join(bin, "ruby"))
-      library = File.join(dir, "libemf_ffi.dylib")
+      library = File.join(dir, "libeikogram_emf_ffi.dylib")
       File.write(library, "")
       env = { "HOME" => dir, "PATH" => "#{bin}:#{ENV.fetch('PATH')}", "EMF_REAL_LIBRARY" => library,
               "EMF_RELEASE_REVISION" => nil, "GITHUB_SHA" => nil }.merge(env_extra)
@@ -90,7 +90,7 @@ RSpec.describe "script/platform_probe/real_row.sh" do
     _log, summary, status = build_command("aarch64-pc-windows-gnullvm")
 
     expect(summary).to include("build_cdylib=ok")
-    expect(summary).to include("BLOCKER no emf-ffi library under emf-rs/target/aarch64-pc-windows-gnullvm/release")
+    expect(summary).to include("BLOCKER no eikogram-emf-ffi library under emf-rs/target/aarch64-pc-windows-gnullvm/release")
     expect(status.exitstatus).to eq(1)
   end
 end

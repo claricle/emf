@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "bundler/setup"
-require "emf"
+require "eikogram/emf"
 
 require "irb"
 IRB.start(__FILE__)

@@ -89,7 +89,7 @@ models; hard rejection parity is added once the neutral parse-result dependency
 lands.
 
 The dedicated spec is owned by the separate backend-parity work stream and must
-be named `spec/emf/conformance/backend_parity_spec.rb` (or match
+be named `spec/eikogram/emf/conformance/backend_parity_spec.rb` (or match
 `backend_parity*_spec.rb`). Rust CI must run it explicitly with
 `EMF_TEST_NATIVE_LIBRARY` set. A local run without that variable may skip native
 examples; the Rust job must fail if the library variable is missing or the parity

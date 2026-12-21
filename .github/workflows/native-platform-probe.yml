@@ -7,7 +7,7 @@ name: native-platform-probe
 # checks the emf platform and source gems around that library and installs them
 # with no compiler on PATH. The probe publishes nothing and exercises no emf code.
 #
-# The real-library steps repeat that on the real emf-ffi cdylib: build it, stage
+# The real-library steps repeat that on the real eikogram-emf-ffi cdylib: build it, stage
 # and check the platform gem, install-smoke it with no compiler on PATH, install
 # it and run a forced-native parse/dump/mutate/serialize workload from the
 # installed gem (script/platform_probe/real_row.sh). Nothing is published.
@@ -16,11 +16,11 @@ on:
     paths:
       - "script/platform_probe/**"
       - "emf-rs/**"
-      - "lib/emf/native/**"
+      - "lib/eikogram/emf/native/**"
       - "script/build_native_gem"
       - "script/check_native_package"
       - "script/native_install_smoke"
-      - "emf.gemspec"
+      - "eikogram-emf.gemspec"
       - ".github/workflows/native-platform-probe.yml"
   workflow_dispatch:
 

@@ -17,7 +17,7 @@ Track completion in [progress](10-progress.md); overall sequencing is in
 | `spec/fixtures/manifest.json` | Versioned inventory shared by Ruby specs, Rust integration tests, benchmarks and fuzz corpus selection |
 | `script/fixture_manifest` | Generate/check inventory without moving existing fixtures |
 | `spec/support/backend_parity.rb` | Canonical observations, mutation scenarios and isolated backend runner |
-| `spec/emf/backend_parity_spec.rb` | Public API, model, wire, diagnostics and byte comparisons |
+| `spec/eikogram/emf/backend_parity_spec.rb` | Public API, model, wire, diagnostics and byte comparisons |
 | `bench/parser.rb` | Stage timings, process memory and machine metadata per fixture/backend |
 | `bench/emfsvg.rb` | Reproducible downstream golden-suite adapter against a pinned checkout |
 
@@ -40,8 +40,8 @@ paths remain valid. Later WMF/EMF+ cases extend this schema under
    Capture each corrupt fixture in a separate child process with an external
    deadline, bounded output and a kill/reap path. A parent-side Ruby `Timeout`
    around a native call cannot establish a native hang bound.
-2. Capture `Emf.detect_format`, `Emf.parse`, `Emf.parse_file`, `Emf.serialize`, and
-   `Emf.serialize_file` behavior, including return values, file bytes and errors.
+2. Capture `Eikogram::Emf.detect_format`, `Eikogram::Emf.parse`, `Eikogram::Emf.parse_file`, `Eikogram::Emf.serialize`, and
+   `Eikogram::Emf.serialize_file` behavior, including return values, file bytes and errors.
    The public API has these names; no `from_*` aliases are proposed.
 3. Identify the issue's reported 12-second fixture and environment. If these
    cannot be recovered, report the corpus's measured slowest fixture and leave
@@ -92,7 +92,7 @@ For malformed input, compare established safe outcomes: rejection versus recover
 public error class, error ordering and diagnostic positions, raw preservation and
 trailing handling where reachable. Preserve existing messages where behavior is
 intentionally equivalent. A reviewed safety delta may reject earlier with a
-bounded `Emf::FormatError` rather than reproduce a dangerous allocation or
+bounded `Eikogram::Emf::FormatError` rather than reproduce a dangerous allocation or
 incidental BinData exception text. Every such delta needs its own manifest entry,
 reason and regression; it cannot be hidden by snapshot normalization. Native
 crashes, hangs, silent retry through Ruby and lost valid bytes always fail.
@@ -103,8 +103,8 @@ Run from the repository root after the named harnesses exist:
 
 ```sh
 ruby script/fixture_manifest --check
-EMF_BACKEND=ruby bundle exec rspec spec/emf/backend_parity_spec.rb spec/emf/round_trip_spec.rb spec/emf/visitors_spec.rb
-EMF_BACKEND=native bundle exec rspec spec/emf/backend_parity_spec.rb spec/emf/round_trip_spec.rb spec/emf/visitors_spec.rb
+EMF_BACKEND=ruby bundle exec rspec spec/eikogram/emf/backend_parity_spec.rb spec/eikogram/emf/round_trip_spec.rb spec/eikogram/emf/visitors_spec.rb
+EMF_BACKEND=native bundle exec rspec spec/eikogram/emf/backend_parity_spec.rb spec/eikogram/emf/round_trip_spec.rb spec/eikogram/emf/visitors_spec.rb
 bundle exec ruby bench/parser.rb --manifest spec/fixtures/manifest.json --backend ruby --output tmp/bench/ruby.json
 EMFSVG_PATH=/path/to/emfsvg bundle exec ruby bench/emfsvg.rb --backend ruby --output tmp/bench/emfsvg-ruby.json
 ```
@@ -139,7 +139,7 @@ a short LOGFONT body (offset 99368). `comparison.json` retains exact paths and e
 
 Canonical observations cover all 231 unchanged fixture identities: **229 byte-exact
 roundtrips**, each also passing reparse equality, serialized-file equality and
-parse-file equality. Two corrupt fixtures explicitly raise `Emf::FormatError`:
+parse-file equality. Two corrupt fixtures explicitly raise `Eikogram::Emf::FormatError`:
 `bad_corrupted_2014-12-02-215338.emf` has a truncated header, and
 `bad_corrupted_2014-12-02-215428.emf` has an unrecognised format. These rejections
 have no successful serialization/equality claim. There are no identity mismatches,
@@ -185,7 +185,7 @@ The subsequent canonical capture at clean `67a6fc54a9f590808d79c6eaf59ab72a6e463
 completed in 180.27 seconds. All 231 isolated children exited normally. **229
 inputs serialized byte-identically and retained identical reparsed models, file
 serialization and file reparsing**; the same two malformed headers were explicit
-`Emf::FormatError` rejections. All input identities matched the manifest. Child
+`Eikogram::Emf::FormatError` rejections. All input identities matched the manifest. Child
 limits were 60 seconds, 1 GiB RSS and 64 MiB output: observed maxima were
 11.40 seconds, 899,809,280 bytes RSS and 57,794,180 bytes output. This qualifies
 the current Ruby corpus; it does not establish full native corpus parity.
