@@ -16,6 +16,17 @@ RSpec.describe Emf::Text::Ansi do
       expect(described_class.decode("日本".encode("Windows-31J").b, 128).string).to eq("日本")
     end
 
+    it "decodes VIETNAMESE_CHARSET text, which Ruby has no Windows-1258 converter for" do
+      result = described_class.decode("Vi\xEA\xF2t \x80\xD5\xFE".b, 163)
+      expect(result.to_h).to eq(string: "Việt €Ơ₫", encoding: Encoding::Windows_1258, diagnostics: [])
+    end
+
+    it "reports the bytes Windows-1258 leaves undefined" do
+      result = described_class.decode("A\x81\x8A\x9E".b, 163)
+      expect(result.string).to eq("A���")
+      expect(result.diagnostics.map(&:to_h)).to eq([1, 2, 3].map { |offset| { code: :unmappable_byte, byte_offset: offset } })
+    end
+
     it "keeps symbol-charset text as bytes" do
       result = described_class.decode("\xF0\x41".b, 2)
       expect(result.string).to eq("\xF0\x41".b)

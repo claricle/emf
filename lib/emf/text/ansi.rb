@@ -35,6 +35,26 @@ module Emf
         255 => Encoding::IBM437         # OEM_CHARSET
       }.freeze
 
+      # Ruby knows Windows-1258 but has no converter for it, so its upper half
+      # is tabled here (Unicode's CP1258.TXT); nil marks an undefined byte.
+      # Combining tone marks (0xCC, 0xD2, 0xDE, 0xEC, 0xF2) stay as decomposed
+      # code points, as Windows writes them.
+      WINDOWS_1258_HIGH = [
+        0x20AC, nil, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+        0x02C6, 0x2030, nil, 0x2039, 0x0152, nil, nil, nil,
+        nil, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+        0x02DC, 0x2122, nil, 0x203A, 0x0153, nil, nil, 0x0178,
+        *(0xA0..0xBF),
+        0x00C0, 0x00C1, 0x00C2, 0x0102, 0x00C4, 0x00C5, 0x00C6, 0x00C7,
+        0x00C8, 0x00C9, 0x00CA, 0x00CB, 0x0300, 0x00CD, 0x00CE, 0x00CF,
+        0x0110, 0x00D1, 0x0309, 0x00D3, 0x00D4, 0x01A0, 0x00D6, 0x00D7,
+        0x00D8, 0x00D9, 0x00DA, 0x00DB, 0x00DC, 0x01AF, 0x0303, 0x00DF,
+        0x00E0, 0x00E1, 0x00E2, 0x0103, 0x00E4, 0x00E5, 0x00E6, 0x00E7,
+        0x00E8, 0x00E9, 0x00EA, 0x00EB, 0x0301, 0x00ED, 0x00EE, 0x00EF,
+        0x0111, 0x00F1, 0x0323, 0x00F3, 0x00F4, 0x01A1, 0x00F6, 0x00F7,
+        0x00F8, 0x00F9, 0x00FA, 0x00FB, 0x00FC, 0x01B0, 0x20AB, 0x00FF
+      ].freeze
+
       module_function
 
       # The Ruby encoding for an lfCharSet, or nil when it has none (unknown
@@ -70,11 +90,19 @@ module Emf
       private_class_method :transcode
 
       def to_utf8(char)
+        return cp1258_char(char.ord) if char.encoding == Encoding::Windows_1258
+
         char.encode(Encoding::UTF_8) if char.valid_encoding?
       rescue EncodingError
         nil
       end
       private_class_method :to_utf8
+
+      def cp1258_char(byte)
+        code = byte < 0x80 ? byte : WINDOWS_1258_HIGH[byte - 0x80]
+        code&.chr(Encoding::UTF_8)
+      end
+      private_class_method :cp1258_char
 
       def unmappable(diagnostics, offset)
         diagnostics << Problem.new(code: :unmappable_byte, byte_offset: offset)
