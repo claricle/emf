@@ -9,9 +9,10 @@ Gem::Specification.new do |spec|
   spec.authors = ["Ribose Inc."]
   spec.email = ["open.source@ribose.com"]
 
-  spec.summary = "Parser for WMF, EMF, and EMF+ metafiles, with an optional native backend."
+  spec.summary = "Parser for WMF, EMF, and EMF+ metafiles, with an optional native backend (vendored emf-rs lineage, see README)."
   spec.description = "Parser for Windows Metafile (WMF), Enhanced Metafile (EMF), " \
-                     "and EMF+ binary formats, in Ruby with an optional native backend. Produces an OOP domain model that downstream " \
+                     "and EMF+ binary formats, in Ruby with an optional native backend (vendored emf-rs lineage, not the " \
+                     "claricle/emf-rs engine; see README). Produces an OOP domain model that downstream " \
                      "gems (such as emfsvg) consume."
   spec.homepage = "https://github.com/claricle/emf"
   spec.license = "BSD-3-Clause"

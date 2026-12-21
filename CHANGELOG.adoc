@@ -9,6 +9,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Changed
 
+* README and gemspec qualify every native claim with its lineage: the snapshot ABI binding and the magnus lane are built from the vendored `emf-rs/` tree, the record ABI binding from claricle/emf-rs at the `emf-rs/LINEAGE.yml` pin; new README "Native lineage" section (issue #105).
 * The magnus lane reports failures through a typed `Emf::NativeEngine::Detail` object (`message`, `resource`, `limit`, `actual` accessors) instead of a Symbol-keyed Hash; `Emf::Native::MagnusLoader` builds the error contract from the accessors instead of hash keys (issue #130).
 * YAML handling moved from Psych to `yeptris` (new runtime dependency, `~> 0.6.36`): conformance manifests load through `Yeptris::Psych.safe_load` and `Report#to_yaml` emits through `Yeptris::Psych.dump`. `lib/` no longer references `yaml` or `Psych`; a spec enforces this (issue #79).
 
