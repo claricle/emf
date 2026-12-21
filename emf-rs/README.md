@@ -61,3 +61,11 @@ parity remain open in `TODO.plan/03-rust-core.md`. An initial owned C ABI is
 provided by `emf-ffi`; see its README and public header for the raw-framing scope
 and pointer contracts. One existing fixture and synthetic typed cases are
 exercised here; the complete valid corpus is not an acceptance claim.
+
+## Lineage
+
+This workspace is vendored in the `emf` gem. Only the snapshot ABI (`emf-ffi`)
+comes from here; the record ABI the gem binds comes from
+[claricle/emf-rs](https://github.com/claricle/emf-rs) at a pinned revision.
+[`LINEAGE.yml`](LINEAGE.yml) records, per crate, where it comes from, the pinned
+revision and the sync direction.

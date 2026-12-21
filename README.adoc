@@ -1,6 +1,8 @@
 = emf: parser for WMF, EMF, and EMF+ metafiles
 
-`emf` is a clean-room Ruby parser with an optional Rust native backend for the three Microsoft Windows
+`emf` is a clean-room Ruby parser with an optional Rust native backend (the vendored `emf-rs/` workspace in this
+gem, plus the record ABI of https://github.com/claricle/emf-rs[claricle/emf-rs]
+at a pinned revision; see link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml]) for the three Microsoft Windows
 metafile formats:
 
 * **WMF** — Windows Metafile (see MS-WMF, kaitai `wmf.ksy`)
@@ -21,10 +23,11 @@ wrapper around the GPLv2 `libemf2svg` C library.
 * **WMF**: standard and placeable headers, records and binary serialization
   are implemented.
 * **Native backend**: two bindings, chosen by the ABI of the installed library
-  (<<Native library ABIs>>). The snapshot ABI binding (Rust decoding and a Ruby
+  (<<Native library ABIs>>; lineage in link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml]).
+  The snapshot ABI binding (vendored `emf-rs/` in this gem: Rust decoding and a Ruby
   adapter) matches the Ruby backend on the valid and corrupt fixture corpora,
-  every EMF record type and mutated WMF input. The record ABI binding of the
-  https://github.com/claricle/emf-rs[emf-rs] workspace frames EMF and EMF+
+  every EMF record type and mutated WMF input. The record ABI binding of
+  https://github.com/claricle/emf-rs[claricle/emf-rs] at the pinned revision frames EMF and EMF+
   records in Rust and reads them in Ruby; it matches the Ruby backend on both
   corpora and parses no faster. Installed platform qualification remains open.
 * **Qualification**: implementation does not imply complete format coverage or
@@ -66,7 +69,7 @@ its result describes the current settings rather than pinning future operations.
 
 Other values raise `ArgumentError`. A parsing or serialization error after
 backend selection propagates to the caller; it is not retried using Ruby.
-The one exception is the record ABI's framer declining an input, which is a
+The one exception is the record ABI's (claricle/emf-rs) framer declining an input, which is a
 hand-over to the Ruby parser, not an error (<<Native library ABIs>>).
 Both backends return the existing Ruby model and use the Ruby binary writers
 for serialization, including mutable wire records.
@@ -84,30 +87,34 @@ Use the appropriate shared-library filename for the platform. An empty override
 makes native loading unavailable. Native installation and platform support must
 be qualified using link:TODO.plan/08-platform-delivery.md[the delivery checks];
 the source implementation alone does not establish an available platform gem.
-The packaged manifest describes the snapshot ABI only (ABI version 1); a record
-ABI library is reached through `EMF_NATIVE_LIBRARY`.
+The packaged manifest describes the snapshot ABI only (ABI version 1, vendored `emf-rs/`); a record
+ABI library (claricle/emf-rs) is reached through `EMF_NATIVE_LIBRARY`.
 
 [[Native library ABIs]]
 === Native library ABIs
 
 The binding is chosen from the symbols the installed library exports, never
-from its file name or version:
+from its file name or version. Each ABI has its own lineage, recorded in
+link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml]: the snapshot ABI comes from the
+vendored `emf-rs/` in this gem, the record ABI from claricle/emf-rs at the
+pinned revision.
 
 [cols="1,2,2",options="header"]
 |===
-|ABI |Told by |What crosses into Ruby
+|ABI (lineage) |Told by |What crosses into Ruby
 
-|Snapshot ABI
+|Snapshot ABI (vendored `emf-rs/` in this gem)
 |`emf_abi_version`
 |Rust decodes the whole document and hands over one typed snapshot.
 
-|Record ABI
+|Record ABI (claricle/emf-rs at the pinned revision)
 |`emf_rs_version`, `emf_record_payload`
 |Rust frames the records and hands over each record's type, size and parameter bytes.
 |===
 
-The record ABI is what the https://github.com/claricle/emf-rs[emf-rs] workspace
-ships today. Its binding states exactly what it does:
+The record ABI is what the https://github.com/claricle/emf-rs[claricle/emf-rs]
+workspace ships today, at the revision pinned in link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml].
+Its binding states exactly what it does:
 
 * *Framed in Rust:* the type and size of every record of an EMF or EMF+ file.
   Ruby then reads each record with the readers the Ruby backend uses, so the
@@ -115,7 +122,7 @@ ships today. Its binding states exactly what it does:
   parse.
 * *Not accelerated:* reading a record's fields, which is most of what a parse
   costs. The ABI carries parameter bytes, none of their decoded values. On the
-  208 valid fixtures of this corpus the record ABI binding takes about one and a
+  208 valid fixtures of this corpus the record ABI binding (claricle/emf-rs) takes about one and a
   half times the Ruby backend's parse time, since each record costs two calls
   across the FFI boundary. It is not a speed-up; `EMF_BACKEND=ruby` is the
   faster setting with a record ABI library installed.
@@ -128,7 +135,7 @@ ships today. Its binding states exactly what it does:
   still reports `:native` for it, and nothing in the result says which path
   framed the file.
 
-The specs of the record ABI binding take the library from
+The specs of the record ABI binding (claricle/emf-rs) take the library from
 `EMF_TEST_RECORD_ABI_LIBRARY`, or from a build in a sibling `emf-rs`
 checkout, and skip when there is none.
 
