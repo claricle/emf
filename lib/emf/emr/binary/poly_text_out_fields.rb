@@ -76,7 +76,13 @@ module Emf
         def read(io, &)
           bytes = io.is_a?(String) ? io : io.read
           @text_table_end = PolyTextOutFields.table_end(bytes.b)
+          @text_table = nil
           super(bytes, &)
+        end
+
+        def assign(val)
+          @text_table = nil
+          super
         end
 
         # Raw string bytes of entry `index` (nChars characters at offString).
@@ -121,15 +127,35 @@ module Emf
 
         private
 
+        # The descriptors, the record offset of each, and where the table ends
+        # (the start of `trailing`). Taken once per read: a snapshot of the
+        # descriptor array costs as much as the array, and each string access
+        # needs it. The descriptors are read-only, so only read and assign
+        # change them.
+        def text_table
+          @text_table ||= begin
+            entries = a_emr_text
+            offset = TABLE_START
+            offsets = entries.map do |item|
+              offset.tap { offset += item[:options].anybits?(ETO_NO_RECT) ? 24 : 40 }
+            end
+            [entries, offsets, offset].freeze
+          end
+        end
+
         def text_entry(index)
-          entries = a_emr_text
+          entries = text_table[0]
           raise ArgumentError, "invalid text entry index" unless index.is_a?(Integer) && index >= 0 && index < entries.size
 
           entries[index]
         end
 
         def entry_offset(index)
-          a_emr_text.first(index).sum(TABLE_START) { |item| item[:options].anybits?(ETO_NO_RECT) ? 24 : 40 }
+          text_table[1][index]
+        end
+
+        def table_end
+          text_table[2]
         end
 
         def text_span(index)
@@ -150,21 +176,23 @@ module Emf
         end
 
         # A string or Dx buffer must lie after the descriptor table and inside
-        # the record; offsets are record relative.
+        # the record, so inside `trailing`; offsets are record relative.
         def buffer_span(offset, length, alignment)
           return [0, 0] if length.zero?
           raise ArgumentError, "misaligned text entry buffer" unless (offset % alignment).zero?
 
-          size = num_bytes
-          if offset < entry_offset(a_emr_text.size) || offset > size || length > size - offset
-            raise ArgumentError, "invalid text entry buffer span"
-          end
+          size = table_end + trailing.num_bytes
+          raise ArgumentError, "invalid text entry buffer span" if offset < table_end || offset > size || length > size - offset
 
           [offset, length]
         end
 
+        # Spans in `trailing` are sliced from it alone; writing out the whole
+        # record would cost as much as the descriptor table per string.
         def read_span(offset, length)
-          to_binary_s.byteslice(offset, length).b
+          return to_binary_s.byteslice(offset, length).b if offset < table_end
+
+          trailing.snapshot.byteslice(offset - table_end, length).b
         end
 
         def replace_span(offset, length, value)

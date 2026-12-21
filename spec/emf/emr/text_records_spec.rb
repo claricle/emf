@@ -104,6 +104,36 @@ RSpec.describe "EMF text and font-mapping records" do
       expect(copy.to_binary_s).to eq(bytes)
       expect(copy.text(1)).to eq("\u{1F600}�")
     end
+
+    # Each string read once walked the whole descriptor table and wrote the
+    # whole record out, so listing a record's strings grew with their square.
+    it "reads every string of a many-string record without rewalking the table or rewriting the record" do
+      count = 200
+      table_end = 40 + (24 * count)
+      descriptors = Array.new(count) { |index| [0, 0, 1, table_end + (4 * index), 0x100, 0].pack("l<2V4") }.join
+      strings = Array.new(count) { |index| [0x41 + (index % 26), 0].pack("v2") }.join
+      wire = records::PolyTextOutW.read(record(97, bounds + [1, 1.0, 1.0, count].pack("VeeV") + descriptors + strings))
+      allow(wire).to receive(:a_emr_text).and_call_original
+      allow(wire).to receive(:to_binary_s).and_call_original
+      allow(wire).to receive(:num_bytes).and_call_original
+
+      texts = Array.new(count) { |index| wire.text(index) }
+      count.times { |index| wire.text_diagnostics(index) }
+
+      expect(texts.join).to eq((("A".."Z").to_a.join * 7) + ("A".."R").to_a.join)
+      expect(wire).to have_received(:a_emr_text).at_most(:once)
+      expect(wire).not_to have_received(:to_binary_s)
+      expect(wire).not_to have_received(:num_bytes)
+    end
+
+    it "reads the strings of the new descriptors after the body is replaced" do
+      wire = records::PolyTextOutW.read(bytes)
+      expect(wire.text(1)).to eq("\u{1F600}�")
+
+      wire.body = poly_text(97, "C\0".b, "x\0y\0".b).byteslice(8..)
+      expect([wire.text(0), wire.text(1)]).to eq(%w[C xy])
+      expect(wire.entry_bounds(0)).to eq(rect)
+    end
   end
 
   describe "PolyTextOutA" do
