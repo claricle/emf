@@ -1,10 +1,12 @@
 #! /usr/bin/env ruby
 # frozen_string_literal: true
 
+require "json"
 require "optparse"
 
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "emf"
+require "emf/capability"
 
 module Emf
   module CLI
@@ -19,6 +21,7 @@ module Emf
       when "validate" then validate(argv)
       when "stats" then stats(argv)
       when "round-trip" then round_trip(argv)
+      when "lossiness" then lossiness(argv)
       when "help", "-h", "--help", nil then print_help
       else
         warn "emf: unknown command '#{command}' (see `emf help`)"
@@ -105,6 +108,35 @@ module Emf
       end
     end
 
+    def lossiness(argv)
+      json = argv.delete("--json")
+      target = option_value(argv, "--target")
+      path = parse_path(argv)
+      unless Emf::Capability::TARGETS.include?(target)
+        warn "emf: --target must be one of #{Emf::Capability::TARGETS.join(', ')}"
+        exit 2
+      end
+
+      report = Emf::Capability::Report.call(Emf.parse_file(path), target: target)
+      json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
+    rescue Emf::Error, SystemCallError => e
+      warn "emf: #{e.message}"
+      exit 1
+    end
+
+    def option_value(argv, name)
+      index = argv.index(name)
+      return unless index
+
+      argv.delete_at(index)
+      argv.delete_at(index)
+    end
+
+    def print_lossiness_table(report)
+      puts "Target: #{report.target}  Format: #{report.format}"
+      report.totals.each { |status, count| puts format("  %-12<status>s %<count>d", status: status, count: count) }
+    end
+
     def print_help
       puts <<~HELP
         emf #{Emf::VERSION} — pure-Ruby WMF/EMF/EMF+ parser
@@ -116,7 +148,9 @@ module Emf
           emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
           emf stats FILE               Print record-type histogram
           emf round-trip FILE [--out]  Serialize after parse, compare or write
-          emf help                     Show this message
+          emf lossiness FILE --target svg|raster [--json]
+                                       Per-file lossiness report from the capability ledger
+          emf help                   Show this message
       HELP
     end
   end
