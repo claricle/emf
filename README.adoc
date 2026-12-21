@@ -171,6 +171,17 @@ always reflect edits made through `record.wire`.
   emf stats FILE               Record-type histogram
   emf validate FILE            Parse + report errors (exit 0 ok, 1 invalid)
   emf round-trip FILE [--out]  Re-serialize after parse, compare or write
+  emf lossiness FILE --target svg|raster [--json]
+                               Per-record loss report from the capability ledger
+
+`emf lossiness` exits 0 on success; an unknown or missing `--target` (the
+message names `svg` and `raster`) or an unreadable file exits non-zero. By
+default it prints the totals and one line per dropped or approximate record.
+With `--json` it prints `JSON.generate(Emf::Capability::Report#to_h)` on one
+line, with keys in this order: `target`, `format`, `totals`, `entries`. Each
+entry has `format`, `record`, `offset`, `status`, `reason`, `source`.
+
+  emf lossiness drawing.emf --target svg --json | jq .totals
 
 == Conformance lens
 

@@ -1,10 +1,12 @@
 #! /usr/bin/env ruby
 # frozen_string_literal: true
 
+require "json"
 require "optparse"
 
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "emf"
+require "emf/capability"
 
 module Emf
   module CLI
@@ -19,6 +21,7 @@ module Emf
       when "validate" then validate(argv)
       when "stats" then stats(argv)
       when "round-trip" then round_trip(argv)
+      when "lossiness" then lossiness(argv)
       when "help", "-h", "--help", nil then print_help
       else
         warn "emf: unknown command '#{command}' (see `emf help`)"
@@ -105,6 +108,41 @@ module Emf
       end
     end
 
+    def lossiness(argv)
+      target = nil
+      json = false
+      OptionParser.new do |o|
+        o.on("--target TARGET") { |v| target = v }
+        o.on("--json") { json = true }
+      end.parse!(argv)
+      path = parse_path(argv)
+      unless Emf::Capability::TARGETS.include?(target)
+        warn "emf: --target must be #{Emf::Capability::TARGETS.join(' or ')}#{target ? " (got '#{target}')" : ''}"
+        exit 2
+      end
+      begin
+        mf = Emf.parse_file(path)
+      rescue SystemCallError, IOError => e
+        warn "emf: cannot read #{path}: #{e.message}"
+        exit 1
+      end
+      report = Emf::Capability::Report.call(mf, target: target)
+      json ? puts(JSON.generate(report.to_h)) : print_lossiness(report)
+    rescue OptionParser::ParseError => e
+      warn "emf: #{e.message}"
+      exit 2
+    end
+
+    def print_lossiness(report)
+      puts "Target: #{report.target}  Format: #{report.format}"
+      puts "Totals: #{report.totals.map { |status, count| "#{status}=#{count}" }.join(' ')}"
+      report.entries.each do |e|
+        next unless %w[dropped approximate].include?(e.status)
+
+        puts "#{e.status} #{e.record} @#{e.offset}: #{e.reason}"
+      end
+    end
+
     def print_help
       puts <<~HELP
         emf #{Emf::VERSION} — pure-Ruby WMF/EMF/EMF+ parser
@@ -116,7 +154,9 @@ module Emf
           emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
           emf stats FILE               Print record-type histogram
           emf round-trip FILE [--out]  Serialize after parse, compare or write
-          emf help                     Show this message
+          emf lossiness FILE --target svg|raster [--json]
+                                       Print what conversion loses (JSON for pipelines)
+          emf help                    Show this message
       HELP
     end
   end

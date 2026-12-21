@@ -2,6 +2,7 @@
 
 require "spec_helper"
 require "open3"
+require "emf/capability"
 
 RSpec.describe "exe/emf CLI" do
   let(:exe) { File.expand_path("../../exe/emf", __dir__) }
@@ -90,6 +91,39 @@ RSpec.describe "exe/emf CLI" do
       expect(status.exitstatus).to eq(0)
       expect(out).to include("Metafile format=")
       expect(out).to include("Header:")
+    end
+  end
+
+  describe "lossiness" do
+    let(:wmf) { Emf::SpecSupport::FixturePath.fixture("wmf", "placeable-line.wmf") }
+
+    [["EMF", :fixture], ["WMF", :wmf]].each do |label, name|
+      it "prints JSON equal to Report#to_h for #{label}" do
+        path = send(name)
+        out, _, status = run("lossiness", path, "--target", "svg", "--json")
+        expect(status.exitstatus).to eq(0)
+        expected = Emf::Capability::Report.call(Emf.parse_file(path), target: :svg).to_h
+        expect(JSON.parse(out)).to eq(JSON.parse(JSON.generate(expected)))
+        expect(JSON.parse(out).keys).to eq(%w[target format totals entries])
+      end
+    end
+
+    it "prints totals by default" do
+      out, _, status = run("lossiness", fixture, "--target", "raster")
+      expect(status.exitstatus).to eq(0)
+      expect(out).to include("Totals:")
+    end
+
+    it "rejects an unknown target naming svg and raster" do
+      _, err, status = run("lossiness", fixture, "--target", "pdf")
+      expect(status.exitstatus).not_to eq(0)
+      expect(err).to include("svg", "raster")
+    end
+
+    it "fails on an unreadable file" do
+      _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg")
+      expect(status.exitstatus).not_to eq(0)
+      expect(err).to include("cannot read")
     end
   end
 
