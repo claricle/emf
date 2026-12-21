@@ -27,18 +27,22 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
     model.format == :wmf ? Emf::Wmf::Serializer.call(model) : Emf::Emr::Serializer.call(model, canonical: true)
   end
 
-  def observe(bytes)
-    begin
-      model = Emf.parse(bytes)
-    rescue Emf::Error
-      return { "result" => "rejected" }
-    end
+  # An Emf::Error from the hostile input itself (parse, report, first serialize)
+  # is a rejection; anything the canonical output does afterwards must succeed.
+  def canonical_bytes_of(bytes)
+    model = Emf.parse(bytes)
     Emf::Capability::TARGETS.each { |target| Emf::Capability::Report.call(model, target: target).to_h }
-    canonical = serialize_canonical(model)
+    serialize_canonical(model)
+  rescue Emf::Error
+    nil
+  end
+
+  def observe(bytes)
+    canonical = canonical_bytes_of(bytes)
+    return { "result" => "rejected" } unless canonical
+
     again = serialize_canonical(Emf.parse(canonical))
     { "result" => canonical == again ? "stable" : "unstable" }
-  rescue Emf::Error
-    { "result" => "rejected" }
   rescue StandardError => e
     exception_observation(e)
   end
@@ -47,6 +51,43 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
     Tempfile.create("emf-canonical-mutation") do |file|
       outcome = Emf::SpecSupport::FuzzCapped.run { File.write(file.path, JSON.generate(observe(bytes))) }
       [outcome, file.size.positive? ? JSON.parse(File.read(file.path)) : {}]
+    end
+  end
+
+  describe "observation of canonical output" do
+    let(:seed_bytes) { File.binread(Dir[File.join(root, "emf/*.emf")].first) }
+
+    it "records a stable result for an unmodified fixture" do
+      expect(observe(seed_bytes)).to eq("result" => "stable")
+    end
+
+    it "records an exception when the canonical output cannot be parsed again" do
+      calls = 0
+      allow(Emf).to receive(:parse).and_wrap_original do |original, *args|
+        calls += 1
+        raise Emf::ParseError, "canonical output rejected" if calls == 2
+
+        original.call(*args)
+      end
+      expect(observe(seed_bytes)).to include("result" => "exception", "class" => "Emf::ParseError")
+    end
+
+    it "records an exception when the report raises a non-Emf error" do
+      allow(Emf::Capability::Report).to receive(:call).and_raise(StandardError, "boom")
+      expect(observe(seed_bytes)).to include("result" => "exception", "class" => "StandardError")
+    end
+
+    it "records rejected for an Emf::Error on the original input" do
+      allow(Emf).to receive(:parse).and_raise(Emf::ParseError, "bad input")
+      expect(observe(seed_bytes)).to eq("result" => "rejected")
+    end
+
+    it "records unstable when canonical output does not re-serialize to the same bytes" do
+      outputs = %w[first second].each
+      allow(self).to receive(:serialize_canonical) { outputs.next }
+      allow(Emf).to receive(:parse).and_call_original
+      allow(Emf).to receive(:parse).with("first").and_return(Emf.parse(seed_bytes))
+      expect(observe(seed_bytes)).to eq("result" => "unstable")
     end
   end
 
