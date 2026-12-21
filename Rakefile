@@ -30,7 +30,7 @@ namespace :coverage do
     $LOAD_PATH.unshift File.expand_path("lib", __dir__)
     require "emf"
     report = Emf::Coverage.report
-    puts Emf::Coverage.to_json(report)
+    puts Emf::Coverage.json_report(report)
     warn Emf::Coverage.to_markdown(report)
   end
 end

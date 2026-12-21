@@ -58,7 +58,7 @@ RSpec.describe Emf::Coverage do
   end
 
   it "renders JSON and a markdown summary" do
-    expect(JSON.parse(described_class.to_json).keys).to eq(%w[wmf emf emf_plus])
+    expect(JSON.parse(described_class.json_report).keys).to eq(%w[wmf emf emf_plus])
     expect(described_class.to_markdown).to include("| emf_plus |")
   end
 end

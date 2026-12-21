@@ -129,15 +129,15 @@ module Emf
         opaque: records.count { |r| r[:opaque] } }
     end
 
-    def to_json(report = self.report)
-      JSON.pretty_generate(report)
+    def json_report(data = report)
+      JSON.pretty_generate(data)
     end
 
-    def to_markdown(report = self.report)
+    def to_markdown(data = report)
       lines = ["| format | total | parsed | modeled | serialized | opaque |", "|---|---|---|---|---|---|"]
-      report.each do |format, data|
-        t = data[:totals]
-        lines << "| #{format} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} |"
+      data.each do |name, section|
+        t = section[:totals]
+        lines << "| #{name} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} |"
       end
       lines.join("\n")
     end
