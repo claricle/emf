@@ -2,6 +2,7 @@
 
 require "emf/binary/float32_le"
 require "emf/text/utf16"
+require "emf/emf_plus/records/primitives/argb"
 require "emf/emf_plus/records/primitives/bounded_array"
 require "emf/emf_plus/records/primitives/point_f"
 
@@ -36,6 +37,7 @@ module Emf
         def solid_color? = flags.anybits?(SOLID_COLOR_FLAG)
         def font_object_id = flags & OBJECT_ID_MASK
         def brush_id = body.brush_id
+        def brush_color = solid_color? ? Primitives::ARGB.read([brush_id].pack("V")) : nil
         def options_flags = body.options_flags
         def cmap_lookup? = options_flags.anybits?(CMAP_LOOKUP)
         def vertical? = options_flags.anybits?(VERTICAL)

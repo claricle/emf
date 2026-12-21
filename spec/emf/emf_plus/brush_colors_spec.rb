@@ -1,6 +1,44 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require_relative "../../support/emf_plus_records"
+
+RSpec.describe "EMF+ text records inline brush color" do
+  include Emf::SpecSupport::EmfPlusRecords
+
+  def decode_record(bytes)
+    Emf::EmfPlus::Records.decode(Emf::EmfPlus::Parser.call(bytes).first)
+  end
+
+  let(:argb) { 0x80302010 }
+  let(:expected) { { alpha: 0x80, red: 0x30, green: 0x20, blue: 0x10 } }
+  let(:string_body) do
+    [argb, 4, 1].pack("V3") + [1.0, 2.0, 3.0, 4.0].pack("e4") + "A\x00\x00\x00".b
+  end
+  let(:driver_body) do
+    [argb, 1, 0, 1].pack("V4") + [0x41].pack("v") + [1.0, 2.0].pack("e2") + "\x00\x00".b
+  end
+
+  it "returns the ARGB color of a DrawString with the S flag set" do
+    color = decode_record(record(0x401C, string_body, flags: 0x8002)).brush_color
+
+    expect(color).to be_a(Emf::EmfPlus::Records::Primitives::ARGB).and have_attributes(expected)
+  end
+
+  it "returns nil for a DrawString whose brush_id is an object id" do
+    expect(decode_record(record(0x401C, string_body, flags: 0x0002)).brush_color).to be_nil
+  end
+
+  it "returns the ARGB color of a DrawDriverString with the S flag set" do
+    color = decode_record(record(0x4036, driver_body, flags: 0x8004)).brush_color
+
+    expect(color).to be_a(Emf::EmfPlus::Records::Primitives::ARGB).and have_attributes(expected)
+  end
+
+  it "returns nil for a DrawDriverString whose brush_id is an object id" do
+    expect(decode_record(record(0x4036, driver_body, flags: 0x0004)).brush_color).to be_nil
+  end
+end
 
 RSpec.describe Emf::EmfPlus::Objects::Brush do
   let(:first) { 0x80302010 }
