@@ -2,10 +2,19 @@
 
 module Emf
   module Wmf
+    # Writes a WMF metafile model back to bytes.
+    #
+    # The WMF header fields that derive from content (Size, MaxRecord,
+    # HeaderSize, the placeable Checksum and Reserved) are always recomputed, so
+    # `canonical: true` (docs/canonical-serialization.adoc, "WMF") selects the
+    # same byte-stable form as the default and is accepted for symmetry with
+    # Emr::Serializer.call. Anything but a boolean is rejected.
     module Serializer
       module_function
 
-      def call(metafile)
+      def call(metafile, canonical: false)
+        raise ArgumentError, "canonical must be true or false" unless [true, false].include?(canonical)
+
         raise SerializeError, "expected a WMF metafile" unless metafile.format == :wmf && metafile.header.is_a?(Model::Wmf::Header)
         raise SerializeError, "WMF record limit exceeded" if metafile.records.length > Binary::MAX_RECORDS
 
