@@ -87,14 +87,35 @@ writes `0`/`0`.
 
 === Padding and reserved bytes
 
-* Alignment padding (records are 4-byte aligned) is written as zero bytes.
-* Reserved fields (header `sReserved`, and reserved fields in other record
-  structures) are written as `0`.
-* Padding and reserved bytes read from input are not preserved. Input that had
-  non-zero padding therefore does not round-trip byte-for-byte. This loss is
-  intentional and should be reported as a diagnostic, not hidden.
+[cols="2,5,1"]
+|===
+|Bytes |Canonical value |Status
 
-Status: Target.
+|Alignment padding
+|The bytes after a length-prefixed data array up to the next multiple of 4
+ are written as zero: `EMR_COMMENT`, `EMR_GLSRECORD`, `EMR_GLSBOUNDEDRECORD`,
+ `EMR_DRAWESCAPE`, `EMR_EXTESCAPE`, `EMR_NAMEDESCAPE`, `EMR_SETICMPROFILEA`
+ and `EMR_SETICMPROFILEW` (`Serializer::PADDED_DATA`). Bytes past that
+ alignment are not padding and stay verbatim.
+|Implemented (opt-in, `canonical: true`)
+
+|Reserved fields
+|Header `sReserved`, `EMR_COLORCORRECTPALETTE` `nReserved` and the 8
+ `Reserved` bytes after the `EMR_SETLINKEDUFIS` entries are written as `0`.
+|Implemented (opt-in, `canonical: true`)
+|===
+
+* Padding and reserved bytes read from input are not preserved. Input that had
+  non-zero padding therefore does not round-trip byte-for-byte under
+  `canonical: true`. The loss is reported, not hidden: each span that held a
+  non-zero byte adds a `Serializer::Normalized` warning to the
+  `diagnostics:` array passed to `Serializer.call` (see open decision 5).
+* Raw records (unknown types, or bodies that failed to parse) are never
+  normalized; see "Raw and unknown records".
+* The default path (`Emf.serialize`, or `canonical:` not given) writes padding
+  and reserved bytes as read and reports nothing.
+* Padding inside other typed records (text strings, DIB and region data,
+  palettes) is not normalized yet and is written as read.
 
 === Trailing bytes and opaque header gaps
 
@@ -231,8 +252,20 @@ never silently truncated.
 |5
 |Is non-zero padding or reserved data in input a diagnostic, an error, or
  ignored?
-|Ignored on output; diagnostic wording not fixed.
+|Written as zero in canonical output and reported as a warning diagnostic
+ (below); never an error.
 |===
 
+The diagnostic for decision 5 is a `Serializer::Normalized` with `kind`
+`:canonical_normalized`, `severity` `:warning`, the span's byte `offset` in
+the canonical output and its `byte_length`, the `record_index` (the header is 0),
+the `record_type` (`EMR_*` name) and the `field` (`sReserved`, `nReserved`,
+`Reserved` or `padding`). Its message reads:
+
+----
+sReserved of EMR_HEADER (record 0) at byte 58 was non-zero; written as zero
+----
+
 No maintainer answers for these decisions were available when this page was
-written, so all five are still open.
+written, so all five are still open; the wording above is the default until
+decision 5 is answered.

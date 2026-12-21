@@ -9,7 +9,42 @@ module Emf
     # written (docs/canonical-serialization.adoc, "Header fields recomputed"):
     # nSize, nBytes, nRecords, nHandles and nDescription/offDescription. Opaque
     # header bytes (gaps, pixel format data, any extension tail) stay verbatim.
+    #
+    # Canonical output also writes the header sReserved and the alignment
+    # padding and reserved fields of the typed records in PADDED_DATA and
+    # RESERVED_FIELDS as zero ("Padding and reserved bytes"). Each span that
+    # held non-zero bytes is reported as a Normalized warning in the
+    # `diagnostics:` array when one is given. Raw records (unknown types, or
+    # bodies that failed to parse) stay verbatim.
     module Serializer
+      # A padding or reserved span that held non-zero bytes and was written as
+      # zero. `offset` is the span's byte offset in the canonical output;
+      # `record_index` counts the header as 0.
+      Normalized = Struct.new(:kind, :severity, :offset, :byte_length, :record_index, :record_type, :field,
+                              keyword_init: true) do
+        def message
+          format("%<field>s of %<type>s (record %<index>d) at byte %<offset>d was non-zero; written as zero",
+                 field: field, type: record_type, index: record_index, offset: offset)
+        end
+      end
+      CANONICAL_NORMALIZED = :canonical_normalized
+
+      # Records whose body is a length-prefixed byte array padded to 4 bytes:
+      # type => [offsets of the uint32 lengths summed, offset of the data]
+      # (EMR_COMMENT, EMR_GLSRECORD, EMR_GLSBOUNDEDRECORD, EMR_DRAWESCAPE,
+      # EMR_EXTESCAPE, EMR_NAMEDESCAPE, EMR_SETICMPROFILEA, EMR_SETICMPROFILEW).
+      PADDED_DATA = {
+        70 => [[8], 12], 102 => [[8], 12], 103 => [[24], 28], 105 => [[12], 16], 106 => [[12], 16],
+        110 => [[12, 16], 20], 112 => [[12, 16], 20], 113 => [[12, 16], 20]
+      }.freeze
+      # Reserved fields at a fixed offset: type => [[name, offset, length]]
+      # (EMR_COLORCORRECTPALETTE nReserved). EMR_SETLINKEDUFIS Reserved follows
+      # its uNumLinkedUFI 8-byte entries (#reserved_spans).
+      RESERVED_FIELDS = { 111 => [["nReserved", 20, 4].freeze].freeze }.freeze
+      SET_LINKED_UFIS = 119
+      S_RESERVED = ["sReserved", 58, 2].freeze # header sReserved (uint16)
+      ZERO = "\0".b.freeze
+
       # Record types whose body names an object-table index, and the byte offset
       # of that index in the record (MS-EMF 2.3.7, 2.3.8; EMR_FILLRGN and
       # EMR_FRAMERGN put ihBrush after Bounds and RgnDataSize).
@@ -30,8 +65,10 @@ module Emf
 
       module_function
 
-      def call(metafile, canonical: false)
-        return canonical_bytes(metafile) if canonical
+      # `diagnostics:` (an Array) collects the Normalized warnings of a
+      # canonical call; the default path normalizes nothing and adds none.
+      def call(metafile, canonical: false, diagnostics: nil)
+        return canonical_bytes(metafile, diagnostics || []) if canonical
 
         bytes = String.new(encoding: Encoding::BINARY)
         bytes << metafile.header.to_wire.to_binary_s
@@ -48,16 +85,68 @@ module Emf
         record.append_to(out)
       end
 
-      def canonical_bytes(metafile)
+      def canonical_bytes(metafile, diagnostics)
         body = String.new(encoding: Encoding::BINARY)
         highest = 0
-        metafile.records.each do |record|
+        found = []
+        metafile.records.each_with_index do |record, index|
           start = body.bytesize
           append_record(record, body)
           highest = [highest, object_index(body, start)].max
+          normalize_record(body, start, index + 1, found) unless record.wire_class == Binary::Records::Raw
         end
         counts = { records: metafile.records.size + 1, body_bytes: body.bytesize, handles: highest + 1 }
-        canonical_header(metafile.header, **counts) << body << metafile.trailing
+        header = canonical_header(metafile.header, **counts)
+        clear_span(header, 0, 0, S_RESERVED, diagnostics)
+        found.each { |span| span.offset += header.bytesize }
+        diagnostics.concat(found)
+        header << body << metafile.trailing
+      end
+
+      # Zeroes the padding and reserved spans of the record at `start` in
+      # `out`, adding a Normalized (offset within `out`) for each span that
+      # held non-zero bytes.
+      def normalize_record(out, start, index, found)
+        type, size = out.unpack("V2", offset: start)
+        return unless size && out.bytesize - start >= size
+
+        (padding_spans(out, start, type, size) + reserved_spans(out, start, type, size)).each do |span|
+          clear_span(out, start, index, span, found)
+        end
+      end
+
+      # The bytes after a length-prefixed data array up to the next multiple
+      # of 4, when they lie inside the record. Bytes past that are not
+      # alignment padding and stay verbatim.
+      def padding_spans(out, start, type, size)
+        lengths_at, data_at = PADDED_DATA[type]
+        return [] unless lengths_at && size >= data_at
+
+        data_end = data_at + lengths_at.sum { |at| out.unpack1("V", offset: start + at) }
+        pad = -data_end % 4
+        pad.positive? && data_end + pad <= size ? [["padding", data_end, pad]] : []
+      end
+
+      def reserved_spans(out, start, type, size)
+        spans = RESERVED_FIELDS.fetch(type, []).select { |_, at, length| at + length <= size }
+        return spans unless type == SET_LINKED_UFIS && size >= 12
+
+        at = 12 + (out.unpack1("V", offset: start + 8) * 8)
+        at + 8 <= size ? spans + [["Reserved", at, 8]] : spans
+      end
+
+      def clear_span(bytes, start, index, (field, at, length), found)
+        position = start + at
+        return if bytes.byteslice(position, length).count(ZERO) == length
+
+        bytes[position, length] = ZERO * length
+        found << Normalized.new(kind: CANONICAL_NORMALIZED, severity: :warning, offset: position, byte_length: length,
+                                record_index: index, record_type: record_type(bytes.unpack1("V", offset: start)),
+                                field: field)
+      end
+
+      def record_type(code)
+        Model::Diagnostic::TYPE_NAMES.fetch(code) { format("UNKNOWN(0x%08X)", code) }
       end
 
       # The object-table index the record starting at `start` in `out` names, or
