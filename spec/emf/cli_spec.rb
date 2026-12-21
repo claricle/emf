@@ -37,6 +37,14 @@ RSpec.describe "exe/emf CLI" do
       expect(out).to include("emf info FILE")
     end
 
+    it "aligns every description with the same column" do
+      out, = run("help")
+      lines = out.lines.map(&:chomp)
+      column = lines.find { |l| l.include?("emf version") }.index("Print the version")
+      expect(lines.find { |l| l.include?("emf help") }.index("Show this message")).to eq(column)
+      expect(lines.find { |l| l.include?("Report what converting") }.index("Report what")).to eq(column)
+    end
+
     it "is the default when no command given" do
       out, = run
       expect(out).to include("Usage:")

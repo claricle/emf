@@ -10,6 +10,8 @@ require "emf/capability"
 
 module Emf
   module CLI
+    LOSSY_STATUSES = %w[dropped approximate].freeze
+
     module_function
 
     def run(argv)
@@ -142,9 +144,9 @@ module Emf
 
     def lossiness_text(report)
       lines = ["Target:    #{report.target}", "Format:    #{report.format}"]
-      report.totals.each { |status, count| lines << "#{status.capitalize}:".ljust(11) + count.to_s }
+      report.totals.each { |status, count| lines << ("#{status.capitalize}:".ljust(11) + count.to_s) }
       report.entries.each do |item|
-        next unless %w[dropped approximate].include?(item.status)
+        next unless LOSSY_STATUSES.include?(item.status)
 
         lines << "  #{item.status} #{item.format}/#{item.record} @#{item.offset || '-'}: #{item.reason}"
       end
@@ -164,7 +166,7 @@ module Emf
           emf round-trip FILE [--out]  Serialize after parse, compare or write
           emf lossiness FILE --target svg|raster [--json]
                                        Report what converting to the target loses
-          emf help                   Show this message
+          emf help                     Show this message
       HELP
     end
   end
