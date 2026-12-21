@@ -10,7 +10,7 @@ module CanonicalObservationsHelpers
   end
 
   def xform(*words)
-    Emf::Binary::Types::XForm.read(words.pack("V*"))
+    Eikogram::Emf::Binary::Types::XForm.read(words.pack("V*"))
   end
 
   def floats(xform)

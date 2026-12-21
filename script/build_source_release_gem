@@ -17,7 +17,7 @@ class SourceReleaseGemBuilder
     {
       "emf_revision" => revision,
       "emf_cargo_lock_sha256" => Digest::SHA256.file(File.join(ROOT, "emf-rs/Cargo.lock")).hexdigest,
-      "emf_crate_version" => File.read(File.join(ROOT, "emf-rs/crates/emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
+      "emf_crate_version" => File.read(File.join(ROOT, "emf-rs/crates/eikogram-emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
     }
   end
 
@@ -37,7 +37,7 @@ class SourceReleaseGemBuilder
   end
 
   def build
-    spec = Dir.chdir(ROOT) { Gem::Specification.load("emf.gemspec") }
+    spec = Dir.chdir(ROOT) { Gem::Specification.load("eikogram-emf.gemspec") }
     spec.metadata.merge!(self.class.metadata(@revision))
     FileUtils.mkdir_p(@output)
     Dir.mktmpdir("emf-source-release") do |stage|

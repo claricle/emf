@@ -40,7 +40,7 @@ RSpec.describe "script/verify_release_artifacts" do
   end
 
   def build_platform(platform, output, revision:, abi: 1, content: platform)
-    library = File.join(@libraries, "#{platform}-#{Digest::SHA256.hexdigest(content)[0, 8]}", "libemf_ffi.so")
+    library = File.join(@libraries, "#{platform}-#{Digest::SHA256.hexdigest(content)[0, 8]}", "libeikogram_emf_ffi.so")
     FileUtils.mkdir_p(File.dirname(library))
     File.write(library, content)
     target = { "x86_64-linux-gnu" => "x86_64-unknown-linux-gnu", "arm64-darwin" => "aarch64-apple-darwin" }
@@ -61,7 +61,7 @@ RSpec.describe "script/verify_release_artifacts" do
     dir
   end
 
-  def verify(dir, revision: "b" * 40, version: Emf::VERSION, platforms: %w[x86_64-linux-gnu arm64-darwin], output: nil)
+  def verify(dir, revision: "b" * 40, version: Eikogram::Emf::VERSION, platforms: %w[x86_64-linux-gnu arm64-darwin], output: nil)
     out = output || File.join(@tmp, "out-#{File.basename(dir)}-#{rand(1 << 32)}")
     _o, err, status = Open3.capture3(RbConfig.ruby, File.join(root, "script/verify_release_artifacts"), "--directory", dir,
                                      "--revision", revision, "--version", version, "--platforms", platforms.join(","), "--output", out)
@@ -129,7 +129,7 @@ RSpec.describe "script/verify_release_artifacts" do
 
   it "fails when the expected version differs from the gems" do
     dir = stage("version", rows: rows, revision: revision)
-    expect(verify(dir, version: "9.9.9")).to match([1, /version #{Emf::VERSION} != 9\.9\.9/o, anything])
+    expect(verify(dir, version: "9.9.9")).to match([1, /version #{Eikogram::Emf::VERSION} != 9\.9\.9/o, anything])
   end
 
   it "fails when a platform gem reports another ABI version" do
@@ -155,7 +155,7 @@ RSpec.describe "script/verify_release_artifacts" do
       Dir.mktmpdir("emf-provenance", @tmp) do |tmp|
         package = Gem::Package.new(path)
         package.extract_files(tmp)
-        provenance = File.join(tmp, "lib/emf/native/provenance.json")
+        provenance = File.join(tmp, "lib/eikogram/emf/native/provenance.json")
         data = JSON.parse(File.read(provenance))
         data[field] = value
         File.write(provenance, JSON.generate(data))
@@ -192,18 +192,18 @@ RSpec.describe "script/verify_release_artifacts" do
     dir = stage("alias", rows: rows, revision: revision)
     Dir.glob(File.join(dir, "*", "*.gem")).each { |path| FileUtils.mv(path, File.join(File.dirname(path), "same.gem")) }
     code, err, out = verify(dir)
-    expect([code, err, File.exist?(out)]).to match([1, /filename same.gem != emf-/, false])
+    expect([code, err, File.exist?(out)]).to match([1, /filename same.gem != eikogram-emf-/, false])
   end
 
   it "rejects a nonempty output directory without changing its previous contents" do
     dir = stage("stale-output", rows: rows, revision: revision)
     output = File.join(@tmp, "stale-output-destination")
     FileUtils.mkdir_p(output)
-    stale = File.join(output, "emf-0.0.0.gem")
+    stale = File.join(output, "eikogram-emf-0.0.0.gem")
     File.write(stale, "previous artifact")
     code, err, = verify(dir, output: output)
     expect([code, err, Dir.children(output),
-            File.read(stale)]).to match([1, /output.*must be empty/, ["emf-0.0.0.gem"], "previous artifact"])
+            File.read(stale)]).to match([1, /output.*must be empty/, ["eikogram-emf-0.0.0.gem"], "previous artifact"])
   end
 
   it "keeps the workflow's build matrix and verified platform list identical" do
@@ -225,7 +225,7 @@ RSpec.describe "script/verify_release_artifacts" do
       package = Gem::Package.new(gem_path)
       package.extract_files(dir)
       spec = package.spec
-      File.write(Dir.glob(File.join(dir, "lib/emf/native/*/libemf_ffi.so")).first, "tampered")
+      File.write(Dir.glob(File.join(dir, "lib/eikogram/emf/native/*/libeikogram_emf_ffi.so")).first, "tampered")
       FileUtils.rm(gem_path)
       Dir.chdir(dir) { Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) { Gem::Package.build(spec, true) } }
       FileUtils.mv(Dir.glob(File.join(dir, "*.gem")), File.dirname(gem_path))

@@ -4,9 +4,9 @@
 # factory must be indistinguishable from, `klass.new(**attrs)` with n_size set
 # to num_bytes, wrapped in a plain adapter, which is what callers did before.
 module WireBuildOracle
-  ADAPTER = Emf::Model::Emr::Records::WireAdapter
-  RECORDS = Emf::Emr::Binary::Records
-  FILL = Emf::Emr::Binary::FastFill
+  ADAPTER = Eikogram::Emf::Model::Emr::Records::WireAdapter
+  RECORDS = Eikogram::Emf::Emr::Binary::Records
+  FILL = Eikogram::Emf::Emr::Binary::FastFill
   BINDATA_WRITER = BinData::Base.instance_method(:to_binary_s)
 
   LEAF_POOLS = {
@@ -15,8 +15,8 @@ module WireBuildOracle
     "BinData::Uint8" => [0, 1, 127, 255, 256, -1, 1000],
     "BinData::Rest" => ["", "abc".b, "\xFF".b * 9, "\u00E9", "A\x00B\x00".b, 7],
     "BinData::Int16le" => [0, 1, -1, 0x7FFF, -0x8000, 0x8000, -0x8001],
-    "Emf::Binary::Float32Le" => [0.0, -0.0, 1.0, -2.5, 3, -7, 1e-45, 3.4028235e38, 1e39, 1e300, 1e-60,
-                                 Float::INFINITY, -Float::INFINITY, Float::NAN, 16_777_217, 2**70]
+    "Eikogram::Emf::Binary::Float32Le" => [0.0, -0.0, 1.0, -2.5, 3, -7, 1e-45, 3.4028235e38, 1e39, 1e300, 1e-60,
+                                           Float::INFINITY, -Float::INFINITY, Float::NAN, 16_777_217, 2**70]
   }.freeze
   SMALL_COUNTS = [0, 1, 2, 3, 9, 40, 41].freeze
   WRONG = [nil, "7", "", 1.5, 2.0, true, false, :sym, [], {}, [1], (1..2)].freeze
@@ -101,7 +101,7 @@ module WireBuildOracle
   def in_range_value(kind, number)
     case kind
     when "BinData::Uint8" then number % 256
-    when "Emf::Binary::Float32Le" then number + 0.25
+    when "Eikogram::Emf::Binary::Float32Le" then number + 0.25
     when "BinData::Int32le" then number * 7919 * (number.odd? ? -1 : 1)
     else number * 100_003
     end

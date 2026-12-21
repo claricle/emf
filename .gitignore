@@ -29,7 +29,7 @@
 /ext/*/mkmf.log
 /ext/*/emf_native.bundle
 /ext/*/emf_native.bundle.dSYM
-/lib/emf/*.bundle
-/lib/emf/*.so
-# Per-ABI staging dirs the cross gems carry (lib/emf/3.1/emf_native.bundle)
-/lib/emf/[0-9]*/
+/lib/eikogram/emf/*.bundle
+/lib/eikogram/emf/*.so
+# Per-ABI staging dirs the cross gems carry (lib/eikogram/emf/3.1/emf_native.bundle)
+/lib/eikogram/emf/[0-9]*/

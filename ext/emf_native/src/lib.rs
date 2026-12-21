@@ -1,9 +1,9 @@
 //! Magnus binding over the gem's own EMF framing core.
 //!
-//! The gem has one core and two native shapes. `emf-rs/crates/emf-ffi` is the C
+//! The gem has one core and two native shapes. `emf-rs/crates/eikogram-emf-ffi` is the C
 //! ABI over `emf-core`; the platform gems ship it as a cdylib that
-//! `lib/emf/native/loader.rb` opens through Fiddle. This extension links the
-//! same crate into the process instead and publishes it as `Emf::NativeEngine`,
+//! `lib/eikogram/emf/native/loader.rb` opens through Fiddle. This extension links the
+//! same crate into the process instead and publishes it as `Eikogram::Emf::NativeEngine`,
 //! so a source install needs no prebuilt library and no platform manifest.
 //! Both lanes call the same snapshot encoders, so their snapshot bytes are
 //! identical by construction — only the transport differs (a copied Ruby String
@@ -12,9 +12,9 @@
 //! Parsed documents stay in Rust, keyed by a monotonic id Ruby holds for the
 //! life of one parse; no pointer crosses the boundary. Every fallible operation
 //! reports `[status, payload, detail]` rather than raising, so
-//! `lib/emf/native/magnus_loader.rb` owns the mapping onto the gem's error
+//! `lib/eikogram/emf/native/magnus_loader.rb` owns the mapping onto the gem's error
 //! contract (format error, resource limit, internal error). `detail` is a
-//! typed `Emf::NativeEngine::Detail` value object, `nil` when there is none.
+//! typed `Eikogram::Emf::NativeEngine::Detail` value object, `nil` when there is none.
 
 use std::{
     collections::HashMap,
@@ -23,7 +23,7 @@ use std::{
     sync::{Mutex, OnceLock},
 };
 
-use emf_ffi::{
+use eikogram_emf_ffi::{
     emf_buffer_free, emf_buffer_view, emf_document_emf_plus_snapshot_v1, emf_document_free,
     emf_document_info, emf_document_snapshot, emf_document_snapshot_v3, emf_error_free,
     emf_error_resource_view, emf_error_view, emf_parse, emf_record_bytes, emf_wmf_document_free,
@@ -34,26 +34,26 @@ use emf_ffi::{
 };
 use magnus::{function, method, prelude::*, Error, RArray, RString, Ruby, Symbol, Value};
 
-/// ABI version of the emf-ffi surface this extension was built against.
+/// ABI version of the eikogram-emf-ffi surface this extension was built against.
 const ABI_VERSION: i32 = EMF_ABI_VERSION as i32;
 
 /// The nested EMF+ snapshot as the gem reads it (emf-plus-snapshot-v1.md):
 /// version 2 frames each comment on its own, recovering from malformed framing
 /// like the Ruby framer, and types SetTSClip (family 0x106). The same request
-/// `lib/emf/native/emf_plus_loader.rb` makes, so both lanes decode one schema.
+/// `lib/eikogram/emf/native/emf_plus_loader.rb` makes, so both lanes decode one schema.
 const EMF_PLUS_OPTIONS: EmfPlusSnapshotOptions = EmfPlusSnapshotOptions {
     struct_size: size_of::<EmfPlusSnapshotOptions>() as u32,
     version: EMF_PLUS_SNAPSHOT_VERSION_2,
     max_output_bytes: 1 << 30,
 };
 
-/// An owned emf-ffi handle, released through the ABI that produced it.
+/// An owned eikogram-emf-ffi handle, released through the ABI that produced it.
 enum Handle {
     Emf(*mut EmfDocument),
     Wmf(*mut WmfDocument),
 }
 
-// Each handle is owned by the registry alone, and every emf-ffi read takes an
+// Each handle is owned by the registry alone, and every eikogram-emf-ffi read takes an
 // exclusive `&self` borrow through the registry lock, so moving one to the
 // thread that will read it is sound.
 unsafe impl Send for Handle {}
@@ -117,18 +117,18 @@ fn info_struct() -> EmfInfo {
     }
 }
 
-/// The error detail emf-ffi reports, read out of an owned handle before freeing it.
+/// The error detail eikogram-emf-ffi reports, read out of an owned handle before freeing it.
 ///
-/// Exposed to Ruby as `Emf::NativeEngine::Detail`: the message plus, on a
+/// Exposed to Ruby as `Eikogram::Emf::NativeEngine::Detail`: the message plus, on a
 /// resource failure, the resource kind, its limit and the requested amount.
-#[magnus::wrap(class = "Emf::NativeEngine::Detail", free_immediately, size)]
+#[magnus::wrap(class = "Eikogram::Emf::NativeEngine::Detail", free_immediately, size)]
 struct Detail {
     message: Vec<u8>,
     resource: Option<(u32, u64, u64)>,
 }
 
 impl Detail {
-    /// The emf-ffi error message.
+    /// The eikogram-emf-ffi error message.
     fn message(ruby: &Ruby, rb_self: &Detail) -> RString {
         let message = String::from_utf8_lossy(&rb_self.message);
         ruby.str_new(&message)
@@ -209,7 +209,7 @@ fn saturate(value: u64) -> i64 {
 /// The lane's one reporting shape: `[status, payload, detail]`.
 ///
 /// `payload` is a document id or a binary String, `detail` a `Detail` value
-/// carrying the emf-ffi message and, for a resource failure, the resource kind,
+/// carrying the eikogram-emf-ffi message and, for a resource failure, the resource kind,
 /// the limit and the requested amount. Both are nil where they do not apply.
 unsafe fn outcome(
     ruby: &Ruby,
@@ -231,12 +231,12 @@ unsafe fn outcome(
     Ok(array)
 }
 
-/// Copies an owned emf-ffi buffer into a binary Ruby String and frees it.
+/// Copies an owned eikogram-emf-ffi buffer into a binary Ruby String and frees it.
 unsafe fn read_buffer(ruby: &Ruby, buffer: *mut EmfBuffer) -> Result<RString, Error> {
     if buffer.is_null() {
         return Err(Error::new(
             ruby.exception_runtime_error(),
-            "emf-ffi returned no buffer",
+            "eikogram-emf-ffi returned no buffer",
         ));
     }
 
@@ -253,14 +253,14 @@ unsafe fn read_buffer(ruby: &Ruby, buffer: *mut EmfBuffer) -> Result<RString, Er
     } else {
         Err(Error::new(
             ruby.exception_runtime_error(),
-            format!("emf-ffi buffer view failed (status {status})"),
+            format!("eikogram-emf-ffi buffer view failed (status {status})"),
         ))
     };
     emf_buffer_free(buffer);
     string
 }
 
-/// Runs an emf-ffi call that reports through a buffer handle, and returns its
+/// Runs an eikogram-emf-ffi call that reports through a buffer handle, and returns its
 /// bytes as the payload of an `[status, payload, detail]` triple.
 unsafe fn buffer_call(
     ruby: &Ruby,
@@ -330,20 +330,20 @@ fn wmf_parse_document(ruby: &Ruby, bytes: RString) -> Result<RArray, Error> {
 }
 
 /// 1 for an EMF document, 2 for a placeable WMF, 3 for a standard WMF — the
-/// emf-ffi format codes, which are also `Emf::Detector`'s.
+/// eikogram-emf-ffi format codes, which are also `Eikogram::Emf::Detector`'s.
 fn document_kind(ruby: &Ruby, id: i64) -> Result<i64, Error> {
     with_document(ruby, id, |handle| match handle {
         Handle::Emf(_) => 1,
         Handle::Wmf(document) => {
             let mut info = info_struct();
-            // A failed info read leaves the format at 0 (unknown), matching emf-ffi.
+            // A failed info read leaves the format at 0 (unknown), matching eikogram-emf-ffi.
             unsafe { emf_wmf_document_info(*document, &mut info) };
             i64::from(info.format)
         }
     })
 }
 
-/// Records after the header, matching `Emf::Metafile#records.length`.
+/// Records after the header, matching `Eikogram::Emf::Metafile#records.length`.
 fn record_count(ruby: &Ruby, id: i64) -> Result<i64, Error> {
     with_document(ruby, id, |handle| {
         let mut info = info_struct();
@@ -480,7 +480,8 @@ fn document_free(id: i64) {
 
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
-    let module = ruby.define_module("Emf")?;
+    let eikogram = ruby.define_module("Eikogram")?;
+    let module = eikogram.define_module("Emf")?;
     let engine = module.define_module("NativeEngine")?;
     engine.define_module_function("abi_version", function!(abi_version, 0))?;
     engine.define_module_function("parse_document", function!(parse_document, 1))?;

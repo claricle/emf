@@ -41,7 +41,7 @@ credentials. On retries, an already-published version is accepted only after
 fetching that gem and comparing its bytes with the local verified gem. Other
 publication failures stop the remaining pushes and report what already succeeded.
 
-The trusted-publisher identity remains owner `claricle`, repository `emf`,
+The trusted-publisher identity is owner `eikogram`, repository `eikogram-emf-ruby`,
 workflow `release.yml`, with no environment. Publication is manual, uses OIDC and
 requires `dry_run: false`. Local focused tests substitute the gem command and
 never publish to RubyGems.

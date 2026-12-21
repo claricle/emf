@@ -11,10 +11,10 @@ module WmfPointArraysSupport
   end
 
   def point_array_class(function)
-    Emf::Model::Wmf::Records.const_get({ 0x24 => :Polygon, 0x25 => :Polyline, 0x38 => :PolyPolygon }.fetch(function & 0xFF))
+    Eikogram::Emf::Model::Wmf::Records.const_get({ 0x24 => :Polygon, 0x25 => :Polyline, 0x38 => :PolyPolygon }.fetch(function & 0xFF))
   end
 
   def point_array_points(coordinates)
-    coordinates.map { |x, y| Emf::Model::Wmf::Records::PointS.new(x: x, y: y) }
+    coordinates.map { |x, y| Eikogram::Emf::Model::Wmf::Records::PointS.new(x: x, y: y) }
   end
 end
