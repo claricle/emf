@@ -80,7 +80,9 @@ module Emf
     end
 
     def wmf
-      typed = Wmf::Binary::TYPED_FUNCTIONS
+      # META_EOF (function 0) has a typed model class and a serializer branch but
+      # is not in TYPED_FUNCTIONS, which lists the functions with a payload.
+      typed = Wmf::Binary::TYPED_FUNCTIONS + [0]
       section(WMF_TYPES.map do |name, code|
         entry(name, code, typed.include?(code & 0xFF), format("0x%04X", code))
       end)

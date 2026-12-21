@@ -42,6 +42,18 @@ RSpec.describe Emf::Coverage do
     end
   end
 
+  it "counts META_EOF as modeled and serialized, since it has a model class and a serializer branch" do
+    eof = report[:wmf][:records].find { |r| r[:name] == "META_EOF" }
+    expect(eof).to include(parsed: true, modeled: true, serialized: true, opaque: false)
+    expect(Emf::Model::Wmf::Records::Eof).to be_a(Class)
+  end
+
+  it "counts every WMF record as modeled except those the parser keeps verbatim" do
+    totals = report[:wmf][:totals]
+    expect(totals[:modeled] + totals[:opaque]).to eq(totals[:total])
+    expect(report[:wmf][:records].reject { |r| r[:modeled] }.map { |r| r[:name] }).not_to include("META_EOF")
+  end
+
   it "treats only a body-only class as untyped" do
     expect(described_class.send(:emf_typed?, Emf::Emr::Binary::Records::GlsRecord)).to be(false)
     expect(described_class.send(:emf_typed?, Emf::Emr::Binary::Records::AbortPath)).to be(true)
