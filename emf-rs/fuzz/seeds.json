@@ -2,6 +2,126 @@
   "schema_version": 1,
   "seeds": [
     {
+      "path": "spec/fixtures/emf-color-text/alpha-blend.emf",
+      "sha256": "2f0dbbe9564a1b04e2ccd9a7704489cd3fee586fda09c79a7ef25b7f736567f5",
+      "size_bytes": 1500,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/dib-pattern-brush.emf",
+      "sha256": "5add6b859caccd380b05d67e999b469aa31f75512aa07fd42f9c52ef1af8279a",
+      "size_bytes": 580,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/font-face-weight.emf",
+      "sha256": "aa0ca6c31ac7372be3514226798bace258afcb30446020e1d4e9b74978688217",
+      "size_bytes": 4692,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/gradient-rect.emf",
+      "sha256": "aed5f40af2a516a204435a846370e793cd44e6d86bc1072b1bfc658e58232096",
+      "size_bytes": 420,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/gradient-triangle.emf",
+      "sha256": "8cc39464bb6e819be6db6389d3087209b015bce0243e8cb1aca12bf83e372d33",
+      "size_bytes": 392,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/mono-pattern-brush.emf",
+      "sha256": "b9f6def1890b3ca7f27c9b60d0b6587c0605febca3689dcbc41849b7f27f0e0e",
+      "size_bytes": 500,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/palette.emf",
+      "sha256": "8c22d53ffc908a37531e24696d4d30373dd87f007d844a838648660aee0b69cb",
+      "size_bytes": 956,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/text-align.emf",
+      "sha256": "d87064b7bf8dfd01c99cd5706a927ab94524b1b0b4cdf040ae0e2bb04b3bf68a",
+      "size_bytes": 2624,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/text-cjk-emoji.emf",
+      "sha256": "a4863507c6171becdd36dee8afd068e5651e93745ea655858e90703993b43332",
+      "size_bytes": 2208,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/text-glyph-index.emf",
+      "sha256": "197597c1baa82190698a0f09fc4a8091058733cd884d54b3a7b04642c9309286",
+      "size_bytes": 956,
+      "kind": "synthetic",
+      "provenance": "Project-generated synthetic colour/text EMF written by spec/fixtures/emf-color-text/generate.rb; identity recorded in spec/fixtures/manifest.json.",
+      "targets": [
+        "parse",
+        "serialize",
+        "ffi"
+      ]
+    },
+    {
       "path": "spec/fixtures/emf-corrupted/bad_corrupted_2014-12-02-215338.emf",
       "sha256": "88a0066eaa5b30b96137f69312963891154efc13ab0922b7073532aadc7b673a",
       "size_bytes": 1444,

@@ -64,6 +64,24 @@ RSpec.describe "Colour- and text-critical EMF corpus" do
     # EmrText.Options sits 52 bytes into EMR_EXTTEXTOUTW: ETO_GLYPH_INDEX, plus ETO_CLIPPED, then none.
     expect(texts.map { |record| glyphs.unpack1("V", offset: record.offset + 52) }).to eq([0x10, 0x14, 0])
 
+    # EmrText.Rectangle (offset 56) is the clip box GDI applies under ETO_CLIPPED; Bounds only
+    # reports the extent. The clipped run must carry a non-empty box that cuts the run short.
+    texts.each do |record|
+      options = glyphs.unpack1("V", offset: record.offset + 52)
+      left, top, right, bottom = glyphs.unpack("l<4", offset: record.offset + 56)
+      x = glyphs.unpack1("l<", offset: record.offset + 36)
+      count = glyphs.unpack1("V", offset: record.offset + 44)
+      off_dx = glyphs.unpack1("V", offset: record.offset + 72)
+      run_right = x + glyphs.unpack("V#{count}", offset: record.offset + off_dx).sum
+      if options.anybits?(0x04)
+        expect([left < right, top < bottom]).to eq([true, true])
+        expect(left).to be <= x
+        expect(right).to be_between(x + 1, run_right - 1)
+      else
+        expect([left, top, right, bottom]).to eq([0, 0, -1, -1])
+      end
+    end
+
     cjk = File.binread(File.join(directory, "text-cjk-emoji.emf"))
     expect(cjk).to include("😀".encode("UTF-16LE").b)
     expect(cjk).to include("漢字".encode("UTF-16LE").b)

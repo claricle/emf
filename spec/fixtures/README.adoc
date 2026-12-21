@@ -74,8 +74,8 @@ All cases share one frame: 400 x 300 logical units in `MM_TEXT` on a reference d
 |`EMR_SETTEXTALIGN`: left, centre and right by top, baseline and bottom, each at a red cross marking the anchor, then `TA_UPDATECP` from a `MoveTo`.
 |`text-cjk-emoji.emf` |2208 |`a4863507c6171becdd36dee8afd068e5651e93745ea655858e90703993b43332`
 |Han and kana (MS Gothic, charset 128), simplified Chinese (SimSun, 134), Hangul (Malgun Gothic, 129) and astral emoji as surrogate pairs (Segoe UI Emoji), one Dx entry per UTF-16 code unit.
-|`text-glyph-index.emf` |956 |`2b04c361c4491221aeb777743427b3925005737a43d61d43dff817cc2cc533f2`
-|`ETO_GLYPH_INDEX` output: glyph indices 42, 79, 92, 83, 75 in Arial, plain and with `ETO_CLIPPED`, above the same word written as Unicode.
+|`text-glyph-index.emf` |956 |`197597c1baa82190698a0f09fc4a8091058733cd884d54b3a7b04642c9309286`
+|`ETO_GLYPH_INDEX` output: glyph indices 42, 79, 92, 83, 75 in Arial, plain and with `ETO_CLIPPED` to an `EmrText` rectangle that ends partway through the third glyph, above the same word written as Unicode.
 |===
 
 The text cases name fonts that are not redistributable, and some may be missing on the

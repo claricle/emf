@@ -122,15 +122,17 @@ module EmfColorText
   end
 
   # EMR_EXTTEXTOUTW. `units` are UTF-16 code units, or glyph indices with ETO_GLYPH_INDEX.
-  def text_out(emf, x, y, units, advance:, options: 0, bounds: nil)
+  # `clip` is EmrText.Rectangle, the box ETO_CLIPPED/ETO_OPAQUE act on; without it the
+  # rectangle is empty. Bounds only reports the drawn extent, so a clipped run reports the clip.
+  def text_out(emf, x, y, units, advance:, options: 0, clip: nil)
     count = units.size
     string = units.pack("v*")
     string += "\0\0".b if string.bytesize % 4 != 0
     off_string = 76
     off_dx = off_string + string.bytesize
-    bounds ||= [x, y - 40, x + (advance * count), y + 40]
+    bounds = clip || [x, y - 40, x + (advance * count), y + 40]
     body = rect(*bounds) + [1].pack("V") + [1.0, 1.0].pack("e2") +
-           [x, y].pack("l<2") + [count, off_string, options].pack("V3") + rect(0, 0, -1, -1) +
+           [x, y].pack("l<2") + [count, off_string, options].pack("V3") + rect(*(clip || [0, 0, -1, -1])) +
            [off_dx].pack("V") + string + ([advance] * count).pack("V*")
     emf.record(84, body)
   end
@@ -323,7 +325,8 @@ module EmfColorText
     handle = font(emf, "Arial", height: -40)
     select(emf, handle)
     text_out(emf, 20, 80, [42, 79, 92, 83, 75], advance: 24, options: 0x10)
-    text_out(emf, 20, 160, [42, 79, 92, 83, 75], advance: 24, options: 0x10 | 0x04, bounds: [20, 120, 140, 200])
+    # ETO_CLIPPED to a box ending at x = 80, partway through the third of five 24-unit glyphs.
+    text_out(emf, 20, 160, [42, 79, 92, 83, 75], advance: 24, options: 0x10 | 0x04, clip: [20, 120, 80, 200])
     text(emf, 20, 240, "Glyph", advance: 24)
     delete(emf, handle)
     emf.bytes

@@ -105,7 +105,7 @@
     },
     {
       "path": "spec/fixtures/emf-color-text/text-glyph-index.emf",
-      "sha256": "2b04c361c4491221aeb777743427b3925005737a43d61d43dff817cc2cc533f2",
+      "sha256": "197597c1baa82190698a0f09fc4a8091058733cd884d54b3a7b04642c9309286",
       "size_bytes": 956,
       "expected_format": "emf",
       "provenance": "synthetic",
