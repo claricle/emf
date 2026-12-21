@@ -105,6 +105,25 @@ RSpec.describe "Unknown record diagnostics (one per format)" do
                                                  type: "WMF_UNKNOWN(0x80FE)", format: :wmf)
     end
 
+    # Wmf::Recovery keeps a text record with a negative StringLength verbatim (reason 1003). Its function has a
+    # decoder, so it failed to parse: preserved_raw, but not typed as an unsupported record.
+    {
+      "META_TEXTOUT" => [0x0521, [-1, 3, 7].pack("s<3")],
+      "META_EXTTEXTOUT" => [0x0A32, [3, 7, -1, 0].pack("s<4")]
+    }.each do |name, (function, body)|
+      it "does not type a #{name} kept verbatim because its text length is negative" do
+        bytes = native_wmf_bytes([native_wmf_record(function, body)])
+        metafile = parse(bytes)
+
+        expect(metafile.diagnostics.map(&:to_h)).to eq(
+          [{ record_index: 1, record_code: function, record_type: name, byte_offset: 18, disposition: :preserved_raw }]
+        )
+        expect(metafile.diagnostics.first).to have_attributes(kind: nil, citation: nil, format: :wmf)
+        expect(metafile.errors.map(&:message)).to include(/negative text length/)
+        expect(Emf.serialize(metafile)).to eq(bytes)
+      end
+    end
+
     it "reports an unknown EMF+ record type" do
       expect_single(parse(emf_plus_bytes), emf_plus_bytes, index: 1, code: 0x7FFF, offset: emf_plus_offset,
                                                            type: "EMFPLUS_UNKNOWN(0x7FFF)", format: :emf_plus)
