@@ -2,6 +2,8 @@
 
 require "spec_helper"
 require "open3"
+require "json"
+require "emf/capability"
 
 RSpec.describe "exe/emf CLI" do
   let(:exe) { File.expand_path("../../exe/emf", __dir__) }
@@ -146,6 +148,12 @@ RSpec.describe "exe/emf CLI" do
       _, err, status = run("lossiness", File.expand_path("../../README.adoc", __dir__), "--target", "svg")
       expect(status.exitstatus).to eq(1)
       expect(err).to match(/Emf::\w*Error/)
+    end
+
+    it "exits 1 when the file does not exist" do
+      _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg", "--json")
+      expect(status.exitstatus).to eq(1)
+      expect(err).to match(/emf:/)
     end
   end
 

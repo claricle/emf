@@ -21,6 +21,7 @@ RSpec.describe Emf::FontInventory do
   it "groups repeated EMR font declarations with their file offsets" do
     expected = [
       { face_name: "Times New Roman", weight: 400, italic: false, charset: 0, status: :referenced,
+        source: :emr_create_font_indirect_w, embedded: false,
         offsets: [59_972, 62_260, 64_552, 66_844, 69_136, 71_428, 75_848, 76_880, 77_888, 81_296, 82_328, 83_336, 88_304, 92_100] }
     ]
     expect(attributes(fixture("test-000"))).to eq(expected)
@@ -40,9 +41,9 @@ RSpec.describe Emf::FontInventory do
     original = Emf.serialize(metafile)
     expect(attributes(metafile)).to eq([
                                          { face_name: "Arial", weight: 400, italic: false, charset: 0, status: :referenced,
-                                           offsets: [33_036] },
+                                           source: :emr_create_font_indirect_w, embedded: false, offsets: [33_036] },
                                          { face_name: "ARIAL", weight: 400, italic: false, charset: nil, status: :referenced,
-                                           offsets: [32_860] }
+                                           source: :emf_plus_font, embedded: false, offsets: [32_860] }
                                        ])
     expect(Emf.serialize(metafile)).to eq(original)
   end
@@ -64,7 +65,8 @@ RSpec.describe Emf::FontInventory do
     data = [0xDBC01001, 12.0, 0, 3, 0, bytes.bytesize / 2].pack("VeV4") + bytes
     edited = stream.with_record(handle, handle.record.with(object_data: data)).to_metafile
     entry = Emf::FontInventory.call(Emf.parse(Emf.serialize(edited))).find { |font| font.charset.nil? }
-    expect(entry).to have_attributes(face_name: name, weight: 700, italic: true, status: :referenced, offsets: [32_860])
+    expect(entry).to have_attributes(face_name: name, weight: 700, italic: true, status: :referenced, offsets: [32_860],
+                                     source: :emf_plus_font, embedded: false)
   end
 
   it "reports WMF declarations, preserving charset bytes and trimming at the first NUL" do
@@ -76,9 +78,9 @@ RSpec.describe Emf::FontInventory do
     metafile = Emf.parse(native_wmf_bytes([font, font, native_wmf_record(0x02FB, other_charset)], capacity: 3))
     expect(attributes(metafile)).to eq([
                                          { face_name: "\xC0Face".b, weight: 700, italic: true, charset: 204, status: :referenced,
-                                           offsets: [18, 74] },
+                                           source: :wmf_create_font_indirect, embedded: false, offsets: [18, 74] },
                                          { face_name: "\xC0Face".b, weight: 700, italic: true, charset: 0, status: :referenced,
-                                           offsets: [130] }
+                                           source: :wmf_create_font_indirect, embedded: false, offsets: [130] }
                                        ])
   end
 
@@ -94,6 +96,14 @@ RSpec.describe Emf::FontInventory do
     source.weight = 700
     expect(Emf::FontInventory.call(metafile).first.weight).to eq(700)
     expect(entries.first.weight).to eq(400)
+  end
+
+  it "reports the source record kind and that no font program is embedded, for every record kind" do
+    emr = Emf::FontInventory.call(fixture("test-000"))
+    mixed = Emf::FontInventory.call(fixture("test-182"))
+    expect((emr + mixed).map { |entry| [entry.source, entry.embedded] }.uniq)
+      .to contain_exactly([:emr_create_font_indirect_w, false], [:emf_plus_font, false])
+    expect(Emf::FontInventory::Entry.members).to include(:source, :embedded)
   end
 
   it "returns an empty frozen inventory when no fonts are declared" do

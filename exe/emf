@@ -117,7 +117,7 @@ module Emf
       path = parse_path(argv)
       begin
         report = Emf::Capability::Report.call(Emf.parse_file(path), target: target)
-      rescue Emf::Error => e
+      rescue Emf::Error, SystemCallError => e
         warn "emf: #{e.class}: #{e.message}"
         exit 1
       end
