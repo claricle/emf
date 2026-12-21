@@ -11,6 +11,8 @@ require "emf/capability"
 module Emf
   module CLI
     LOSSY_STATUSES = %w[dropped approximate].freeze
+    # "Approximate:" is the longest label (12 characters); one space follows it.
+    LABEL_WIDTH = 13
 
     module_function
 
@@ -143,8 +145,9 @@ module Emf
     end
 
     def lossiness_text(report)
-      lines = ["Target:    #{report.target}", "Format:    #{report.format}"]
-      report.totals.each { |status, count| lines << ("#{status.capitalize}:".ljust(11) + count.to_s) }
+      lines = [["Target", report.target], ["Format", report.format]]
+      lines.concat(report.totals.map { |status, count| [status.capitalize, count] })
+      lines.map! { |label, value| "#{label}:".ljust(LABEL_WIDTH) + value.to_s }
       report.entries.each do |item|
         next unless LOSSY_STATUSES.include?(item.status)
 

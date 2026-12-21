@@ -120,6 +120,14 @@ RSpec.describe "exe/emf CLI" do
       expect(out).to include("Target:", "Dropped:", "Approximate:")
     end
 
+    it "separates every label from its value and aligns the values" do
+      out, = run("lossiness", fixture, "--target", "svg")
+      rows = out.lines.map(&:chomp).grep(/\A(Target|Format|Dropped|Approximate|Full|Unknown):/)
+      expect(rows.size).to eq(6)
+      expect(rows).to all(match(/\A\w+: +\S/))
+      expect(rows.map { |r| r[/\A\w+: +/].size }.uniq.size).to eq(1)
+    end
+
     it "exits 2 without a valid target" do
       _, err, status = run("lossiness", fixture)
       expect(status.exitstatus).to eq(2)
