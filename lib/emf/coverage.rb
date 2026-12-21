@@ -112,11 +112,21 @@ module Emf
     end
 
     # A record is opaque only when its sole payload is the untyped `rest :body`
-    # tail. A record with no payload at all (AbortPath, SaveDc, ...) is fully
-    # modeled by its framing fields.
+    # tail and the class defines no accessors of its own over it. A record with
+    # no payload at all (AbortPath, SaveDc, ...) is fully modeled by its framing
+    # fields; a body-only record such as DrawEscape or SetColorAdjustment is
+    # modeled when it exposes typed readers (and writers) read from the body.
     def emf_typed?(klass)
-      fields = klass.new.field_names.map(&:to_sym) - EMR_HEADER_FIELDS
-      fields != [:body]
+      all = klass.new.field_names.map(&:to_sym)
+      all - EMR_HEADER_FIELDS != [:body] || body_accessors?(klass, all)
+    end
+
+    # Own public methods that are not the field reader, writer and `?` predicate
+    # that ClassFieldAccessors defines per BinData field (header fields included).
+    def body_accessors?(klass, fields)
+      klass.public_instance_methods(false).any? do |name|
+        !fields.include?(name.to_s.delete_suffix("=").delete_suffix("?").to_sym)
+      end
     end
 
     def entry(name, code, modeled, label)
