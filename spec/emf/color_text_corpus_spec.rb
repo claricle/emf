@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require_relative "../fixtures/emf-color-text/generate"
+
+RSpec.describe "Colour- and text-critical EMF corpus" do
+  directory = File.expand_path("../fixtures/emf-color-text", __dir__)
+
+  # The record each case exists to exercise (MS-EMF record type ids).
+  targets = {
+    "alpha-blend.emf" => [114],              # EMR_ALPHABLEND
+    "dib-pattern-brush.emf" => [94],         # EMR_CREATEDIBPATTERNBRUSHPT
+    "font-face-weight.emf" => [82, 84],      # EMR_EXTCREATEFONTINDIRECTW, EMR_EXTTEXTOUTW
+    "gradient-rect.emf" => [118],            # EMR_GRADIENTFILL
+    "gradient-triangle.emf" => [118],
+    "mono-pattern-brush.emf" => [93],        # EMR_CREATEMONOBRUSH
+    "palette.emf" => [49, 48, 52],           # EMR_CREATEPALETTE, EMR_SELECTPALETTE, EMR_REALIZEPALETTE
+    "text-align.emf" => [22, 84],            # EMR_SETTEXTALIGN
+    "text-cjk-emoji.emf" => [82, 84],
+    "text-glyph-index.emf" => [84]
+  }
+
+  it "commits exactly the files the generator writes, byte for byte" do
+    expect(Dir.children(directory).grep(/\.emf\z/).sort).to eq(EmfColorText.files.keys.sort)
+    expect(targets.keys.sort).to eq(EmfColorText.files.keys.sort)
+    EmfColorText.files.each do |name, bytes|
+      expect(File.binread(File.join(directory, name))).to eq(bytes), "#{name} is stale; run generate.rb"
+    end
+  end
+
+  targets.each do |name, types|
+    it "parses #{name} cleanly, round-trips it and carries its target records" do
+      bytes = File.binread(File.join(directory, name))
+      metafile = Emf.parse(bytes)
+
+      aggregate_failures do
+        expect(metafile.errors).to be_empty
+        expect(Emf.serialize(metafile)).to eq(bytes)
+        expect(bytes.unpack1("V", offset: 48)).to eq(bytes.bytesize) # nBytes
+        expect(bytes).not_to include("EMF+".b)
+        expect(metafile.records.map(&:type_id)).to include(*types)
+      end
+    end
+  end
+
+  it "keeps the glyph-index and Unicode text cases distinct" do
+    glyphs = File.binread(File.join(directory, "text-glyph-index.emf"))
+    texts = Emf.parse(glyphs).records.select { |record| record.type_id == 84 }
+    # EmrText.Options sits 52 bytes into EMR_EXTTEXTOUTW: ETO_GLYPH_INDEX, plus ETO_CLIPPED, then none.
+    expect(texts.map { |record| glyphs.unpack1("V", offset: record.offset + 52) }).to eq([0x10, 0x14, 0])
+
+    cjk = File.binread(File.join(directory, "text-cjk-emoji.emf"))
+    expect(cjk).to include("😀".encode("UTF-16LE").b)
+    expect(cjk).to include("漢字".encode("UTF-16LE").b)
+  end
+end

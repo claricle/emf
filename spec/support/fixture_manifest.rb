@@ -12,7 +12,10 @@ module FixtureManifest
     "backend" => "ruby",
     "limits" => { "timeout_seconds" => 15, "output_limit_bytes" => 16_384 }
   }.freeze
-  EXPECTED_COUNTS = { "emf" => 186, "emf-ea" => 21, "simple" => 1, "emf-corrupted" => 21, "wmf" => 2 }.freeze
+  EXPECTED_COUNTS = { "emf" => 186, "emf-ea" => 21, "simple" => 1, "emf-corrupted" => 21, "wmf" => 2,
+                      "emf-color-text" => 10 }.freeze
+  # Directories whose fixtures are packed by a generator in this repository, not captured from a producer.
+  SYNTHETIC_DIRECTORIES = %w[wmf emf-color-text].freeze
 
   module_function
 
@@ -23,7 +26,7 @@ module FixtureManifest
       format = File.extname(path).delete_prefix(".")
       entry = { "path" => relative_path, "sha256" => Digest::SHA256.file(path).hexdigest,
                 "size_bytes" => File.size(path), "expected_format" => format }
-      entry["provenance"] = "synthetic" if format == "wmf"
+      entry["provenance"] = "synthetic" if SYNTHETIC_DIRECTORIES.include?(relative_path.split("/")[2])
       entry
     end
   end
