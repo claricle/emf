@@ -44,7 +44,7 @@ module Emf
           end
         end
 
-        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics)
+        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics, data)
       end
 
       # What every EMF parse opens with: the size check, the signature check and
@@ -91,7 +91,7 @@ module Emf
         end
 
         trailing = offset < size ? data.byteslice(offset..) : "".b
-        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics)
+        metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics, data)
       end
 
       # PolyText can charge the same bytes repeatedly before rejecting
@@ -105,7 +105,9 @@ module Emf
         ResourceLimits.preflight(data)
       end
 
-      def metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics = [])
+      def metafile(header, records, errors, emf_plus_bytes, trailing, diagnostics = [], data = nil)
+        extra = data ? Serializer.padding_diagnostics(header, records, data) : []
+        diagnostics = (diagnostics + extra).each_with_index.sort_by { |d, i| [d.byte_offset, i] }.map(&:first) unless extra.empty?
         diagnostics = (diagnostics + EmfPlus::Parser.preserved_raw_diagnostics(records)).sort_by(&:byte_offset) unless emf_plus_bytes.empty?
         Model::Metafile.new(
           format: emf_plus_bytes.empty? ? :emf : :emf_plus,

@@ -92,9 +92,19 @@ writes `0`/`0`.
   structures) are written as `0`.
 * Padding and reserved bytes read from input are not preserved. Input that had
   non-zero padding therefore does not round-trip byte-for-byte. This loss is
-  intentional and should be reported as a diagnostic, not hidden.
+  intentional and is reported as a diagnostic, not hidden: parsing adds one
+  `Model::Diagnostic` (kind `:nonzero_padding`, disposition `:preserved_raw`)
+  for the header, or for each typed record, whose padding or reserved bytes are
+  not zero. Record index 0 is the header.
+* The typed records covered are `EMR_EXTTEXTOUTA`/`EMR_EXTTEXTOUTW` (string
+  padding to 4 bytes), `EMR_EXTCREATEFONTINDIRECTW` with a `LOGFONT_PANOSE`
+  (`Reserved`, `Padding`), `EMR_PIXELFORMAT` (`bReserved`) and
+  `EMR_COLORCORRECTPALETTE` (`nReserved`), plus the header `sReserved`. Other
+  typed records are written as read.
+* Raw and unknown records are never normalized (see below).
 
-Status: Target.
+Status: Implemented (opt-in, `canonical: true`). The default path still writes
+the stored bytes; the diagnostic is added on every parse.
 
 === Trailing bytes and opaque header gaps
 
@@ -231,7 +241,8 @@ never silently truncated.
 |5
 |Is non-zero padding or reserved data in input a diagnostic, an error, or
  ignored?
-|Ignored on output; diagnostic wording not fixed.
+|A diagnostic on parse (kind `:nonzero_padding`); written as zero in canonical
+ output.
 |===
 
 No maintainer answers for these decisions were available when this page was
