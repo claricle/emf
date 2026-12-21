@@ -109,7 +109,8 @@ module Emf
     end
 
     def lossiness(argv)
-      json = argv.delete("--json")
+      argv.delete("--json") # JSON is the default; the flag is kept for compatibility
+      table = argv.delete("--table")
       target = option_value(argv, "--target")
       path = parse_path(argv)
       unless Emf::Capability::TARGETS.include?(target)
@@ -118,7 +119,7 @@ module Emf
       end
 
       report = Emf::Lossiness.report(Emf.parse_file(path), target: target)
-      json ? puts(report.to_json) : print_lossiness_table(report)
+      table ? print_lossiness_table(report) : puts(report.to_json)
     rescue Emf::Error, SystemCallError => e
       warn "emf: #{e.message}"
       exit 1
@@ -148,8 +149,8 @@ module Emf
           emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
           emf stats FILE               Print record-type histogram
           emf round-trip FILE [--out]  Serialize after parse, compare or write
-          emf lossiness FILE --target svg|raster [--json]
-                                       Per-file lossiness report from the capability ledger
+          emf lossiness FILE --target svg|raster [--table]
+                                       Per-file lossiness report (JSON; --table for totals)
           emf help                   Show this message
       HELP
     end
