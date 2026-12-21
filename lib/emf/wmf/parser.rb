@@ -26,12 +26,17 @@ module Emf
                             trailing: bytes.byteslice(stop..).to_s)
       end
 
+      # Every UnknownRecord is kept verbatim. Only a function with no decoder is an unsupported record; a decodable
+      # function kept verbatim by Wmf::Recovery (negative text length, two-byte region ObjectCount) failed to parse
+      # and has no kind, like a known EMR record that fails to parse.
       def preserved_raw_diagnostics(records)
+        decoded = Model::Diagnostic.wmf_type_names
         records.each_with_index.filter_map do |record, index|
           next unless record.is_a?(Model::Wmf::Records::UnknownRecord)
 
+          kind = Model::Diagnostic::UNSUPPORTED_RECORD unless decoded.key?(record.type_id & 0xFF)
           Model::Diagnostic.new(format: :wmf, record_index: index + 1, record_code: record.type_id,
-                                byte_offset: record.offset, disposition: :preserved_raw)
+                                byte_offset: record.offset, disposition: :preserved_raw, kind: kind)
         end
       end
 

@@ -10,13 +10,25 @@ module Emf
       end
 
       def call(metafile)
-        diagnostics = recovery_diagnostics + emf_plus_diagnostics(metafile)
+        diagnostics = (recovery_diagnostics + unknown_type_diagnostics + emf_plus_diagnostics(metafile)).uniq
         return metafile if diagnostics.empty?
 
         metafile.with_diagnostics(diagnostics.sort_by(&:byte_offset))
       end
 
       private
+
+      # A framed record whose type has no wire class is kept as Raw, as the Ruby parser does, and reported alike.
+      def unknown_type_diagnostics
+        known = Emr::Binary::Records::TYPE_TO_NAME
+        @snapshot.table.each_slice(5).with_index.filter_map do |entry, index|
+          type = entry[3] & Snapshot::TYPE_MASK
+          next if known.key?(type)
+
+          Model::Diagnostic.new(record_index: index + 1, record_code: type, byte_offset: entry[1], disposition: :preserved_raw,
+                                kind: Model::Diagnostic::UNSUPPORTED_RECORD)
+        end
+      end
 
       def recovery_diagnostics
         return [] if @snapshot.diagnostics.empty?
