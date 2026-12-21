@@ -50,9 +50,51 @@ RSpec.describe "emf-rs lineage manifest" do
     let(:lanes) { manifest["lanes"] }
     let(:ext_dir) { File.join(root, "ext", "emf_native") }
     let(:ext_cargo) { File.read(File.join(ext_dir, "Cargo.toml")) }
-    let(:path_deps) do
-      deps = ext_cargo[/^\[dependencies\]\s*$(.*?)(?=^\[|\z)/m, 1]
-      deps.scan(/path\s*=\s*"([^"]+)"/).flatten.map { |path| File.expand_path(path, ext_dir) }
+    let(:path_deps) { cargo_path_dependencies(ext_cargo).map { |path| File.expand_path(path, ext_dir) } }
+
+    # Every `path = "..."` in any dependency table: [dependencies],
+    # [dev-dependencies], [build-dependencies], [target.<cfg>.dependencies]
+    # and the table form [dependencies.foo].
+    def cargo_path_dependencies(text)
+      dep_section = /(\A|\.)(dev-|build-)?dependencies(\.[^.\s]+)?\z/
+      section = nil
+      text.each_line.flat_map do |line|
+        line = line.sub(/\s#.*/, "")
+        if (header = line[/\A\s*\[+([^\]]+)\]+/, 1])
+          section = header.strip
+          []
+        elsif section&.match?(dep_section)
+          line.scan(/(?:\A|[{,.\s])path\s*=\s*"([^"]+)"/).flatten
+        else
+          []
+        end
+      end
+    end
+
+    describe "cargo path dependency scan" do
+      it "sees the table form [dependencies.foo]" do
+        text = "[dependencies.foo]\npath = \"../../emf-rs/crates/foo\"\n"
+        expect(cargo_path_dependencies(text)).to eq(["../../emf-rs/crates/foo"])
+      end
+
+      it "sees build-, dev- and target-specific dependency tables" do
+        text = <<~TOML
+          [build-dependencies]
+          a = { path = "../a" }
+          [dev-dependencies]
+          b = { path = "../b" }
+          [target.'cfg(unix)'.dependencies]
+          c = { path = "../c" }
+          [target.'cfg(unix)'.dependencies.d]
+          path = "../d"
+        TOML
+        expect(cargo_path_dependencies(text)).to eq(%w[../a ../b ../c ../d])
+      end
+
+      it "ignores paths outside dependency tables" do
+        text = "[lib]\npath = \"src/lib.rs\"\n[dependencies]\nx = \"1\"\n"
+        expect(cargo_path_dependencies(text)).to eq([])
+      end
     end
 
     it "names the snapshot, magnus and record_abi lanes" do
