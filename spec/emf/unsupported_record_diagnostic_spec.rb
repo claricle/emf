@@ -5,12 +5,32 @@ require_relative "../support/native_library_context"
 require_relative "../support/native_wmf"
 require_relative "conformance/support/emf_plus_builder"
 
-# One unknown record type per format yields exactly one preserved_raw diagnostic
-# carrying the type code and the file offset; the bytes still round-trip. Each
-# case runs on the Ruby backend and on the native backend, so the result does
-# not depend on which one the default `auto` picks.
+# Complements unsupported_record_diagnostics_spec.rb (plural), which already covered WMF and EMF+
+# preserved records, their offsets and the spec-defined-but-undecoded EMF+ types. This file adds what
+# that one lacks: the EMR case, and the typed :unsupported_record kind with format and citation.
+#
+# One unknown record type per format yields exactly one :unsupported_record diagnostic carrying the
+# type code and the file offset; the bytes still round-trip. Each case runs on the Ruby backend and
+# on the native backend, so the result does not depend on which one the default `auto` picks.
 RSpec.describe "Unknown record diagnostics (one per format)" do
   include NativeWmfSupport
+
+  # Diagnostic#format is a reader; naming an unknown record must not fall into Kernel#format.
+  describe Emf::Model::Diagnostic do
+    {
+      emf: [0x7FFF0001, "UNKNOWN(0x7FFF0001)"],
+      wmf: [0x80FE, "WMF_UNKNOWN(0x80FE)"],
+      emf_plus: [0x7FFF, "EMFPLUS_UNKNOWN(0x7FFF)"]
+    }.each do |format, (code, name)|
+      it "names an unknown #{format} record type" do
+        diagnostic = described_class.new(format: format, record_index: 1, record_code: code, byte_offset: 0,
+                                         disposition: :preserved_raw, kind: :unsupported_record)
+
+        expect(diagnostic.record_type).to eq(name)
+        expect(diagnostic.format).to eq(format)
+      end
+    end
+  end
 
   let(:crafted) { Emf::SpecSupport::CraftedEmf }
   let(:plus) { Emf::SpecSupport::EmfPlusBuilder }

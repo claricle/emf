@@ -82,7 +82,7 @@ module Emf
 
       def type_name(format, code)
         case format
-        when :emf then TYPE_NAMES.fetch(code) { format("UNKNOWN(0x%08X)", code).freeze }
+        when :emf then TYPE_NAMES.fetch(code) { Kernel.format("UNKNOWN(0x%08X)", code).freeze }
         when :wmf then wmf_type_name(code)
         when :emf_plus then emf_plus_type_name(code)
         else raise ArgumentError, "invalid diagnostic format"
@@ -92,14 +92,14 @@ module Emf
       def wmf_type_name(code)
         return "META_EOF" if code.zero?
 
-        self.class.wmf_type_names.fetch(code & 0xFF) { format("WMF_UNKNOWN(0x%04X)", code).freeze }
+        self.class.wmf_type_names.fetch(code & 0xFF) { Kernel.format("WMF_UNKNOWN(0x%04X)", code).freeze }
       end
 
       def emf_plus_type_name(code)
         klass = Emf::EmfPlus::Records.registry[code]
         name = klass.name.split("::").last if klass
         name ||= EMF_PLUS_UNSUPPORTED_TYPE_NAMES[code]
-        (name ? "EmfPlus#{name}" : format("EMFPLUS_UNKNOWN(0x%04X)", code)).freeze
+        (name ? "EmfPlus#{name}" : Kernel.format("EMFPLUS_UNKNOWN(0x%04X)", code)).freeze
       end
     end
   end
