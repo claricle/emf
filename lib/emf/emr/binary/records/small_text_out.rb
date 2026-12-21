@@ -38,16 +38,16 @@ module Emf
               super(checked_span(value, 16))
             end
 
+            # The text is read and written at the current c_chars and
+            # fu_options, where a re-parse of the written record finds it.
             def text_bytes
-              raise ArgumentError, "truncated small text output body" unless text_present?
-
-              super.snapshot.b
+              text_body.byteslice(text_start - FIXED_SIZE, text_length)
             end
 
             def text_bytes=(value)
-              raise ArgumentError, "truncated small text output body" unless text_present?
-
-              super(checked_span(value, text_span_length))
+              bytes = text_body
+              bytes[text_start - FIXED_SIZE, text_length] = checked_span(value, text_length).b
+              self.body = bytes
             end
           end
 
@@ -142,9 +142,11 @@ module Emf
             settled(:text) { @available.nil? || text_start + text_length <= @available }
           end
 
-          # A read record's text keeps the length it was read with.
-          def text_span_length
-            @settled&.key?(:text) ? find_obj_for_name(:text_bytes).num_bytes : text_length
+          def text_body
+            bytes = body.b
+            raise ArgumentError, "truncated small text output body" if bytes.bytesize < text_start - FIXED_SIZE + text_length
+
+            bytes
           end
 
           def checked_span(value, length)

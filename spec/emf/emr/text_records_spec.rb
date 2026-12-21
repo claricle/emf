@@ -171,7 +171,7 @@ RSpec.describe "EMF text and font-mapping records" do
         .to eq([records::SmallTextOut, records::Eof])
     end
 
-    it "keeps the text bytes when c_chars changes after reading" do
+    it "keeps the record bytes when c_chars grows after reading, and reports the text as truncated" do
       bytes = small(0, "A\0B\0".b)
       wire = records::SmallTextOut.read(bytes)
       wire.c_chars = 10
@@ -179,7 +179,25 @@ RSpec.describe "EMF text and font-mapping records" do
       expected = bytes.dup
       expected[16, 4] = [10].pack("V")
       expect(wire.to_binary_s).to eq(expected)
-      expect(wire.text_bytes).to eq("A\0B\0".b)
+      expect { wire.text_bytes }.to raise_error(ArgumentError, /truncated/)
+    end
+
+    it "reads and writes the text at the current c_chars, the same as after re-parsing" do
+      bytes = small(0x100, "a\0b\0".b)
+      input = metafile_header + bytes + eof
+      parsed = Emf::Emr::Parser.call(input)
+      wire = parsed.records.first.wire
+      wire.c_chars = 1
+
+      expect(wire.text_bytes).to eq("a\0".b)
+      expect(wire.text).to eq("a")
+      reparsed = Emf::Emr::Parser.call(Emf::Emr::Serializer.call(parsed)).records.first.wire
+      expect(reparsed.text).to eq(wire.text)
+
+      wire.text_bytes = "z\0".b
+      expect(wire.text).to eq("z")
+      expect(wire.to_binary_s).to eq(bytes.sub("a\0b\0".b, "z\0b\0".b).tap { |b| b[16, 4] = [1].pack("V") })
+      expect { wire.text_bytes = "z\0y\0".b }.to raise_error(ArgumentError, /2 bytes/)
     end
 
     it "builds from field values" do

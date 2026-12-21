@@ -202,4 +202,22 @@ RSpec.describe "EMR SmallTextOut semantic byte regions" do
       expect(Emf.serialize(ruby)).to eq(input)
     end
   end
+
+  it "follows a c_chars edit on both backends, as a re-parse of the written record does" do
+    skip "set EMF_TEST_NATIVE_LIBRARY to test native EMF" unless File.file?(library)
+
+    record = [type, 36 + 4 + suffix.bytesize, -12, 25, 2, 0x100, 3].pack("V2l<2V3") + scales + "a\0b\0".b + suffix
+    input = header + record + following + eof
+    %w[ruby native].each do |backend|
+      ENV["EMF_BACKEND"] = backend
+      parsed = Emf.parse(input)
+      wire = parsed.records.first.wire
+      wire.c_chars = 1
+
+      expect(wire.text_bytes).to eq("a\0".b), backend
+      expect(Emf.parse(Emf.serialize(parsed)).records.first.wire.text).to eq(wire.text), backend
+      wire.text_bytes = "z\0".b
+      expect(wire.text).to eq("z"), backend
+    end
+  end
 end
