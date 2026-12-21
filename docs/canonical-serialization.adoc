@@ -78,7 +78,11 @@ written as UTF-16LE with a NUL terminator, NUL-padded to a multiple of 4
 bytes. It replaces the stored description bytes in place, or is appended
 after the existing header bytes when none was stored. `offPixelFormat` moves
 with it when the pixel format data follows the description. The record is
-zero-padded to 4 bytes. An empty description removes the stored bytes and
+zero-padded to 4 bytes, and further to 100 or 108 bytes when its size would
+fall in 89-99 or 101-107: an `nSize` above 88 implies the pixel format fields
+and one above 100 implies `szlMicrometers`, so such a header cannot be read
+back (this happens to a description stored at offset 88 edited to a shorter
+one). An empty description removes the stored bytes and
 writes `0`/`0`.
 
 === Padding and reserved bytes

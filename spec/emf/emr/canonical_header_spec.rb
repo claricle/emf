@@ -132,6 +132,33 @@ RSpec.describe Emf::Emr::Serializer, "canonical header" do
     expect(Emf::Emr::Parser.call(out).header.description).to eq("Hi")
   end
 
+  context "when the stored description starts right after the 88-byte fixed part" do
+    let(:stored) { "Metafile\0Pic\0\0".encode(Encoding::UTF_16LE).b } # 14 chars, 28 bytes
+
+    # A 116-byte header with the description at 88, as GDI writes without a header extension.
+    let(:at88) do
+      bytes = Emf::Emr::Binary::Header.new(i_type: 1, n_size: 88, d_signature: 0x464D4520, n_version: 0x10000,
+                                           n_records: 2, n_handles: 1, n_description: 14, off_description: 88,
+                                           trailing: stored).to_binary_s
+      bytes[4, 4] = [bytes.bytesize].pack("V")
+      bytes[48, 4] = [bytes.bytesize + eof.bytesize].pack("V")
+      Emf::Emr::Parser.call(bytes + eof)
+    end
+
+    # nSize 89..99 and 101..107 cannot hold the fields they imply, so the parser rejects them.
+    { "Hi" => 100, "abc" => 100, "Edited" => 108 }.each do |text, size|
+      it "pads an edit to #{text.inspect} to the parseable nSize #{size}" do
+        model = Emf::Model::Metafile.new(format: at88.format, header: edited_header(at88.header, text), records: at88.records)
+        out = serialize(model)
+        reparsed = Emf::Emr::Parser.call(out)
+
+        expect(fields(out)).to include(n_size: size, off_description: 88, n_bytes: size + eof.bytesize)
+        expect(reparsed.header.description).to eq(text)
+        expect(serialize(reparsed)).to eq(out)
+      end
+    end
+  end
+
   it "writes 0/0 for a description that lies outside the header record" do
     stray = header_bytes(description: "".b, trailing: "".b).b
     stray[60, 8] = [4, 400].pack("V2")

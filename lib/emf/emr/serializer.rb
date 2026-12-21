@@ -19,6 +19,7 @@ module Emf
       MAX_HANDLES = 0xFFFF # nHandles is a uint16
       FIXED_HEADER = 88
       EXTENSION1_END = 100 # cbPixelFormat, offPixelFormat and bOpenGL end here (MS-EMF 2.3.4.2)
+      EXTENSION2_END = 108 # szlMicrometers ends here
       # Byte offsets of the recomputed fields in the EMR_HEADER record.
       N_SIZE = 4
       N_BYTES = 48
@@ -102,7 +103,18 @@ module Emf
           bytes << encoded
         end
         bytes << ("\0".b * (-bytes.bytesize % 4))
+        bytes << ("\0".b * (parseable_size(bytes.bytesize) - bytes.bytesize))
         encoded.empty? ? [bytes, 0, 0] : [bytes, encoded.bytesize / 2, offset]
+      end
+
+      # A header record size the parser accepts: an nSize above 88 implies the
+      # pixel format fields (ending at 100) and one above 100 szlMicrometers
+      # (ending at 108), so 89..99 and 101..107 are rounded up to 100 and 108.
+      def parseable_size(size)
+        return EXTENSION1_END if size > FIXED_HEADER && size < EXTENSION1_END
+        return EXTENSION2_END if size > EXTENSION1_END && size < EXTENSION2_END
+
+        size
       end
 
       # [offDescription, byte length] of a description stored after the fixed
