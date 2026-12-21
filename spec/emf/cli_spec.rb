@@ -2,6 +2,8 @@
 
 require "spec_helper"
 require "open3"
+require "json"
+require "emf/capability"
 
 RSpec.describe "exe/emf CLI" do
   let(:exe) { File.expand_path("../../exe/emf", __dir__) }
@@ -90,6 +92,38 @@ RSpec.describe "exe/emf CLI" do
       expect(status.exitstatus).to eq(0)
       expect(out).to include("Metafile format=")
       expect(out).to include("Header:")
+    end
+  end
+
+  describe "lossiness" do
+    it "prints the capability report as JSON matching Capability::Report" do
+      out, _, status = run("lossiness", fixture, "--target", "svg", "--json")
+      expect(status.exitstatus).to eq(0)
+      expected = Emf::Capability::Report.call(Emf.parse_file(fixture), target: :svg)
+      data = JSON.parse(out)
+      expect(data["target"]).to eq("svg")
+      expect(data["totals"]).to eq(expected.totals)
+      expect(data["entries"].size).to eq(expected.entries.size)
+    end
+
+    it "prints a short table without --json" do
+      out, _, status = run("lossiness", fixture, "--target", "raster")
+      expect(status.exitstatus).to eq(0)
+      expect(out).to include("Target: raster")
+      expect(out).to include("dropped")
+    end
+
+    it "exits 2 on a missing or unknown target" do
+      _, err, status = run("lossiness", fixture, "--target", "pdf")
+      expect(status.exitstatus).to eq(2)
+      expect(err).to match(/--target/)
+      expect(run("lossiness", fixture).last.exitstatus).to eq(2)
+    end
+
+    it "exits 1 when the file cannot be read" do
+      _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg", "--json")
+      expect(status.exitstatus).to eq(1)
+      expect(err).to match(/emf:/)
     end
   end
 
