@@ -11,6 +11,8 @@ RSpec.describe "public parser diagnostics" do
   let(:header_size) { bytes.unpack1("V", offset: 4) }
   let(:expected) do
     [
+      { record_index: 1, record_code: 0xDEADBEEF, record_type: "UNKNOWN(0xDEADBEEF)", byte_offset: header_size,
+        disposition: :preserved_raw },
       { record_index: 2, record_code: 3, record_type: "EMR_POLYGON", byte_offset: header_size + 12, disposition: :preserved_raw },
       { record_index: 3, record_code: 25, record_type: "EMR_SETBKCOLOR", byte_offset: header_size + 40, disposition: :preserved_raw },
       { record_index: 5, record_code: 0xBAADF00D, record_type: "UNKNOWN(0xBAADF00D)",
@@ -29,7 +31,8 @@ RSpec.describe "public parser diagnostics" do
     expect { metafile.diagnostics.first.instance_variable_set(:@disposition, :skipped) }.to raise_error(FrozenError)
     expect(metafile.errors.length).to eq(3)
     expect(metafile.records.first.wire).to be_a(Emf::Emr::Binary::Records::Raw)
-    expect(metafile.diagnostics.map(&:record_index)).not_to include(1)
+    # Record 1's type is unknown: kept verbatim and reported as unsupported, without a parse error.
+    expect(metafile.diagnostics.map(&:kind)).to eq([:unsupported_record, nil, nil, nil])
     expect(Emf::Emr::Serializer.call(metafile)).to eq(bytes)
   end
 

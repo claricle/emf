@@ -87,13 +87,17 @@ RSpec.describe "Unknown record diagnostics (one per format)" do
                                                  type: "UNKNOWN(0x7FFF0001)", format: :emf)
     end
 
-    it "does not type a record that was preserved because it failed to parse" do
+    # recovery.bin: record 1 has the unknown type 0xDEADBEEF; records 2 and 3 are known types that fail to parse.
+    it "types only the unknown record, not a known record preserved because it failed to parse" do
       bytes = File.binread(Emf::SpecSupport::FixturePath.fixture("diagnostics", "recovery.bin"))
       preserved = parse(bytes).diagnostics.select { |diagnostic| diagnostic.disposition == :preserved_raw }
+      typed, failed = preserved.partition(&:unsupported_record?)
 
-      expect(preserved).not_to be_empty
-      expect(preserved.map(&:kind)).to all(be_nil)
-      expect(preserved.map(&:citation)).to all(be_nil)
+      expect(typed.map { |diagnostic| [diagnostic.record_index, diagnostic.record_code] }).to eq([[1, 0xDEADBEEF]])
+      expect(typed.first.citation).to eq("MS-EMF 2.1.1 RecordType Enumeration")
+      expect(failed.map(&:record_type)).to eq(%w[EMR_POLYGON EMR_SETBKCOLOR])
+      expect(failed.map(&:kind)).to all(be_nil)
+      expect(failed.map(&:citation)).to all(be_nil)
     end
 
     it "reports an unknown WMF record function" do
