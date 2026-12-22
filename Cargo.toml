@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["ext/emf_native"]
+# Two directories hold crates that are deliberately not members of this workspace:
+# emf-rs/ is the gem's vendored framing core, built on its own for the platform
+# cdylib and keeping its own workspace (excluding it here lets its crates resolve
+# their inherited package metadata against their own root), and the platform probe
+# the packaging scripts build is a standalone crate with its own lock file.
+exclude = ["emf-rs", "script/platform_probe"]
+
+# The framing core this extension links is built with overflow checks in its own
+# workspace. Keep this extension's release profile identical: both native lanes must
+# trip on the same arithmetic, whichever one a process happens to load.
+[profile.release]
+overflow-checks = true

@@ -1,0 +1,20 @@
+[package]
+name = "emf_native"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.73"
+license = "BSD-2-Clause"
+description = "Rust extension for the eikogram-emf gem: the EMF/WMF framing core as Eikogram::Emf::NativeEngine"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# `bytes` gives RString::to_bytes and Ruby::str_from_slice: snapshot and record
+# bodies cross into Ruby as binary Strings, never as Arrays of integers.
+magnus = { version = "0.9", features = ["bytes"] }
+# The gem's own framing core, vendored at emf-rs/ — the same crate the platform
+# cdylib is built from, so both native lanes share one implementation. Relative
+# on purpose: the source gem ships emf-rs/ next to ext/.
+eikogram-emf-ffi = { path = "../../emf-rs/crates/eikogram-emf-ffi" }

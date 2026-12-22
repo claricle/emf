@@ -4,7 +4,7 @@ Status: **In progress; substantial typed implementations exist, whole-format acc
 
 ## Problem and scope
 
-[Issue #15](https://github.com/claricle/emf/issues/15) includes typed EMF, EMF+ and WMF. Staging EMF parity first does not remove the other formats from issue completion.
+[Issue #15](https://github.com/eikogram/eikogram-emf-ruby/issues/15) includes typed EMF, EMF+ and WMF. Staging EMF parity first does not remove the other formats from issue completion.
 
 The Ruby and native implementations now contain typed WMF record families and
 substantial structured EMF+ parsers/serializers; the earlier stub description is
@@ -23,11 +23,11 @@ Use `reference-docs/ms-wmf/`, `reference-docs/ms-emfplus/`, `reference-docs/ms-e
 
 - `docs/format-coverage/wmf.md`, `docs/format-coverage/emf-plus.md`: every normative header/record/object family, flags, version/conditional rules, implementation paths, serializer status and positive/negative fixture coverage.
 - `spec/fixtures/wmf/`, `spec/fixtures/emf-plus/`, `spec/fixtures/regressions/` and `spec/fixtures/manifest.json`: licensed originals and minimal generated regressions, with provenance/license/hash/expected outcome and standard/placeable/embedded distinctions.
-- `emf-rs/crates/emf/src/wmf.rs` and `src/wmf/`: existing typed WMF framing, family codecs and preserved unknown records.
-- `emf-rs/crates/emf/src/emf_plus/{mod.rs,objects.rs,records.rs,parser.rs,serializer.rs}` and family modules: existing structured streams, object data and continuation handling; Header is in `records.rs`.
-- `emf-rs/crates/emf/tests/wmf.rs`, `tests/emf_plus.rs`: typed semantics, errors, mutation/serialization and byte preservation.
-- `lib/emf/wmf/parser.rb`, `lib/emf/wmf/serializer.rb`, `lib/emf/wmf/binary.rb`, `lib/emf/emf_plus/parser.rb`, `lib/emf/emf_plus/serializer.rb`, `lib/emf/emf_plus/binary.rb`: extend the existing Ruby compatibility/fallback implementations as required by the agreed backend contract.
-- `lib/emf/wmf/`, `lib/emf/emf_plus/{stream.rb,records/,objects/}`, `spec/emf/wmf/`, `spec/emf/native_wmf_spec.rb` and `spec/emf/emf_plus_spec.rb`: existing Ruby adapters, structured views and public API regressions; preserve the explicit `lib/emf/model/metafile.rb` representation contract below.
+- `emf-rs/crates/eikogram-emf/src/wmf.rs` and `src/wmf/`: existing typed WMF framing, family codecs and preserved unknown records.
+- `emf-rs/crates/eikogram-emf/src/emf_plus/{mod.rs,objects.rs,records.rs,parser.rs,serializer.rs}` and family modules: existing structured streams, object data and continuation handling; Header is in `records.rs`.
+- `emf-rs/crates/eikogram-emf/tests/wmf.rs`, `tests/emf_plus.rs`: typed semantics, errors, mutation/serialization and byte preservation.
+- `lib/eikogram/emf/wmf/parser.rb`, `lib/eikogram/emf/wmf/serializer.rb`, `lib/eikogram/emf/wmf/binary.rb`, `lib/eikogram/emf/emf_plus/parser.rb`, `lib/eikogram/emf/emf_plus/serializer.rb`, `lib/eikogram/emf/emf_plus/binary.rb`: extend the existing Ruby compatibility/fallback implementations as required by the agreed backend contract.
+- `lib/eikogram/emf/wmf/`, `lib/eikogram/emf/emf_plus/{stream.rb,records/,objects/}`, `spec/eikogram/emf/wmf/`, `spec/eikogram/emf/native_wmf_spec.rb` and `spec/eikogram/emf/emf_plus_spec.rb`: existing Ruby adapters, structured views and public API regressions; preserve the explicit `lib/eikogram/emf/model/metafile.rb` representation contract below.
 - Existing C ABI header/accessors, binding parity harness, seed manifest and downstream golden adapter: extend explicitly for both formats rather than creating parallel incompatible APIs.
 
 ## Execution order and dependencies
@@ -44,7 +44,7 @@ Use `reference-docs/ms-wmf/`, `reference-docs/ms-emfplus/`, `reference-docs/ms-e
 ## Planned commands
 
 The bounded Ruby WMF suite passed 36 examples at `1735620` with
-`bundle exec rspec spec/emf/wmf`. These cover typed edits,
+`bundle exec rspec spec/eikogram/emf/wmf`. These cover typed edits,
 count and size validation, placeable checksums and unknown-byte preservation.
 They do not establish full WMF or native coverage.
 
@@ -59,9 +59,9 @@ see `emf_plus_container.rs` and the bounded evidence in the native inventory:
 
 ```sh
 ruby script/fixture_manifest --check
-cargo test --manifest-path emf-rs/Cargo.toml -p emf --test wmf --test emf_plus
-EMF_BACKEND=native bundle exec rspec spec/emf/wmf_spec.rb spec/emf/emf_plus_spec.rb spec/emf/backend_parity_spec.rb
-EMF_BACKEND=ruby bundle exec rspec spec/emf/wmf_spec.rb spec/emf/emf_plus_spec.rb spec/emf/backend_parity_spec.rb
+cargo test --manifest-path emf-rs/Cargo.toml -p eikogram-emf --test wmf --test emf_plus
+EMF_BACKEND=native bundle exec rspec spec/eikogram/emf/wmf_spec.rb spec/eikogram/emf/emf_plus_spec.rb spec/eikogram/emf/backend_parity_spec.rb
+EMF_BACKEND=ruby bundle exec rspec spec/eikogram/emf/wmf_spec.rb spec/eikogram/emf/emf_plus_spec.rb spec/eikogram/emf/backend_parity_spec.rb
 EMFSVG_PATH=/path/to/emfsvg bundle exec ruby bench/emfsvg.rb --backend native --output tmp/bench/emfsvg-formats.json
 ```
 

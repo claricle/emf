@@ -12,9 +12,9 @@ module NativeConsumerParity
   ROOT = File.expand_path("../..", __dir__)
   CHILD = <<~SCRIPT
     require "json"
-    require "emf"
+    require "eikogram/emf"
     report, action, *arguments = ARGV
-    selected = Emf::Backend.send(:selected)
+    selected = Eikogram::Emf::Backend.send(:selected)
     evidence = { backend: selected.is_a?(Module) ? selected.name : selected.class.name, native_calls: 0, ruby_calls: 0 }
     if ENV.fetch("EMF_BACKEND") == "native"
       probe = Module.new do
@@ -23,9 +23,9 @@ module NativeConsumerParity
           super(bytes)
         end
       end
-      Emf::Native::Adapter.prepend(probe)
+      Eikogram::Emf::Native::Adapter.prepend(probe)
     end
-    [Emf::Emr::Parser, Emf::Wmf::Parser].each do |parser|
+    [Eikogram::Emf::Emr::Parser, Eikogram::Emf::Wmf::Parser].each do |parser|
       probe = Module.new do
         define_method(:call) do |bytes, **options|
           evidence[:ruby_calls] += 1
@@ -42,11 +42,11 @@ module NativeConsumerParity
     end
     if action == "cli"
       ARGV.replace(arguments)
-      load File.expand_path("exe/emf")
+      load File.expand_path("exe/eikogram-emf")
     else
-      metafile = Emf.parse_file(arguments.fetch(0))
-      stats = Emf::Visitors::Stats.new.visit_all(metafile)
-      dump = Emf::Visitors::Dump.new.visit_all(metafile)
+      metafile = Eikogram::Emf.parse_file(arguments.fetch(0))
+      stats = Eikogram::Emf::Visitors::Stats.new.visit_all(metafile)
+      dump = Eikogram::Emf::Visitors::Dump.new.visit_all(metafile)
       puts JSON.generate(total: stats.total, histogram: stats.histogram, stats: stats.to_s,
                          lines: dump.lines, dump: dump.to_s, records: metafile.records.size,
                          errors: metafile.errors.map(&:message))
@@ -58,7 +58,7 @@ module NativeConsumerParity
   def library
     ENV.fetch("EMF_TEST_NATIVE_LIBRARY") do
       extension = RbConfig::CONFIG.fetch("host_os").include?("darwin") ? "dylib" : "so"
-      File.join(ROOT, "emf-rs/target/debug/libemf_ffi.#{extension}")
+      File.join(ROOT, "emf-rs/target/debug/libeikogram_emf_ffi.#{extension}")
     end
   end
 

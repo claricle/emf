@@ -47,7 +47,7 @@ RSpec.describe "native gem packaging scripts" do
 
   let(:script) { ->(name, *args) { Open3.capture3(RbConfig.ruby, File.join(root, "script", name), *args) } }
   let(:platform_gem) { Dir.glob(File.join(@good, "*-#{@platform}.gem")).first }
-  let(:ruby_gem) { Dir.glob(File.join(@good, "emf-*.gem")).find { |path| path != platform_gem } }
+  let(:ruby_gem) { Dir.glob(File.join(@good, "eikogram-emf-*.gem")).find { |path| path != platform_gem } }
   let(:rebuild) do
     lambda do |gem_path, &tamper|
       out = Dir.mktmpdir("emf-tampered", @tmp)
@@ -66,7 +66,7 @@ RSpec.describe "native gem packaging scripts" do
     lambda do |gem_path|
       Dir.mktmpdir("emf-provenance", @tmp) do |dir|
         Gem::Package.new(gem_path).extract_files(dir)
-        JSON.parse(File.read(File.join(dir, "lib/emf/native/provenance.json")))
+        JSON.parse(File.read(File.join(dir, "lib/eikogram/emf/native/provenance.json")))
       end
     end
   end
@@ -86,7 +86,7 @@ RSpec.describe "native gem packaging scripts" do
   it "records platform, library name, sha256 and ABI version for the platform gem" do
     Dir.mktmpdir("emf-manifest", @tmp) do |dir|
       Gem::Package.new(platform_gem).extract_files(dir)
-      data = JSON.parse(File.read(File.join(dir, "lib/emf/native/platforms.json")))
+      data = JSON.parse(File.read(File.join(dir, "lib/eikogram/emf/native/platforms.json")))
       expect(data).to include("platform" => @platform, "library" => library_name, "abi_version" => 1,
                               "sha256" => Digest::SHA256.file(@library).hexdigest)
     end
@@ -95,11 +95,11 @@ RSpec.describe "native gem packaging scripts" do
   it "records provenance bound to the library, toolchain, Cargo.lock, revision and gem version" do
     data = provenance.call(platform_gem)
     expect(data).to include(
-      "platform" => @platform, "target" => @target, "revision" => @revision, "gem_version" => Emf::VERSION,
+      "platform" => @platform, "target" => @target, "revision" => @revision, "gem_version" => Eikogram::Emf::VERSION,
       "library_sha256" => Digest::SHA256.file(@library).hexdigest,
       "rustc" => `rustc --version`.strip, "cargo" => `cargo --version`.strip,
       "cargo_lock_sha256" => Digest::SHA256.file(File.join(root, "emf-rs/Cargo.lock")).hexdigest,
-      "crate_version" => File.read(File.join(root, "emf-rs/crates/emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
+      "crate_version" => File.read(File.join(root, "emf-rs/crates/eikogram-emf-ffi/Cargo.toml"))[/^version\s*=\s*"([^"]+)"/, 1]
     )
   end
 
@@ -153,7 +153,7 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a platform gem missing its library" do
     dir = rebuild.call(platform_gem) do |extracted, spec|
-      FileUtils.rm(Dir.glob(File.join(extracted, "lib/emf/native", spec.platform.to_s, "*")))
+      FileUtils.rm(Dir.glob(File.join(extracted, "lib/eikogram/emf/native", spec.platform.to_s, "*")))
       spec.files -= spec.files.grep(/\.(so|dylib|dll)\z/)
     end
     _out, err, status = check.call(dir)
@@ -177,7 +177,7 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a platform gem whose sha256 does not match its library" do
     dir = rebuild.call(platform_gem) do |extracted, _spec|
-      manifest = File.join(extracted, "lib/emf/native/platforms.json")
+      manifest = File.join(extracted, "lib/eikogram/emf/native/platforms.json")
       File.write(manifest, JSON.generate(JSON.parse(File.read(manifest)).merge("sha256" => "0" * 64)))
     end
     _out, err, status = check.call(dir)
@@ -186,7 +186,7 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a platform gem whose provenance library hash does not match its library" do
     dir = rebuild.call(platform_gem) do |extracted, _spec|
-      file = File.join(extracted, "lib/emf/native/provenance.json")
+      file = File.join(extracted, "lib/eikogram/emf/native/provenance.json")
       File.write(file, JSON.generate(JSON.parse(File.read(file)).merge("library_sha256" => "0" * 64)))
     end
     _out, err, status = check.call(dir)
@@ -195,7 +195,7 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a platform gem whose provenance lacks a field" do
     dir = rebuild.call(platform_gem) do |extracted, _spec|
-      file = File.join(extracted, "lib/emf/native/provenance.json")
+      file = File.join(extracted, "lib/eikogram/emf/native/provenance.json")
       File.write(file, JSON.generate(JSON.parse(File.read(file)).except("cargo_lock_sha256")))
     end
     _out, err, status = check.call(dir)
@@ -204,20 +204,20 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a platform gem without provenance.json" do
     dir = rebuild.call(platform_gem) do |extracted, spec|
-      FileUtils.rm(File.join(extracted, "lib/emf/native/provenance.json"))
-      spec.files -= ["lib/emf/native/provenance.json"]
+      FileUtils.rm(File.join(extracted, "lib/eikogram/emf/native/provenance.json"))
+      spec.files -= ["lib/eikogram/emf/native/provenance.json"]
     end
     _out, err, status = check.call(dir)
-    expect([status.exitstatus, err]).to match([1, %r{missing lib/emf/native/provenance.json}])
+    expect([status.exitstatus, err]).to match([1, %r{missing lib/eikogram/emf/native/provenance.json}])
   end
 
   it "rejects provenance bound to another gem version" do
     dir = rebuild.call(platform_gem) do |extracted, _spec|
-      file = File.join(extracted, "lib/emf/native/provenance.json")
+      file = File.join(extracted, "lib/eikogram/emf/native/provenance.json")
       File.write(file, JSON.generate(JSON.parse(File.read(file)).merge("gem_version" => "9.9.9")))
     end
     _out, err, status = check.call(dir)
-    expect([status.exitstatus, err]).to match([1, /gem_version 9.9.9 != #{Regexp.escape(Emf::VERSION)}/o])
+    expect([status.exitstatus, err]).to match([1, /gem_version 9.9.9 != #{Regexp.escape(Eikogram::Emf::VERSION)}/o])
   end
 
   it "rejects provenance recording another revision than the expected one" do
@@ -228,12 +228,12 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a gem missing a file the source gemspec lists" do
     dir = rebuild.call(ruby_gem) do |extracted, spec|
-      FileUtils.rm(File.join(extracted, "exe/emf"))
-      spec.files -= ["exe/emf"]
+      FileUtils.rm(File.join(extracted, "exe/eikogram-emf"))
+      spec.files -= ["exe/eikogram-emf"]
       spec.executables = []
     end
     _out, err, status = check.call(dir)
-    expect([status.exitstatus, err]).to match([1, %r{missing exe/emf}])
+    expect([status.exitstatus, err]).to match([1, %r{missing exe/eikogram-emf}])
   end
 end
 
@@ -248,19 +248,19 @@ RSpec.describe "native install smoke integrity without a toolchain" do
     lambda do |directory, native: true, include_library: true|
       stage = File.join(directory, "stage")
       FileUtils.mkdir_p(stage)
-      spec = Dir.chdir(root) { Gem::Specification.load("emf.gemspec").dup }
+      spec = Dir.chdir(root) { Gem::Specification.load("eikogram-emf.gemspec").dup }
       spec.files.each do |file|
         FileUtils.mkdir_p(File.dirname(File.join(stage, file)))
         FileUtils.cp(File.join(root, file), File.join(stage, file))
       end
       if native
         spec.platform = platform
-        relative = "lib/emf/native/platforms.json"
-        FileUtils.mkdir_p(File.join(stage, "lib/emf/native", platform))
+        relative = "lib/eikogram/emf/native/platforms.json"
+        FileUtils.mkdir_p(File.join(stage, "lib/eikogram/emf/native", platform))
         File.write(File.join(stage, relative), JSON.generate(manifest))
         spec.files += [relative]
         if include_library
-          relative = "lib/emf/native/#{platform}/broken.so"
+          relative = "lib/eikogram/emf/native/#{platform}/broken.so"
           File.binwrite(File.join(stage, relative), payload)
           spec.files += [relative]
         end

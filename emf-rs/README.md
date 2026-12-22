@@ -1,11 +1,12 @@
 # Rust EMF core
 
-`emf` is a standalone, dependency-free EMF header and record parsing crate.
-It detects EMF, Aldus placeable WMF and standard WMF signatures; parsing WMF
-returns `UnsupportedFormat`.
+`eikogram-emf` is the EMF header and record model: lossless parsing, a
+byte-faithful serializer, and the eikogram projection (`ToDrawing` /
+`FromDrawing`). It detects EMF, Aldus placeable WMF and standard WMF
+signatures; parsing WMF returns `UnsupportedFormat`.
 
 ```sh
-cargo test --manifest-path emf-rs/Cargo.toml -p emf
+cargo test --manifest-path emf-rs/Cargo.toml -p eikogram-emf
 cargo fmt --manifest-path emf-rs/Cargo.toml --all -- --check
 cargo clippy --manifest-path emf-rs/Cargo.toml --workspace --all-targets -- -D warnings
 ```
@@ -32,17 +33,31 @@ comment alignment and retain unknown records and opaque suffixes. Invalid edit
 layouts fail without mutating the document. Unchanged malformed payloads retain
 their original bytes.
 
-Two sibling workspace crates carry the embedded-bitmap formats, one model per
-format with transformers between them and no format mixing:
-`crates/png-model` (strict chunk-tree decode, pixel surface, and a serializer
-reproducing libpng 1.6's default write path byte for byte) and `crates/dib-model`
-(the BITMAPCORE..V5 header zoo and the pixel decode mirroring emfsvg's
-DibDecoder). `crates/dib-png` is the only crate where the two models meet, and
-is byte-exact against the Ruby dib->png chain on the captured corpus fixtures
-under its `tests/fixtures/capture/`.
+Sibling workspace crates carry the raster super-model and the embedded-bitmap
+format models, one model per format with no format mixing. `crates/eikopixel`
+is the format-free Eikogram Pixel Model (`Surface`, `LossReport`, `ToSurface` /
+`FromSurface`). `crates/eikopixel-png` (strict chunk-tree decode, pixel surface,
+and a serializer reproducing libpng 1.6's default write path byte for byte) and
+`crates/eikopixel-dib` (the BITMAPCORE..V5 header zoo and the pixel decode
+mirroring emfsvg's DibDecoder) implement `ToSurface` / `FromSurface` for their
+own models. DIB ⇄ PNG is composition through `Surface` — there is no pair
+crate — and both halves are byte-exact against the Ruby chain on the captured
+corpus fixtures under `fixtures/capture/`.
+
+The `eikogram` module implements the vector super-model projection
+(claricle/claricle#125) for the EMF model: `eikogram::ToDrawing` for `Document`
+and `eikogram::FromDrawing` for `Document`, carrying the ported EMF-model ↔
+Eikogram Drawing Model conversion (the former `emf-to-eikogram` /
+`eikogram-to-emf` pair crates; entry points `render` / `RenderOptions` and
+`drawing_to_emf` stay public for the parity harnesses). The eikogram crate is a
+rev-pinned git dependency until it publishes; the projection's vendored DIB/PNG
+raster machinery links stock zlib through `libz-sys`, the same codec dependency
+`eikopixel-png` carries. Format models never import one another, so the raster
+machinery stays inside this crate rather than calling `eikopixel-png` /
+`eikopixel-dib`.
 
 The remaining record families, structured EMF+, Ruby binding and full fixture
 parity remain open in `TODO.plan/03-rust-core.md`. An initial owned C ABI is
-provided by `emf-ffi`; see its README and public header for the raw-framing scope
+provided by `eikogram-emf-ffi`; see its README and public header for the raw-framing scope
 and pointer contracts. One existing fixture and synthetic typed cases are
 exercised here; the complete valid corpus is not an acceptance claim.

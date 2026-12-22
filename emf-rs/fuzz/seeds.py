@@ -10,7 +10,7 @@ import shutil
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TARGETS = {"parse", "serialize", "ffi"}
-CAPTURE_FIXTURES = HERE.parent / "crates/dib-png/tests/fixtures/capture"
+CAPTURE_FIXTURES = HERE.parent / "fixtures/capture"
 
 
 def validate(manifest):

@@ -1,18 +1,19 @@
 # frozen_string_literal: true
 
-require_relative "../emf/coverage"
-
 namespace :coverage do
   desc "Write Ruby record coverage JSON (CORPUS=directory, OUTPUT=file; default stdout)"
   task :records do
+    $LOAD_PATH.unshift File.expand_path("..", __dir__)
+    require "eikogram/emf"
+
     corpus = ENV.fetch("CORPUS", "spec/fixtures")
     paths = Dir.glob(File.join(corpus, "**", "*.{emf,wmf}"), File::FNM_CASEFOLD).sort
     abort "No EMF/WMF files found in #{corpus}" if paths.empty?
 
-    counter = Emf::Coverage::Counter.new
+    counter = Eikogram::Emf::Coverage::Counter.new
     paths.each do |path|
-      counter.add(Emf::Coverage.parse_file(path))
-    rescue Emf::Error => e
+      counter.add(Eikogram::Emf::Coverage.parse_file(path))
+    rescue Eikogram::Emf::Error => e
       warn "Skipping #{path}: #{e.message}"
     end
     json = "#{counter.to_json}\n"

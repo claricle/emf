@@ -1,15 +1,15 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Dependency-direction guard for the emf-rs workspace.
+# Dependency-direction guard for the eikogram emf-rs workspace.
 #
-# The owner's model-driven law: format models must not depend on transformers,
-# engines, or bindings; a transformer may depend only on the two models it
-# bridges; a binding (FFI) may depend only on the crates it surfaces. Models are
-# leaves of the workspace graph. The graph is read mechanically from
-# `cargo metadata`; every workspace crate must be classified in RULES below, so
-# adding a crate forces an explicit architecture decision instead of a silent
-# edge.
+# The owner's model-driven law: a format model may depend only on its own
+# super-model and its engine — never on another format model, a transformer,
+# or a binding; a super-model imports nothing format-specific; a binding (FFI)
+# may depend only on the crates it surfaces. The graph is read mechanically
+# from `cargo metadata`; every workspace crate must be classified in RULES
+# below, so adding a crate forces an explicit architecture decision instead of
+# a silent edge.
 #
 # Usage:
 #   script/check_dep_direction                  # check the real workspace graph
@@ -22,17 +22,18 @@ require "open3"
 
 module DepDirection
   ROLE_SUMMARIES = {
-    "model" => "a format model; models must not depend on transformers, engines, bindings, or other models",
-    "transformer" => "a transformer; it may depend only on the models it bridges",
+    "model" => "a format model; it may depend only on its own super-model, never another format model, transformer, engine, or binding",
+    "super-model" => "a super-model; it imports nothing format-specific",
     "binding" => "a binding; it may depend only on the crates it surfaces"
   }.freeze
 
   RULES = {
-    "emf" => { role: "model", note: "EMF model" },
-    "png-model" => { role: "model", note: "PNG chunk-tree model" },
-    "dib-model" => { role: "model", note: "DIB model" },
-    "dib-png" => { role: "transformer", allowed: %w[dib-model png-model], note: "the only place DIB and PNG meet" },
-    "emf-ffi" => { role: "binding", allowed: %w[emf], note: "C interface to the EMF model" }
+    "eikopixel" => { role: "super-model", note: "raster super-model (Eikogram Pixel Model)" },
+    "eikogram" => { role: "super-model", note: "vector super-model (Eikogram Drawing Model, pinned git dependency)" },
+    "eikogram-emf" => { role: "model", allowed: %w[eikogram], note: "EMF model (implements the eikogram projection)" },
+    "eikopixel-png" => { role: "model", allowed: %w[eikopixel], note: "PNG chunk-tree model" },
+    "eikopixel-dib" => { role: "model", allowed: %w[eikopixel], note: "DIB model" },
+    "eikogram-emf-ffi" => { role: "binding", allowed: %w[eikogram-emf], note: "C interface to the EMF model" }
   }.freeze
 
   module_function
@@ -43,7 +44,7 @@ module DepDirection
     violations = members.reject { |name| rules.key?(name) }.sort.map do |name|
       <<~MESSAGE
         UNCLASSIFIED CRATE: #{name}
-          declare its role (model/transformer/binding) in RULES - adding a crate is an architecture decision
+          declare its role (model/super-model/binding) in RULES - adding a crate is an architecture decision
       MESSAGE
     end
     edges.sort.each do |source, target, kind|
@@ -58,7 +59,7 @@ module DepDirection
     return if allowed.include?(target)
 
     summary = ROLE_SUMMARIES.fetch(rule[:role])
-    detail = allowed.empty? ? summary : "#{summary}: #{allowed.join(', ')}"
+    detail = allowed.empty? ? summary : "#{summary} (allowed: #{allowed.join(', ')})"
     <<~MESSAGE
       ILLEGAL EDGE: #{source} --(#{kind})--> #{target}
         #{source} is #{detail}
@@ -122,22 +123,33 @@ module DepDirection
   # Synthetic graphs exercising every rule arm of {check}; an empty
   # `expected` list asserts zero violations (the legal shape).
   def self_test_cases(rules)
-    members = %w[emf emf-ffi png-model dib-model dib-png]
-    legal_edges = [%w[dib-png dib-model normal], %w[dib-png png-model normal], %w[emf-ffi emf normal]]
+    members = %w[eikogram-emf eikogram-emf-ffi eikopixel-png eikopixel-dib eikopixel eikogram]
+    # eikogram is the external vector super-model (a pinned git dependency,
+    # not a workspace member), so the metadata graph does not enumerate its
+    # edge; the self-test pins the allowed edge directly.
+    legal_edges = [
+      %w[eikopixel-png eikopixel normal],
+      %w[eikopixel-dib eikopixel normal],
+      %w[eikogram-emf eikogram normal],
+      %w[eikogram-emf-ffi eikogram-emf normal]
+    ]
     [
       { description: "the current graph shape is legal", members: members, edges: legal_edges, expected: [] },
-      { description: "a model may not depend on a transformer, not even as a dev-dependency",
-        members: members, edges: [%w[png-model dib-png dev]],
-        expected: [/ILLEGAL EDGE: png-model --\(dev\)--> dib-png/] },
-      { description: "a model may not depend on a sibling model (foreign-format concepts stay apart)",
-        members: members, edges: [%w[dib-model png-model normal]],
-        expected: [/ILLEGAL EDGE: dib-model --\(normal\)--> png-model/] },
-      { description: "a transformer may not reach past its bridged models",
-        members: members, edges: [%w[dib-png emf normal]],
-        expected: [/ILLEGAL EDGE: dib-png --\(normal\)--> emf/] },
+      { description: "a model may depend only on its own super-model, not a sibling model (foreign-format concepts stay apart)",
+        members: members, edges: [%w[eikopixel-dib eikopixel-png normal]],
+        expected: [/ILLEGAL EDGE: eikopixel-dib --\(normal\)--> eikopixel-png/] },
+      { description: "a model may not depend on a foreign super-model (the raster super-model is not the EMF model's)",
+        members: members, edges: [%w[eikogram-emf eikopixel normal]],
+        expected: [/ILLEGAL EDGE: eikogram-emf --\(normal\)--> eikopixel/] },
+      { description: "a model may not depend on a binding, not even as a dev-dependency",
+        members: members, edges: [%w[eikopixel-png eikogram-emf-ffi dev]],
+        expected: [/ILLEGAL EDGE: eikopixel-png --\(dev\)--> eikogram-emf-ffi/] },
+      { description: "a super-model imports nothing format-specific",
+        members: members, edges: [%w[eikopixel eikopixel-png normal]],
+        expected: [/ILLEGAL EDGE: eikopixel --\(normal\)--> eikopixel-png/] },
       { description: "a binding may not depend on crates it does not surface",
-        members: members, edges: [%w[emf-ffi dib-model normal]],
-        expected: [/ILLEGAL EDGE: emf-ffi --\(normal\)--> dib-model/] },
+        members: members, edges: [%w[eikogram-emf-ffi eikopixel-dib normal]],
+        expected: [/ILLEGAL EDGE: eikogram-emf-ffi --\(normal\)--> eikopixel-dib/] },
       { description: "an unclassified crate fails the check",
         members: members + ["frob-engine"], edges: [], expected: [/UNCLASSIFIED CRATE: frob-engine/] }
     ].map { |case_data| case_data.merge(rules: rules) }

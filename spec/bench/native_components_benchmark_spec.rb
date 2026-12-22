@@ -6,19 +6,19 @@ require_relative "../../bench/support/native_components_benchmark"
 require_relative "../support/fixture_manifest"
 
 RSpec.describe NativeComponentsBenchmark::Components do
-  let(:loader) { instance_double(Emf::Native::Loader) }
-  let(:snapshot_class) { class_double(Emf::Native::Snapshot) }
-  let(:hydrator_class) { class_double(Emf::Native::Hydrator) }
-  let(:snapshot) { instance_double(Emf::Native::Snapshot) }
-  let(:hydrator) { instance_double(Emf::Native::Hydrator) }
+  let(:loader) { instance_double(Eikogram::Emf::Native::Loader) }
+  let(:snapshot_class) { class_double(Eikogram::Emf::Native::Snapshot) }
+  let(:hydrator_class) { class_double(Eikogram::Emf::Native::Hydrator) }
+  let(:snapshot) { instance_double(Eikogram::Emf::Native::Snapshot) }
+  let(:hydrator) { instance_double(Eikogram::Emf::Native::Hydrator) }
   let(:clock) { double("clock") }
   let(:events) { [] }
   let(:components) { described_class.new(loader: loader, snapshot: snapshot_class, hydrator: hydrator_class, clock: clock) }
 
   before do
-    require "emf/native/loader"
-    require "emf/native/snapshot"
-    require "emf/native/hydrator"
+    require "eikogram/emf/native/loader"
+    require "eikogram/emf/native/snapshot"
+    require "eikogram/emf/native/hydrator"
     allow(clock).to receive(:now).and_return(0, 2, 3, 8, 9, 16, 17, 28, 29, 42, 43)
     allow(loader).to receive(:document).with("input") do |&block|
       events << :parse
@@ -104,8 +104,11 @@ RSpec.describe NativeComponentsBenchmark::CLI do
   it "forces native despite caller settings and records an unavailable library with exact hashes" do
     library = File.join(directory, "invalid-library")
     File.binwrite(library, "invalid native library")
-    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY")
+    # EMF_NATIVE=0 keeps the in-gem engine out: this example is about reporting a
+    # platform library that cannot load.
+    previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY", "EMF_NATIVE")
     ENV["EMF_BACKEND"] = "ruby"
+    ENV["EMF_NATIVE"] = "0"
     ENV["EMF_NATIVE_LIBRARY"] = library
 
     expect(described_class.new(args).run).to eq(1)
@@ -115,11 +118,11 @@ RSpec.describe NativeComponentsBenchmark::CLI do
     expect(report.fetch("fixtures").first).to include("sha256" => Digest::SHA256.file(
       File.join(ParserBenchmark::ROOT, "spec/fixtures/simple/image1.emf")
     ).hexdigest, "status" => "error")
-    expect(report.fetch("failures").first.dig("failure", "class")).to eq("Emf::Native::Unavailable")
+    expect(report.fetch("failures").first.dig("failure", "class")).to eq("Eikogram::Emf::Native::Unavailable")
     expect(report.dig("method", "stages").keys).to eq(NativeComponentsBenchmark::STAGES.keys)
     expect(ENV.fetch("EMF_BACKEND")).to eq("ruby")
   ensure
-    %w[EMF_BACKEND EMF_NATIVE_LIBRARY].each { |key| ENV[key] = previous[key] }
+    %w[EMF_BACKEND EMF_NATIVE_LIBRARY EMF_NATIVE].each { |key| ENV[key] = previous[key] }
   end
 end
 
@@ -166,22 +169,22 @@ RSpec.describe NativeComponentsBenchmark::Worker do
   let(:events) { [] }
 
   before do
-    require "emf/native/loader"
-    require "emf/native/snapshot"
-    require "emf/native/hydrator"
-    require "emf/native/library_path"
-    allow(Emf::Native).to receive(:backend)
-    allow(Emf::Native::Loader).to receive(:new)
+    require "eikogram/emf/native/loader"
+    require "eikogram/emf/native/snapshot"
+    require "eikogram/emf/native/hydrator"
+    require "eikogram/emf/native/library_path"
+    allow(Eikogram::Emf::Native).to receive(:backend)
+    allow(Eikogram::Emf::Native::Loader).to receive(:new)
     allow(NativeComponentsBenchmark::Components).to receive(:new).and_return(components)
     allow(components).to receive(:call).with(bytes) do
-      model = Emf::Emr::Parser.call(bytes)
+      model = Eikogram::Emf::Emr::Parser.call(bytes)
       events << :cleanup
       [model, durations]
     end
-    allow(Emf).to receive(:parse) { |input| Emf::Emr::Parser.call(input) }
-    allow(Emf).to receive(:serialize) do |model|
+    allow(Eikogram::Emf).to receive(:parse) { |input| Eikogram::Emf::Emr::Parser.call(input) }
+    allow(Eikogram::Emf).to receive(:serialize) do |model|
       events << :serialize
-      Emf::Emr::Serializer.call(model)
+      Eikogram::Emf::Emr::Serializer.call(model)
     end
   end
 
@@ -197,7 +200,7 @@ RSpec.describe NativeComponentsBenchmark::Worker do
   end
 
   it "rejects component output mismatch rather than publishing samples" do
-    allow(Emf).to receive(:serialize).and_return("wrong output")
+    allow(Eikogram::Emf).to receive(:serialize).and_return("wrong output")
 
     expect(worker.call).to include("status" => "error", "error" => include("class" => "ParserBenchmark::InputMismatch"))
   end

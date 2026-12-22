@@ -4,18 +4,18 @@ Status: **In progress**. Core budgets, subprocess supervision, corrupt-corpus CI
 
 ## Problem and current evidence
 
-`spec/emf/corrupted_resilience_spec.rb` permits parsing, recovery with errors, or `Emf::FormatError`, and uses Ruby `Timeout.timeout(60)`. That cannot reliably interrupt a blocked native call. `lib/emf/emr/parser.rb` rejects input above 200 MiB and limits selected variable arrays to 1,000,000 entries; these are compatibility facts, not proof that every allocation or loop is bounded. In particular, `spec/fixtures/emf-corrupted/bad_corrupted_2014-12-09-002112.emf` needs an explicit native regression.
+`spec/eikogram/emf/corrupted_resilience_spec.rb` permits parsing, recovery with errors, or `Eikogram::Emf::FormatError`, and uses Ruby `Timeout.timeout(60)`. That cannot reliably interrupt a blocked native call. `lib/eikogram/emf/emr/parser.rb` rejects input above 200 MiB and limits selected variable arrays to 1,000,000 entries; these are compatibility facts, not proof that every allocation or loop is bounded. In particular, `spec/fixtures/emf-corrupted/bad_corrupted_2014-12-09-002112.emf` needs an explicit native regression.
 
 The shared `spec/fixtures/manifest.json` must reference the original 208 valid and 21 corrupt EMF files. The corrupted directory has 22 files including its README; only 21 are EMF seeds. Do not move fixtures or count that README as input. Additional synthetic/minimized inputs must record provenance and expected outcomes.
 
 ## Implemented files
 
-- `emf-rs/crates/emf/src/limits.rs`: parser/serializer resource budgets and deterministic resource-limit errors.
-- `emf-rs/crates/emf/tests/resilience.rs`: arithmetic, budget and recovery regressions.
-- `emf-rs/crates/emf-ffi/tests/abi.c`: panic/error/ownership and post-failure handle regressions alongside the C ABI tests.
+- `emf-rs/crates/eikogram-emf/src/limits.rs`: parser/serializer resource budgets and deterministic resource-limit errors.
+- `emf-rs/crates/eikogram-emf/tests/resilience.rs`: arithmetic, budget and recovery regressions.
+- `emf-rs/crates/eikogram-emf-ffi/tests/abi.c`: panic/error/ownership and post-failure handle regressions alongside the C ABI tests.
 - `emf-rs/fuzz/Cargo.toml`, `emf-rs/fuzz/fuzz_targets/parse.rs`, `serialize.rs`, `ffi.rs`: separate fuzz entry points.
 - `emf-rs/fuzz/seeds.json`: manifest of original fixture paths, hashes, target eligibility and minimized regression seeds; do not duplicate the entire fixture tree.
-- `script/native_resilience`, `spec/emf/native_resilience_spec.rb`: subprocess supervision and Ruby-visible outcome checks.
+- `script/native_resilience`, `spec/eikogram/emf/native_resilience_spec.rb`: subprocess supervision and Ruby-visible outcome checks.
 - `.github/workflows/native-fuzz.yml`: bounded change/scheduled/manual fuzz jobs and failure-artifact retention.
 - `.github/workflows/native-resilience.yml`: forced-native original corrupt-corpus supervision on Ubuntu and Windows supervisor runtime checks on x64/ARM runners. New minimized regressions must retain provenance and licensing.
 
@@ -33,9 +33,9 @@ The shared `spec/fixtures/manifest.json` must reference the original 208 valid a
 Run from the repository root with the declared native library/toolchain available. These commands describe reproducible checks; execution evidence is distinguished below:
 
 ```sh
-cargo test --manifest-path emf-rs/Cargo.toml -p emf --test resilience
+cargo test --manifest-path emf-rs/Cargo.toml -p eikogram-emf --test resilience
 bundle exec ruby script/native_resilience --manifest spec/fixtures/manifest.json --backend native --scope corrupted --wall-seconds 60 --rss-limit-mb 1024 --report tmp/native-resilience.json
-EMF_BACKEND=native bundle exec rspec spec/emf/native_resilience_spec.rb spec/emf/corrupted_resilience_spec.rb
+EMF_BACKEND=native bundle exec rspec spec/eikogram/emf/native_resilience_spec.rb spec/eikogram/emf/corrupted_resilience_spec.rb
 python3 -m unittest discover -s emf-rs/fuzz/tests -p 'test_*.py'
 python3 emf-rs/fuzz/seeds.py --corpus emf-rs/fuzz/corpus
 # Install cargo-fuzz 0.12.0 with nightly-2025-04-01 as documented in emf-rs/fuzz/README.md.
@@ -62,7 +62,7 @@ availability failure cannot pass by falling back to Ruby. Focused runner
 verification passed 32 examples with one optional real-corpus example pending;
 that pending example is not corpus execution evidence.
 
-[PR #33](https://github.com/claricle/emf/pull/33) head `9a51cfa` passed
+[PR #33](https://github.com/eikogram/eikogram-emf-ruby/pull/33) head `9a51cfa` passed
 the **Forced native corrupt corpus** CI check on Ubuntu: all original 21
 corrupt fixtures ran with 60-second per-fixture deadlines and a 1024 MiB
 RSS ceiling. This is Linux evidence under the workflow's declared limits,
@@ -104,8 +104,8 @@ The workflow now runs `spec/scripts/windows_process_supervisor_spec.rb` on
 `windows-2025` and `windows-11-arm`. At source revision
 `29858fc0065399e1766dfe33f6b988878fbebd8e`, both real runners passed **32 examples,
 0 failures**, including deadline/RSS/output enforcement and descendant cleanup:
-[Windows x64 job](https://github.com/claricle/emf/actions/runs/39583032372/job/119165030525)
-and [Windows ARM64 job](https://github.com/claricle/emf/actions/runs/39583032372/job/119165030936).
+[Windows x64 job](https://github.com/eikogram/eikogram-emf-ruby/actions/runs/39583032372/job/119165030525)
+and [Windows ARM64 job](https://github.com/eikogram/eikogram-emf-ruby/actions/runs/39583032372/job/119165030936).
 This demonstrates the supervision contract on those runners at that revision.
 Supported-platform valid-corpus RSS calibration, installed native qualification
 and the remaining resilience acceptance above remain **OPEN**; these runner
@@ -113,7 +113,7 @@ results do not certify those separate criteria.
 
 ### Additional bounded WMF malformed-input evidence
 
-`spec/emf/native_wmf_resilience_seeds_spec.rb` pins eight generated malformed
+`spec/eikogram/emf/native_wmf_resilience_seeds_spec.rb` pins eight generated malformed
 WMF seeds (`header-size`, `file-size`, `max-record`, `zero-record`,
 `missing-eof`, `negative-text-count`, `placeable-checksum`, and
 `bitmap-short-record`) as rejected outcomes. With Ruby parser fallback forbidden,
@@ -191,7 +191,7 @@ platform criteria above remain open.
 ### Parser resource-refusal consumer contract — 2026-11-23
 
 Every parser-enforced resource refusal is exposed as the public
-`Emf::ResourceLimitError` (an `Emf::Error`, deliberately not a
+`Eikogram::Emf::ResourceLimitError` (an `Eikogram::Emf::Error`, deliberately not a
 `FormatError` or `ParseError`) carrying stable `resource`, `limit` and
 `actual` values. Refused resources are `:input_bytes`, `:record_bytes`,
 `:record_count`, `:allocated_bytes`, `:work_units` and `:output_bytes`.
@@ -202,27 +202,27 @@ unrelated backend failures stay unclassified rather than being reported as
 resource refusals.
 
 The contract landed through
-[PR71](https://github.com/claricle/emf/pull/71), merged as `e0491ed`
+[PR71](https://github.com/eikogram/eikogram-emf-ruby/pull/71), merged as `e0491ed`
 (branch head `320a28d`). It is present unchanged at main `24edaf5c`; the
 contract source files and the Rust core are identical between those
 revisions.
 
-Conformance evidence: `spec/emf/resource_limit_contract_spec.rb` passed
+Conformance evidence: `spec/eikogram/emf/resource_limit_contract_spec.rb` passed
 **19 examples, 0 failures** (seed 11603) against the compiled native
 library built from the in-repo `emf-rs` source at that revision
 (`EMF_TEST_NATIVE_LIBRARY` set), covering the public error identity,
 exact Ruby input/record-count boundaries, all six native resource kinds
 and the native ABI boundary metadata, with actual adapter selection proven
-for `native` and `auto` (`Emf::Emr::Parser` must not be called). The six
+for `native` and `auto` (`Eikogram::Emf::Emr::Parser` must not be called). The six
 native metadata examples use controlled Fiddle-boundary responses and run
 without a library; without one, the seven `Native resource limit ABI`
-examples are pending, not passing. Hosted CI ran the whole `spec/emf` tree with a
+examples are pending, not passing. Hosted CI ran the whole `spec/eikogram/emf` tree with a
 compiled native library on ubuntu-latest and macos-latest at main
-`24edaf5c`: [Rust run](https://github.com/claricle/emf/actions/runs/44444610352)
-and [Test run](https://github.com/claricle/emf/actions/runs/44444610454),
+`24edaf5c`: [Rust run](https://github.com/eikogram/eikogram-emf-ruby/actions/runs/44444610352)
+and [Test run](https://github.com/eikogram/eikogram-emf-ruby/actions/runs/44444610454),
 both green.
 
 This record is revision-bound evidence for downstream pinning
-(claricle/emf#66). It does not authorize a release: final downstream
+(eikogram/eikogram-emf-ruby#66). It does not authorize a release: final downstream
 qualification additionally requires a released package containing revision
 `e0491ed` or later.

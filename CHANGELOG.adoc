@@ -1,6 +1,6 @@
 = Changelog
 
-All notable changes to `emf` will be documented in this file.
+All notable changes to `eikogram-emf` will be documented in this file.
 
 The format is based on http://keepachangelog.com/en/1.1.0/[Keep a Changelog],
 and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioning].
@@ -9,10 +9,13 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Changed
 
+* Renamed the gem from `emf` to `eikogram-emf`: the Ruby namespace is `Eikogram::Emf` (`lib/eikogram/emf/...`, entry points `lib/eikogram-emf.rb` and `lib/eikogram/emf.rb`), the executable stays `emf`, and repository references point to `eikogram/eikogram-emf-ruby`. The vendored `emf-rs` workspace crates follow: `eikogram-emf`, `eikopixel-png`, `eikopixel-dib`, `eikogram-emf-ffi` (with `eikopixel` unchanged).
+* The magnus lane reports failures through a typed `Eikogram::Emf::NativeEngine::Detail` object (`message`, `resource`, `limit`, `actual` accessors) instead of a Symbol-keyed Hash; `Eikogram::Emf::Native::MagnusLoader` builds the error contract from the accessors instead of hash keys (issue #130).
 * YAML handling moved from Psych to `yeptris` (new runtime dependency, `~> 0.6.36`): conformance manifests load through `Yeptris::Psych.safe_load` and `Report#to_yaml` emits through `Yeptris::Psych.dump`. `lib/` no longer references `yaml` or `Psych`; a spec enforces this (issue #79).
 
 === Added
 
+* In-gem magnus lane (`ext/emf_native`, `Eikogram::Emf::NativeEngine`) over the gem's own framing core, preferred before the Fiddle lane and the Ruby parser; the EMF+ nested stream is served from it too.
 * `WireAdapter#values`: a record's field values as plain frozen Ruby objects without BinData field objects, for fixed-layout and point-array records, identical on both backends.
 * Native (Rust) backend, selected automatically when a compatible library is available, with the pure-Ruby parser as fallback (issue #15).
 * Record ABI binding for the library of the `emf-rs` workspace: the ABI of an installed library is detected from the symbols it exports, and a record ABI library frames EMF and EMF+ records in Rust while Ruby reads them, with the Ruby backend's outcome on every input. It parses no faster than Ruby; WMF, serialization and declined inputs stay in Ruby (issue #15).
@@ -20,12 +23,18 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 * EMF+ structured parser (TODO 12–14).
 * Semantic domain records to replace `WireAdapter` (TODO 10).
 * 2-pass path association for BEGINPATH ↔ FILLPATH/STROKEPATH (TODO 11).
-* Conformance lens: `Emf::Conformance.check` validates EMF, EMF+ and WMF against the Microsoft specifications and returns a `svg_conform`-shaped report with `:strict` and `:tolerant` profiles (issue #37).
+* Conformance lens: `Eikogram::Emf::Conformance.check` validates EMF, EMF+ and WMF against the Microsoft specifications and returns a `svg_conform`-shaped report with `:strict` and `:tolerant` profiles (issue #37).
 
 === Fixed
 
 * Native DIB pixel decode no longer walks a header-declared height when the width is zero: a 42-byte DIB claiming width 0 and a 1,056,964,650-row height spent two billion iterations on an empty surface and timed out the `Native fuzz` workflow's `dib` target (2026-12-11). Decode work now scales with the pixel surface, and a zero-height surface still reports an empty surface instead of indexing `height - 1`.
 * Native DIB structural round trip no longer shifts the pixel bits of a 64-byte header, the one extended header size with a four-byte tail no field covers: the serializer emitted its 60 modeled bytes while a reparse started the palette and the pixel bits at the declared 64, so the round trip dropped the first four pixel bytes and failed the `Native fuzz` workflow's `dib` target assertion (2026-12-14). Parse and serialization now share one header length, the unmodeled tail travels with the model, and a stream shorter than its declared header is rejected instead of being parsed from fabricated zero reads (the Ruby decoder's `:bmi_smaller_than_header`).
+
+== [0.2.2] — 2026-12-22
+
+=== Changed
+
+* Renamed the CLI executable from `emf` to `eikogram-emf` (`exe/eikogram-emf`), matching the gem name and ending the executable collision with the retired `emf` gem. The version, usage and error messages name the CLI `eikogram-emf`.
 
 == [0.1.0] — 2026-07-24
 
@@ -36,13 +45,13 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
   value types, `Metafile` container, abstract `Record` base, `Visitor`
   pattern with OCP-clean `register_visit`.
 * EMF wire layer with 117 of ~122 EMR_* record types declared.
-* `Emf::Emr::Parser` with variable-length header support, per-record
+* `Eikogram::Emf::Emr::Parser` with variable-length header support, per-record
   error trapping, EMF+ payload extraction, and post-EOF trailing byte
   capture.
-* `Emf::Emr::Serializer` for round-trip.
-* `Emf.parse` / `parse_file` / `serialize` / `serialize_file` /
+* `Eikogram::Emf::Emr::Serializer` for round-trip.
+* `Eikogram::Emf.parse` / `parse_file` / `serialize` / `serialize_file` /
   `detect_format` public API.
-* `Emf::Visitors::Stats` and `Emf::Visitors::Dump`.
+* `Eikogram::Emf::Visitors::Stats` and `Eikogram::Emf::Visitors::Dump`.
 * `emf` CLI: `info`, `dump`, `validate`, `stats`, `round-trip`,
   `version`, `help`.
 * `scripts/convert_docs.rb`: rubyzip + nokogiri converter that turns

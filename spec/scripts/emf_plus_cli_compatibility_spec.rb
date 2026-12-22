@@ -5,7 +5,7 @@ require_relative "../support/emf_plus_cli_compatibility"
 
 RSpec.describe "EMF+ CLI compatibility" do
   let(:root) { File.expand_path("../..", __dir__) }
-  let(:current_cli) { File.join(root, "exe/emf") }
+  let(:current_cli) { File.join(root, "exe/eikogram-emf") }
   let(:reference_cli) { EmfPlusCliCompatibility.reference_cli(root, directory) }
   let(:directory) { Dir.mktmpdir("emf-plus-cli-") }
   let(:evidence) { ENV.fetch("EMF_PLUS_CLI_EVIDENCE", directory) }

@@ -4,7 +4,7 @@
 # Usage: script/native_dependency_audit [--manifest-dir DIR] [--allow-list FILE]
 #
 # Without building: checks that Cargo.lock resolves unchanged (cargo metadata --locked),
-# lists every normal-dependency crate in emf-ffi's closure with version, source and license, and
+# lists every normal-dependency crate in eikogram-emf-ffi's closure with version, source and license, and
 # checks each license expression against the allow-list. Vulnerability checking runs only when
 # `cargo audit` is installed; otherwise it is reported as NOT RUN. JSON goes to stdout, a human
 # summary to stderr. Exits 1 on lock drift, a metadata failure, a disallowed or missing license,
@@ -19,7 +19,7 @@ require "set"
 
 class NativeDependencyAudit
   ROOT = File.expand_path("..", __dir__)
-  ROOT_CRATE = "emf-ffi"
+  ROOT_CRATE = "eikogram-emf-ffi"
 
   class LicensePolicy
     class Malformed < StandardError; end
@@ -135,9 +135,10 @@ class NativeDependencyAudit
 
   def resolve
     # --offline is not used: the workspace carries registry dependencies
-    # since the bitmap-model crates, so a cold registry cache would fail
-    # resolution that --locked alone can satisfy. The lock digest still
-    # proves the lock was not rewritten; metadata never writes it.
+    # since the eikopixel-png / eikopixel-dib / eikopixel crates, so a cold
+    # registry cache would fail resolution that --locked alone can satisfy.
+    # The lock digest still proves the lock was not rewritten; metadata never
+    # writes it.
     out, err, status = Open3.capture3("cargo", "metadata", "--locked", "--format-version", "1",
                                       chdir: @manifest_dir)
     return [JSON.parse(out), nil] if status.success?

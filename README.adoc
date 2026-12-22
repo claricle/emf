@@ -1,6 +1,6 @@
-= emf: parser for WMF, EMF, and EMF+ metafiles
+= eikogram-emf: parser for WMF, EMF, and EMF+ metafiles
 
-`emf` is a clean-room Ruby parser with an optional Rust native backend for the three Microsoft Windows
+`eikogram-emf` is a clean-room Ruby parser with an optional Rust native backend for the three Microsoft Windows
 metafile formats:
 
 * **WMF** — Windows Metafile (see MS-WMF, kaitai `wmf.ksy`)
@@ -9,7 +9,7 @@ metafile formats:
   via `EMR_COMMENT` records)
 
 It reads binary input into an OOP domain model and serialises the model
-back to binary. It is the parsing half of the upcoming `emfsvg` gem
+back to binary. It is the parsing half of the upcoming `eikogram-emfsvg` gem
 (EMF <-> SVG transformation). It replaces the FFI-based `emf2svg-ruby`
 wrapper around the GPLv2 `libemf2svg` C library.
 
@@ -24,7 +24,7 @@ wrapper around the GPLv2 `libemf2svg` C library.
   (<<Native library ABIs>>). The snapshot ABI binding (Rust decoding and a Ruby
   adapter) matches the Ruby backend on the valid and corrupt fixture corpora,
   every EMF record type and mutated WMF input. The record ABI binding of the
-  https://github.com/claricle/emf-rs[emf-rs] workspace frames EMF and EMF+
+  https://github.com/eikogram/eikogram-emf[emf-rs] workspace frames EMF and EMF+
   records in Rust and reads them in Ruby; it matches the Ruby backend on both
   corpora and parses no faster. Installed platform qualification remains open.
 * **Qualification**: implementation does not imply complete format coverage or
@@ -36,31 +36,31 @@ wrapper around the GPLv2 `libemf2svg` C library.
 
 Add to your Gemfile:
 
-  gem "emf", "~> 0.1"
+  gem "eikogram-emf", "~> 0.2"
 
 Or install directly:
 
-  gem install emf
+  gem install eikogram-emf
 
 Requires Ruby >= 3.1.
 
 == Backend selection
 
-The public `Emf.parse`, `Emf.parse_file` and `Emf.serialize` APIs use
+The public `Eikogram::Emf.parse`, `Eikogram::Emf.parse_file` and `Eikogram::Emf.serialize` APIs use
 `EMF_BACKEND` at call time:
 
 [cols="1,3",options="header"]
 |===
 |Value |Behavior
-|`auto` (default) |Use the native backend when available; fall back to Ruby if native setup raises `Emf::Native::Unavailable`.
+|`auto` (default) |Use the native backend when available; fall back to Ruby if native setup raises `Eikogram::Emf::Native::Unavailable`.
 |`ruby` |Use Ruby directly, without loading the native library.
-|`native` |Require the native backend; unavailable setup raises `Emf::Native::Unavailable`.
+|`native` |Require the native backend; unavailable setup raises `Eikogram::Emf::Native::Unavailable`.
 |===
 
-`Emf.backend` resolves the backend at call time and returns `:ruby` or `:native`.
+`Eikogram::Emf.backend` resolves the backend at call time and returns `:ruby` or `:native`.
 It uses the same selection as parsing and serialization, including the `auto`
 availability fallback. It returns a symbol rather than a backend adapter.
-Explicit `native` selection raises `Emf::Native::Unavailable` if unavailable;
+Explicit `native` selection raises `Eikogram::Emf::Native::Unavailable` if unavailable;
 unexpected setup errors propagate. This query may load the native library, and
 its result describes the current settings rather than pinning future operations.
 
@@ -73,12 +73,12 @@ for serialization, including mutable wire records.
 
 For example, to explicitly use Ruby:
 
-  EMF_BACKEND=ruby ruby -remf -e 'p Emf.parse_file(ARGV.fetch(0)).format' image.emf
+  EMF_BACKEND=ruby ruby -reikogram/emf -e 'p Eikogram::Emf.parse_file(ARGV.fetch(0)).format' image.emf
 
 Native loading uses a packaged platform manifest when present. For development
 with an existing compatible library, `EMF_NATIVE_LIBRARY` overrides discovery:
 
-  EMF_BACKEND=native EMF_NATIVE_LIBRARY=/absolute/path/to/libemf_ffi.dylib ruby -remf -e 'p Emf.parse_file(ARGV.fetch(0)).format' image.emf
+  EMF_BACKEND=native EMF_NATIVE_LIBRARY=/absolute/path/to/libeikogram_emf_ffi.dylib ruby -reikogram/emf -e 'p Eikogram::Emf.parse_file(ARGV.fetch(0)).format' image.emf
 
 Use the appropriate shared-library filename for the platform. An empty override
 makes native loading unavailable. Native installation and platform support must
@@ -106,7 +106,7 @@ from its file name or version:
 |Rust frames the records and hands over each record's type, size and parameter bytes.
 |===
 
-The record ABI is what the https://github.com/claricle/emf-rs[emf-rs] workspace
+The record ABI is what the https://github.com/eikogram/eikogram-emf[emf-rs] workspace
 ships today. Its binding states exactly what it does:
 
 * *Framed in Rust:* the type and size of every record of an EMF or EMF+ file.
@@ -124,7 +124,7 @@ ships today. Its binding states exactly what it does:
   four, a malformed EMF+ comment, a header it rejects) where the Ruby parser
   keeps the model and reports the defect in `errors`. A declined input is
   parsed by the Ruby parser, under `auto` and under `native` alike, and the
-  result is the Ruby backend's: the same model, or the same error. `Emf.backend`
+  result is the Ruby backend's: the same model, or the same error. `Eikogram::Emf.backend`
   still reports `:native` for it, and nothing in the result says which path
   framed the file.
 
@@ -134,20 +134,20 @@ checkout, and skip when there is none.
 
 == Synopsis
 
-  require "emf"
+  require "eikogram/emf"
 
   # Parse from bytes or a file path
-  metafile = Emf.parse_file("image.emf")
+  metafile = Eikogram::Emf.parse_file("image.emf")
   metafile.format         # => :emf or :emf_plus
   metafile.records.length # => 3538
   metafile.errors.empty?  # => true (no parse errors)
 
   # Walk records with a visitor
-  stats = Emf::Visitors::Stats.new.visit_all(metafile)
+  stats = Eikogram::Emf::Visitors::Stats.new.visit_all(metafile)
   puts stats.to_s
 
   # Serialise the model back to binary
-  bytes = Emf.serialize(metafile)
+  bytes = Eikogram::Emf.serialize(metafile)
 
 === Reading field values without BinData
 
@@ -165,23 +165,29 @@ always reflect edits made through `record.wire`.
 
 == Command-line tool
 
-  emf version                  Print version
-  emf info FILE                Header summary + record counts
-  emf dump FILE                Record-by-record dump
-  emf stats FILE               Record-type histogram
-  emf validate FILE            Parse + report errors (exit 0 ok, 1 invalid)
-  emf round-trip FILE [--out]  Re-serialize after parse, compare or write
+  eikogram-emf version                  Print version
+  eikogram-emf info FILE                Header summary + record counts
+  eikogram-emf dump FILE                Record-by-record dump
+  eikogram-emf stats FILE               Record-type histogram
+  eikogram-emf validate FILE            Parse + report errors (exit 0 ok, 1 invalid)
+  eikogram-emf round-trip FILE [--out]  Re-serialize after parse, compare or write
+  eikogram-emf lossiness FILE --target svg|raster [--json]
+                                        What converting FILE to the target loses
+                                        (exit 0 ok, 1 unreadable file, 2 bad arguments)
+
+`--json` prints the capability report (`target`, `format`, `totals`, `entries`);
+without it a short table of the totals is printed.
 
 == Conformance lens
 
-`Emf::Conformance` checks a metafile against the Microsoft specifications
+`Eikogram::Emf::Conformance` checks a metafile against the Microsoft specifications
 (MS-EMF, MS-EMFPLUS and MS-WMF) and reports what it finds. It does not repair
 files and it does not change what the parser returns. The report uses the key
 layout of `svg_conform`, so tools that read one can read the other.
 
-  require "emf"
+  require "eikogram/emf"
 
-  report = Emf::Conformance.check("image.emf", profile: :tolerant)
+  report = Eikogram::Emf::Conformance.check("image.emf", profile: :tolerant)
   report.valid?   # => true when there are no errors (warnings do not count)
   report.to_h     # => Hash with string keys
   report.to_yaml
@@ -199,7 +205,7 @@ the same report. It reads and writes YAML through `yeptris`, not Psych.
 |path `String` |Read with `File.binread`. The path becomes the report's `filename`.
 |`Pathname` |Same as a path `String`.
 |bytes `String` |Parsed once. `filename` is `nil`. A `String` is taken as a path only when it names an existing file, has no NUL byte and is under 4096 bytes long.
-|`Emf::Model::Metafile` |Evaluated without parsing again. `filename` is `nil`.
+|`Eikogram::Emf::Model::Metafile` |Evaluated without parsing again. `filename` is `nil`.
 |===
 
 A parsed `Metafile` carries no input bytes. Rules that compare a declared
@@ -240,7 +246,7 @@ machine-readable name. `category` repeats `kind` and `severity` repeats `type`,
 for `svg_conform` compatibility.
 
 This is the strict report for a repo fixture. It comes from
-`Emf::Conformance.check("spec/fixtures/emf/test-000.emf").to_h(timestamp: false).to_yaml`.
+`Eikogram::Emf::Conformance.check("spec/fixtures/emf/test-000.emf").to_h(timestamp: false).to_yaml`.
 The `timestamp` line is left out by `timestamp: false`.
 
   filename: spec/fixtures/emf/test-000.emf
@@ -284,17 +290,17 @@ With `profile: :tolerant` the same file is `valid: true`. The finding moves to
 The report holds a creation `timestamp`, so two runs never compare equal as they
 are. To compare two reports, drop the timestamp or pin it:
 
-  Emf::Conformance.check(path).to_h(timestamp: false)
-  Emf::Conformance.check(path, now: Time.utc(2026, 1, 1)).to_h   # "timestamp" => "2026-01-01T00:00:00Z"
+  Eikogram::Emf::Conformance.check(path).to_h(timestamp: false)
+  Eikogram::Emf::Conformance.check(path, now: Time.utc(2026, 1, 1)).to_h   # "timestamp" => "2026-01-01T00:00:00Z"
 
 Run once with `EMF_BACKEND=ruby` and once with `EMF_BACKEND=native` (see
 <<Backend selection>>) and compare the two results. They must be equal. The
-`native` value raises `Emf::Native::Unavailable` when no native library loads.
+`native` value raises `Eikogram::Emf::Native::Unavailable` when no native library loads.
 
 === The rule manifest
 
 Every rule the lens implements, and every check it does not yet make, is listed
-in `lib/emf/conformance/manifest/*.yml`. A row has an `id`, a `format`, the
+in `lib/eikogram/emf/conformance/manifest/*.yml`. A row has an `id`, a `format`, the
 `record_types` it covers, a `citation`, a `status` and a `reason`. The reason is
 required for every status except `implemented`.
 
@@ -325,11 +331,11 @@ Three layers, kept strictly separate (MECE):
                                      v
                           Emr::Binary::*Record --[bindata]--> binary bytes
 
-* **Wire layer** (`Emf::Emr::Binary::*`): one bindata class per EMR record
+* **Wire layer** (`Eikogram::Emf::Emr::Binary::*`): one bindata class per EMR record
   type, declared by spec. Pure data, no behaviour. Symmetric read/write.
-* **Domain layer** (`Emf::Model::*`): immutable value objects with
+* **Domain layer** (`Eikogram::Emf::Model::*`): immutable value objects with
   `attr_reader`, value equality, `accept(visitor)`, `from_wire`, `to_wire`.
-* **Visitor pattern** (`Emf::Model::Visitor`): consumers subclass the base
+* **Visitor pattern** (`Eikogram::Emf::Model::Visitor`): consumers subclass the base
   and override only the `visit_*` methods they care about. Adding a record
   type touches the record's own file plus three lines in `records.rb`
   (autoload + TYPE_TO_NAME + the file itself) -- no central switch.
@@ -357,13 +363,13 @@ revision bumps.
 
 == Development
 
-  git clone https://github.com/claricle/emf
-  cd emf
+  git clone https://github.com/eikogram/eikogram-emf-ruby
+  cd eikogram-emf-ruby
   bundle install
   bundle exec rspec       # fixture and unit checks
   bundle exec rubocop     # clean
 
-The round-trip harness in `spec/emf/round_trip_spec.rb` is the strongest
+The round-trip harness in `spec/eikogram/emf/round_trip_spec.rb` is the strongest
 correctness signal: it walks every non-corrupted fixture and asserts
 byte-identical parse -> serialise -> parse.
 
