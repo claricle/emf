@@ -66,6 +66,6 @@ exercised here; the complete valid corpus is not an acceptance claim.
 
 This workspace is vendored in the `emf` gem. Only the snapshot ABI (`emf-ffi`)
 comes from here; the record ABI the gem binds comes from
-[eikogram/eikogram-emf-rs](https://github.com/eikogram/eikogram-emf-rs) at a pinned revision.
+[eikogram/eikogram-emf](https://github.com/eikogram/eikogram-emf) at a pinned revision.
 [`LINEAGE.yml`](LINEAGE.yml) records, per crate, where it comes from, the pinned
 revision and the sync direction.

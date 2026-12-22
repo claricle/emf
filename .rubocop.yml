@@ -23,7 +23,7 @@ Metrics/MethodLength:
   Exclude:
     - "lib/eikogram/emf/model/geometry/**/*.rb"
     - "spec/scripts/convert_docs_spec.rb"
-    - "exe/emf"
+    - "exe/eikogram-emf"
 
 Metrics/ModuleLength:
   Max: 300

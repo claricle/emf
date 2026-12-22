@@ -25,7 +25,7 @@ Gem::Specification.new do |spec|
   spec.files = Dir.glob("lib/**/*.rb") + Dir.glob("lib/eikogram/emf/conformance/manifest/*.yml") +
                %w[lib/eikogram/emf/capability/ledger.yml README.adoc LICENSE.txt]
   spec.bindir = "exe"
-  spec.executables = %w[emf]
+  spec.executables = %w[eikogram-emf]
   spec.require_paths = %w[lib]
 
   spec.add_dependency "bindata", "~> 3.0.1"

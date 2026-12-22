@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The library of the emf-rs workspace (github.com/eikogram/eikogram-emf-rs), whose
+# The library of the emf-rs workspace (github.com/eikogram/eikogram-emf), whose
 # eikogram-emf-ffi crate speaks the record ABI bound in Eikogram::Emf::Native::RecordLibrary. CI
 # names it in EMF_TEST_RECORD_ABI_LIBRARY; a local run finds a build of a
 # sibling checkout.

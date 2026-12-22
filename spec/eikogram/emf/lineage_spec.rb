@@ -15,7 +15,7 @@ RSpec.describe "emf-rs lineage manifest" do
   it "exists and parses" do
     expect(File).to exist(manifest_path)
     expect(manifest).to be_a(Hash)
-    expect(manifest.dig("upstream", "repo")).to eq("eikogram/eikogram-emf-rs")
+    expect(manifest.dig("upstream", "repo")).to eq("eikogram/eikogram-emf")
     expect(manifest["sync_direction"]).to be_a(String).and(satisfy { |s| !s.empty? })
   end
 
@@ -54,7 +54,7 @@ RSpec.describe "emf-rs lineage manifest" do
     end
 
     it "gives every paragraph naming a native ABI one of the two lineage labels" do
-      labels = ["vendored `emf-rs/`", "eikogram/eikogram-emf-rs"]
+      labels = ["vendored `emf-rs/`", "eikogram/eikogram-emf"]
       paragraphs = readme.split(/\n\s*\n/).grep(/\b(snapshot|record) ABI\b/i)
       expect(paragraphs).not_to be_empty
       expect(paragraphs.reject { |para| labels.any? { |l| para.include?(l) } }).to eq([])
