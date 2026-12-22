@@ -4,7 +4,7 @@ module Eikogram
   module Emf
     module Visitors
       # Produces a record-class histogram for a Metafile. Used by spec assertions
-      # (TODO 16) and as a quick sanity-check dump via `emf stats` (TODO 19).
+      # (TODO 16) and as a quick sanity-check dump via `eikogram-emf stats` (TODO 19).
       #
       # Registered record families have explicit handlers; unregistered visit_*
       # methods fall back to tallying the record's class name.

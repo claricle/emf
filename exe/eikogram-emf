@@ -16,7 +16,7 @@ module Eikogram
       def run(argv)
         command = argv.shift
         case command
-        when "version", "-v", "--version" then puts "emf #{Eikogram::Emf::VERSION}"
+        when "version", "-v", "--version" then puts "eikogram-emf #{Eikogram::Emf::VERSION}"
         when "info" then info(argv)
         when "dump" then dump(argv)
         when "validate" then validate(argv)
@@ -25,7 +25,7 @@ module Eikogram
         when "lossiness" then lossiness(argv)
         when "help", "-h", "--help", nil then print_help
         else
-          warn "emf: unknown command '#{command}' (see `emf help`)"
+          warn "eikogram-emf: unknown command '#{command}' (see `eikogram-emf help`)"
           exit 1
         end
       end
@@ -34,7 +34,7 @@ module Eikogram
         path = argv.shift
         return path if path && !path.empty?
 
-        warn "emf: missing FILE argument"
+        warn "eikogram-emf: missing FILE argument"
         exit 2
       end
 
@@ -114,14 +114,14 @@ module Eikogram
         target = option_value(argv, "--target")
         path = parse_path(argv)
         unless Eikogram::Emf::Capability::TARGETS.include?(target)
-          warn "emf: --target must be one of #{Eikogram::Emf::Capability::TARGETS.join(', ')}"
+          warn "eikogram-emf: --target must be one of #{Eikogram::Emf::Capability::TARGETS.join(', ')}"
           exit 2
         end
 
         report = Eikogram::Emf::Capability::Report.call(Eikogram::Emf.parse_file(path), target: target)
         json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
       rescue Eikogram::Emf::Error, SystemCallError => e
-        warn "emf: #{e.message}"
+        warn "eikogram-emf: #{e.message}"
         exit 1
       end
 
@@ -140,18 +140,18 @@ module Eikogram
 
       def print_help
         puts <<~HELP
-          emf #{Eikogram::Emf::VERSION} — pure-Ruby WMF/EMF/EMF+ parser
+          eikogram-emf #{Eikogram::Emf::VERSION} — pure-Ruby WMF/EMF/EMF+ parser
 
           Usage:
-            emf version                  Print the version
-            emf info FILE                Print metafile header and record counts
-            emf dump FILE                Print a record-by-record dump
-            emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
-            emf stats FILE               Print record-type histogram
-            emf round-trip FILE [--out]  Serialize after parse, compare or write
-            emf lossiness FILE --target svg|raster [--json]
-                                         Per-file lossiness report from the capability ledger
-            emf help                   Show this message
+            eikogram-emf version                  Print the version
+            eikogram-emf info FILE                Print metafile header and record counts
+            eikogram-emf dump FILE                Print a record-by-record dump
+            eikogram-emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
+            eikogram-emf stats FILE               Print record-type histogram
+            eikogram-emf round-trip FILE [--out]  Serialize after parse, compare or write
+            eikogram-emf lossiness FILE --target svg|raster [--json]
+                                                   Per-file lossiness report from the capability ledger
+            eikogram-emf help                     Show this message
         HELP
       end
     end
