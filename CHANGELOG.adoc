@@ -30,6 +30,12 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 * Native DIB pixel decode no longer walks a header-declared height when the width is zero: a 42-byte DIB claiming width 0 and a 1,056,964,650-row height spent two billion iterations on an empty surface and timed out the `Native fuzz` workflow's `dib` target (2026-12-11). Decode work now scales with the pixel surface, and a zero-height surface still reports an empty surface instead of indexing `height - 1`.
 * Native DIB structural round trip no longer shifts the pixel bits of a 64-byte header, the one extended header size with a four-byte tail no field covers: the serializer emitted its 60 modeled bytes while a reparse started the palette and the pixel bits at the declared 64, so the round trip dropped the first four pixel bytes and failed the `Native fuzz` workflow's `dib` target assertion (2026-12-14). Parse and serialization now share one header length, the unmodeled tail travels with the model, and a stream shorter than its declared header is rejected instead of being parsed from fabricated zero reads (the Ruby decoder's `:bmi_smaller_than_header`).
 
+== [0.2.2] — 2026-12-22
+
+=== Changed
+
+* Renamed the CLI executable from `emf` to `eikogram-emf` (`exe/eikogram-emf`), matching the gem name and ending the executable collision with the retired `emf` gem. The version, usage and error messages name the CLI `eikogram-emf`.
+
 == [0.1.0] — 2026-07-24
 
 === Added
