@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Parser for WMF, EMF, and EMF+ metafiles, with an optional native backend (vendored emf-rs lineage, see README)."
   spec.description = "Parser for Windows Metafile (WMF), Enhanced Metafile (EMF), " \
                      "and EMF+ binary formats, in Ruby with an optional native backend (vendored emf-rs lineage for " \
-                     "the snapshot ABI binding and the magnus lane, eikogram/eikogram-emf-rs for the record ABI " \
+                     "the snapshot ABI binding and the magnus lane, eikogram/eikogram-emf for the record ABI " \
                      "binding; see README). Produces an OOP domain model that downstream " \
                      "gems (such as eikogram-emfsvg) consume."
   spec.homepage = "https://github.com/eikogram/eikogram-emf-ruby"
@@ -27,7 +27,7 @@ Gem::Specification.new do |spec|
   spec.files = Dir.glob("lib/**/*.rb") + Dir.glob("lib/eikogram/emf/conformance/manifest/*.yml") +
                %w[lib/eikogram/emf/capability/ledger.yml README.adoc LICENSE.txt]
   spec.bindir = "exe"
-  spec.executables = %w[emf]
+  spec.executables = %w[eikogram-emf]
   spec.require_paths = %w[lib]
 
   spec.add_dependency "bindata", "~> 3.0.1"

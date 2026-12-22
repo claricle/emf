@@ -10,6 +10,9 @@ RSpec.describe "native lineage qualifiers" do
   let(:manifest) { YAML.safe_load_file(File.join(root, "emf-rs", "LINEAGE.yml")) }
   # The engine repo named in the manifest, so the README cannot drift from it.
   let(:upstream) { manifest.dig("upstream", "repo") }
+  # The repo name must end there: eikogram/eikogram-emf is a prefix of this
+  # gem's own eikogram/eikogram-emf-ruby.
+  let(:upstream_name) { /#{Regexp.escape(upstream)}(?![\w-])/ }
   let(:lineage) do
     readme[/^=== Native lineage$.*?(?=^==)/m] or raise "README has no Native lineage section"
   end
@@ -28,7 +31,7 @@ RSpec.describe "native lineage qualifiers" do
   end
 
   it "names the manifest's upstream repo next to the record ABI binding" do
-    expect(row(lineage, "Record ABI binding")).to include(upstream)
+    expect(row(lineage, "Record ABI binding")).to match(upstream_name)
   end
 
   it "qualifies the intro and Status native claims" do
@@ -43,12 +46,11 @@ RSpec.describe "native lineage qualifiers" do
     # The path and its tree must sit in the same clause, in either order.
     def same_clause(path, tree)
       path = Regexp.escape(path)
-      tree = Regexp.escape(tree)
       /#{path}[^.;)]*#{tree}|#{tree}[^.;),]*#{path}/i
     end
 
     it "credits the record ABI binding to the manifest's upstream repo" do
-      expect(text).to match(same_clause("record ABI binding", upstream))
+      expect(text).to match(same_clause("record ABI binding", upstream_name))
     end
 
     it "names vendored emf-rs/ only for the snapshot ABI binding and the magnus lane" do
@@ -56,7 +58,7 @@ RSpec.describe "native lineage qualifiers" do
     end
 
     it "does not deny the upstream repo for the whole native backend" do
-      expect(text).not_to include("not the #{upstream} engine")
+      expect(text).not_to match(/not the #{upstream_name} engine/)
     end
   end
 
