@@ -228,12 +228,12 @@ RSpec.describe "native gem packaging scripts" do
 
   it "rejects a gem missing a file the source gemspec lists" do
     dir = rebuild.call(ruby_gem) do |extracted, spec|
-      FileUtils.rm(File.join(extracted, "exe/emf"))
-      spec.files -= ["exe/emf"]
+      FileUtils.rm(File.join(extracted, "exe/eikogram-emf"))
+      spec.files -= ["exe/eikogram-emf"]
       spec.executables = []
     end
     _out, err, status = check.call(dir)
-    expect([status.exitstatus, err]).to match([1, %r{missing exe/emf}])
+    expect([status.exitstatus, err]).to match([1, %r{missing exe/eikogram-emf}])
   end
 end
 
