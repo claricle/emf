@@ -14,7 +14,7 @@ RSpec.describe "EMF+ stream compatibility" do
   valid = %w[emf emf-ea simple].flat_map { |dir| Dir[File.join(fixtures_root, dir, "*.emf")] }.sort
   paths = ENV["EMF_STREAM_COMPAT_SUBSET"] ? subset : valid
 
-  exe = File.expand_path("../../../../exe/emf", __dir__)
+  exe = File.expand_path("../../../../exe/eikogram-emf", __dir__)
   lib = File.expand_path("../../../../lib", __dir__)
   touch_stream = <<~RUBY
     module TouchStream
@@ -97,7 +97,7 @@ RSpec.describe "EMF+ stream compatibility" do
     end
   end
 
-  describe "exe/emf output" do
+  describe "exe/eikogram-emf output" do
     commands = %w[info dump stats]
     pinned = %w[test-038 test-109]
     cli_paths = paths.select { |path| pinned.include?(File.basename(path, ".emf")) }
