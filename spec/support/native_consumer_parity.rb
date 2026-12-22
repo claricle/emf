@@ -42,7 +42,7 @@ module NativeConsumerParity
     end
     if action == "cli"
       ARGV.replace(arguments)
-      load File.expand_path("exe/emf")
+      load File.expand_path("exe/eikogram-emf")
     else
       metafile = Eikogram::Emf.parse_file(arguments.fetch(0))
       stats = Eikogram::Emf::Visitors::Stats.new.visit_all(metafile)
