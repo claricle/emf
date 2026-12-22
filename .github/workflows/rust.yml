@@ -103,7 +103,7 @@ jobs:
       - name: Check out emf-rs at the pinned revision
         uses: actions/checkout@v4
         with:
-          repository: eikogram/eikogram-emf-rs
+          repository: eikogram/eikogram-emf
           ref: ${{ env.EMF_RS_REVISION }}
           path: emf-rs-upstream
 
