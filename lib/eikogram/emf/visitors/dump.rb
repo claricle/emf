@@ -3,7 +3,7 @@
 module Eikogram
   module Emf
     module Visitors
-      # Human-readable record-by-record dump. Used by `emf dump` (TODO 19)
+      # Human-readable record-by-record dump. Used by `eikogram-emf dump` (TODO 19)
       # and as a debugging tool.
       class Dump < Eikogram::Emf::Model::Visitor
         def initialize
