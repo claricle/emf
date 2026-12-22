@@ -131,10 +131,7 @@ RSpec.describe EmfsvgBenchmark::CLI do
     gemfile = File.join(directory, "Gemfile")
     File.write(gemfile, "source \"https://rubygems.org\"\ngem \"bindata\", \"=#{dependency.version}\"\n")
     bundler_setup = File.join(File.dirname(Bundler.method(:setup).source_location.first), "bundler/setup.rb")
-    # Bundler 4 exports BUNDLE_LOCKFILE; a key left out of the hash is inherited, so without this the child
-    # writes the isolated Gemfile's resolution over the repository's own Gemfile.lock.
-    environment = Bundler.unbundled_env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => "#{gemfile}.lock",
-                                              "BUNDLE_PATH" => bundle_path,
+    environment = Bundler.unbundled_env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_PATH" => bundle_path,
                                               "GEM_HOME" => File.join(directory, "empty"),
                                               "GEM_PATH" => consumer_home, "RUBYOPT" => "-rbundler/setup",
                                               "BUNDLER_SETUP" => bundler_setup)
