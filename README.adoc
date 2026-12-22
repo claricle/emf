@@ -24,7 +24,7 @@ wrapper around the GPLv2 `libemf2svg` C library.
   (<<Native library ABIs>>). The snapshot ABI binding (Rust decoding and a Ruby
   adapter) matches the Ruby backend on the valid and corrupt fixture corpora,
   every EMF record type and mutated WMF input. The record ABI binding of the
-  https://github.com/eikogram/eikogram-emf-rs[emf-rs] workspace frames EMF and EMF+
+  https://github.com/eikogram/eikogram-emf[emf-rs] workspace frames EMF and EMF+
   records in Rust and reads them in Ruby; it matches the Ruby backend on both
   corpora and parses no faster. Installed platform qualification remains open.
 * **Qualification**: implementation does not imply complete format coverage or
@@ -106,7 +106,7 @@ from its file name or version:
 |Rust frames the records and hands over each record's type, size and parameter bytes.
 |===
 
-The record ABI is what the https://github.com/eikogram/eikogram-emf-rs[emf-rs] workspace
+The record ABI is what the https://github.com/eikogram/eikogram-emf[emf-rs] workspace
 ships today. Its binding states exactly what it does:
 
 * *Framed in Rust:* the type and size of every record of an EMF or EMF+ file.
