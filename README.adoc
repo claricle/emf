@@ -165,15 +165,15 @@ always reflect edits made through `record.wire`.
 
 == Command-line tool
 
-  emf version                  Print version
-  emf info FILE                Header summary + record counts
-  emf dump FILE                Record-by-record dump
-  emf stats FILE               Record-type histogram
-  emf validate FILE            Parse + report errors (exit 0 ok, 1 invalid)
-  emf round-trip FILE [--out]  Re-serialize after parse, compare or write
-  emf lossiness FILE --target svg|raster [--json]
-                               What converting FILE to the target loses
-                               (exit 0 ok, 1 unreadable file, 2 bad arguments)
+  eikogram-emf version                  Print version
+  eikogram-emf info FILE                Header summary + record counts
+  eikogram-emf dump FILE                Record-by-record dump
+  eikogram-emf stats FILE               Record-type histogram
+  eikogram-emf validate FILE            Parse + report errors (exit 0 ok, 1 invalid)
+  eikogram-emf round-trip FILE [--out]  Re-serialize after parse, compare or write
+  eikogram-emf lossiness FILE --target svg|raster [--json]
+                                        What converting FILE to the target loses
+                                        (exit 0 ok, 1 unreadable file, 2 bad arguments)
 
 `--json` prints the capability report (`target`, `format`, `totals`, `entries`);
 without it a short table of the totals is printed.
