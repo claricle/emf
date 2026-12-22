@@ -15,7 +15,7 @@ RSpec.describe "emf-rs lineage manifest" do
   it "exists and parses" do
     expect(File).to exist(manifest_path)
     expect(manifest).to be_a(Hash)
-    expect(manifest.dig("upstream", "repo")).to eq("eikogram/eikogram-emf-rs")
+    expect(manifest.dig("upstream", "repo")).to eq("eikogram/eikogram-emf")
     expect(manifest["sync_direction"]).to be_a(String).and(satisfy { |s| !s.empty? })
   end
 

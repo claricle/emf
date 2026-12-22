@@ -5,8 +5,8 @@ require "open3"
 require "json"
 require "eikogram/emf/capability"
 
-RSpec.describe "exe/emf CLI" do
-  let(:exe) { File.expand_path("../../../exe/emf", __dir__) }
+RSpec.describe "exe/eikogram-emf CLI" do
+  let(:exe) { File.expand_path("../../../exe/eikogram-emf", __dir__) }
   let(:fixture) { Eikogram::Emf::SpecSupport::FixturePath.fixture("simple", "image1.emf") }
   let(:corrupted) do
     Dir.glob(Eikogram::Emf::SpecSupport::FixturePath.fixture("emf-corrupted", "*.emf")).first
@@ -20,14 +20,14 @@ RSpec.describe "exe/emf CLI" do
     it "prints the version" do
       out, _, status = run("version")
       expect(status.exitstatus).to eq(0)
-      expect(out).to match(/^emf \d+\.\d+\.\d+/)
+      expect(out).to match(/^eikogram-emf \d+\.\d+\.\d+/)
     end
 
     it "also responds to --version and -v" do
       out1, = run("--version")
       out2, = run("-v")
       expect(out1).to eq(out2)
-      expect(out1).to match(/^emf \d/)
+      expect(out1).to match(/^eikogram-emf \d/)
     end
   end
 
@@ -36,7 +36,7 @@ RSpec.describe "exe/emf CLI" do
       out, _, status = run("help")
       expect(status.exitstatus).to eq(0)
       expect(out).to include("Usage:")
-      expect(out).to include("emf info FILE")
+      expect(out).to include("eikogram-emf info FILE")
     end
 
     it "is the default when no command given" do
@@ -123,7 +123,7 @@ RSpec.describe "exe/emf CLI" do
     it "exits 1 when the file cannot be read" do
       _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg", "--json")
       expect(status.exitstatus).to eq(1)
-      expect(err).to match(/emf:/)
+      expect(err).to match(/eikogram-emf:/)
     end
   end
 
