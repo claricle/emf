@@ -96,13 +96,13 @@ RSpec.describe "exe/eikogram-emf CLI" do
   end
 
   describe "lossiness" do
-    let(:wmf) { Emf::SpecSupport::FixturePath.fixture("wmf", "placeable-line.wmf") }
+    let(:wmf) { Eikogram::Emf::SpecSupport::FixturePath.fixture("wmf", "placeable-line.wmf") }
 
     it "prints JSON equal to Report#to_h for an EMF and a WMF" do
       [fixture, wmf].each do |path|
         out, _, status = run("lossiness", path, "--target", "svg", "--json")
         expect(status.exitstatus).to eq(0)
-        expected = Emf::Capability::Report.call(Emf.parse_file(path), target: :svg).to_h
+        expected = Eikogram::Emf::Capability::Report.call(Eikogram::Emf.parse_file(path), target: :svg).to_h
         expect(JSON.parse(out)).to eq(JSON.parse(JSON.generate(expected)))
         expect(JSON.parse(out).keys).to eq(%w[target format totals entries])
       end
