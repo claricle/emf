@@ -51,23 +51,23 @@ module Eikogram
             wire
           end
 
-          STRUCT_SLOTS = {}.compare_by_identity
-          private_constant :STRUCT_SLOTS
-
           # Same result as `target.assign(value)` on a fresh (clear) target. A
           # nested struct takes a symbol-keyed Hash of its own fields or a struct
           # of exactly its class leaf by leaf, skipping BinData's clear and
           # stringified-hash round trip; any other value goes through BinData.
-          def assign(target, value)
+          #
+          # CONTEXT: the field slots are cached per Ractor, keyed by the class of
+          # the target; the cache grows while records are built.
+          def assign(target, value, slot_cache = Eikogram::Emf.context.identity_cache(:wire_copy_slots))
             return target.assign(value) unless target.respond_to?(:field_names)
 
-            slots = (STRUCT_SLOTS[target.class] ||= slots(target))
+            slots = (slot_cache[target.class] ||= slots(target))
             if value.instance_of?(Hash) && value.each_key.all? { |name| slots.key?(name) }
               objs = target.instance_variable_get(:@field_objs)
-              value.each { |name, leaf| assign(objs[slots[name]], leaf) unless leaf.nil? }
+              value.each { |name, leaf| assign(objs[slots[name]], leaf, slot_cache) unless leaf.nil? }
             elsif value.instance_of?(target.class)
               objs = target.instance_variable_get(:@field_objs)
-              slots.each_value { |index| assign(objs[index], source_field(value, index)) }
+              slots.each_value { |index| assign(objs[index], source_field(value, index), slot_cache) }
             else
               target.assign(value)
             end

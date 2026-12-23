@@ -71,7 +71,7 @@ RSpec.describe Eikogram::Emf::Conformance::Registry do
   end
 
   it "builds one default registry when first used from several threads" do
-    described_class.instance_variable_set(:@default, nil)
+    Eikogram::Emf.context.forget(:conformance_registry)
     defaults = Array.new(4) { Thread.new { described_class.default } }.map(&:value)
     expect(defaults.map(&:object_id).uniq.size).to eq(1)
   end

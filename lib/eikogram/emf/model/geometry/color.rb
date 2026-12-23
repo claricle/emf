@@ -6,11 +6,13 @@ module Eikogram
       module Geometry
         class Color
           # One instantiated ColorRef and its field slots, built on first use.
+          # CONTEXT: the template is a live BinData object, so each Ractor
+          # builds its own.
           module WireTemplate
             module_function
 
             def get
-              @get ||= begin
+              Eikogram::Emf.context.memo(:geometry_color_wire_template) do
                 sample = Binary::Types::ColorRef.new
                 sample.field_names.each { |name| sample.public_send(name) }
                 [sample, Eikogram::Emf::Emr::Binary::WireCopy.slots(sample)].freeze
