@@ -44,6 +44,26 @@ own models. DIB ⇄ PNG is composition through `Surface` — there is no pair
 crate — and both halves are byte-exact against the Ruby chain on the captured
 corpus fixtures under `fixtures/capture/`.
 
+`crates/eikopixel-cli` builds the `eikopixel` command:
+
+```sh
+cargo run -p eikopixel-cli -- validate FILE... [--profile NAME] [--json]
+cargo run -p eikopixel-cli -- profiles [--json]
+cargo run -p eikopixel-cli -- --version
+```
+
+`validate` detects PNG and DIB from the file's bytes. PNG runs the
+`eikopixel-png` strict chunk decode (`png.structure`: signature, chunk framing,
+CRCs, IHDR fields and position, IEND position, IDAT contiguity, PLTE rules) and
+pixel surface decode (`png.pixels`: zlib stream, scanline filters and row
+lengths); a named `--profile` adds the PNG chunk policy (`png.profile`). DIB
+runs the `eikopixel-dib` structural parse (`dib.structure`: header zoo, header
+and palette bounds) and pixel decode (`dib.pixels`: BI_RGB, BI_BITFIELDS,
+BI_RLE8, BI_RLE4; an embedded BI_PNG payload is decoded with the PNG model).
+Exit status is 0 when every file is conformant, 1 when at least one file is
+nonconformant, and 2 on an operational error (bad usage, unknown profile,
+unreadable file, or a file that is neither PNG nor DIB).
+
 The `eikogram` module implements the vector super-model projection
 (claricle/claricle#125) for the EMF model: `eikogram::ToDrawing` for `Document`
 and `eikogram::FromDrawing` for `Document`, carrying the ported EMF-model ↔
