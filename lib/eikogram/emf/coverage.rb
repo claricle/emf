@@ -15,6 +15,9 @@ module Eikogram
     #              payload beyond its framing counts as modeled
     #   serialized the typed fields are written back (every modeled record is)
     #   opaque     only an untyped body is kept and re-emitted verbatim
+    #   opaque_by_spec  the specification itself defines the payload as opaque
+    #              (GLS records, escapes); independent of modeled/opaque, so
+    #              modeled + opaque == total still holds
     #
     # script/record_coverage checks the EMR registry against TODO.plan; this
     # counts, so a release can quote numbers.
@@ -74,6 +77,20 @@ module Eikogram
         "SerializableObject" => 0x4038, "SetTSGraphics" => 0x4039, "SetTSClip" => 0x403A
       }.freeze
 
+      # Records whose payload MS-EMF / MS-WMF define as opaque (implementation or
+      # driver specific bytes), so carrying them verbatim is not a modeling gap.
+      OPAQUE_BY_SPEC = {
+        wmf: { "META_ESCAPE" => "MS-WMF 2.3.6: escape data is driver-defined and opaque" },
+        emf: {
+          "GLSRECORD" => "MS-EMF 2.3.9.1: GLS record data is opaque",
+          "GLSBOUNDEDRECORD" => "MS-EMF 2.3.9.2: GLS bounded record data is opaque",
+          "DRAWESCAPE" => "MS-EMF 2.3.6.1: escape data is driver-defined and opaque",
+          "EXTESCAPE" => "MS-EMF 2.3.6.2: escape data is driver-defined and opaque",
+          "NAMEDESCAPE" => "MS-EMF 2.3.6.3: escape data is driver-defined and opaque"
+        },
+        emf_plus: {}
+      }.freeze
+
       # Fields every EMR wire record carries (the iType/nSize framing).
       EMR_HEADER_FIELDS = %i[i_type n_size].freeze
 
@@ -101,7 +118,7 @@ module Eikogram
         # is not in TYPED_FUNCTIONS, which lists the functions with a payload.
         typed = Wmf::Binary::TYPED_FUNCTIONS + [0]
         section(WMF_TYPES.map do |name, code|
-          entry(name, code, typed.include?(code & 0xFF), format("0x%04X", code))
+          entry(:wmf, name, code, typed.include?(code & 0xFF), format("0x%04X", code))
         end)
       end
 
@@ -110,14 +127,14 @@ module Eikogram
         section(Emr::Binary::TypeCodes.constants.sort_by { |c| Emr::Binary::TypeCodes.const_get(c) }.map do |const|
           code = Emr::Binary::TypeCodes.const_get(const)
           klass = emf_class(code, by_code)
-          entry(const.to_s, code, klass && emf_typed?(klass), code.to_s)
+          entry(:emf, const.to_s, code, klass && emf_typed?(klass), code.to_s)
         end)
       end
 
       def emf_plus
         registry = EmfPlus::Records.registry
         section(EMF_PLUS_TYPES.map do |name, code|
-          entry(name, code, registry.key?(code), format("0x%04X", code))
+          entry(:emf_plus, name, code, registry.key?(code), format("0x%04X", code))
         end)
       end
 
@@ -136,10 +153,12 @@ module Eikogram
         fields != [:body]
       end
 
-      def entry(name, code, modeled, label)
+      def entry(format_key, name, code, modeled, label)
+        reason = OPAQUE_BY_SPEC.fetch(format_key)[name]
         modeled = modeled ? true : false
         { name: name, code: code, id: label, parsed: true, modeled: modeled,
-          serialized: modeled, opaque: !modeled }
+          serialized: modeled, opaque: !modeled,
+          opaque_by_spec: !reason.nil?, opaque_by_spec_reason: reason }
       end
 
       def section(records)
@@ -151,7 +170,8 @@ module Eikogram
           parsed: records.count { |r| r[:parsed] },
           modeled: records.count { |r| r[:modeled] },
           serialized: records.count { |r| r[:serialized] },
-          opaque: records.count { |r| r[:opaque] } }
+          opaque: records.count { |r| r[:opaque] },
+          opaque_by_spec: records.count { |r| r[:opaque_by_spec] } }
       end
 
       def json_report(data = report)
@@ -159,10 +179,10 @@ module Eikogram
       end
 
       def to_markdown(data = report)
-        lines = ["| format | total | parsed | modeled | serialized | opaque |", "|---|---|---|---|---|---|"]
+        lines = ["| format | total | parsed | modeled | serialized | opaque | opaque_by_spec |", "|---|---|---|---|---|---|---|"]
         data.each do |name, section|
           t = section[:totals]
-          lines << "| #{name} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} |"
+          lines << "| #{name} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} | #{t[:opaque_by_spec]} |"
         end
         lines.join("\n")
       end
