@@ -679,7 +679,7 @@ mod tests {
         let bytes = tiny_png();
         let path =
             std::env::temp_dir().join(format!("eikopixel-cli-test-{}.png", std::process::id()));
-        fs::write(&path, &bytes).expect("write");
+        fs::write(&path, bytes).expect("write");
         let report = validate_file(path.to_str().expect("utf8"), None);
         let _ = fs::remove_file(&path);
         assert!(report.valid(), "{report:?}");
@@ -768,7 +768,7 @@ mod tests {
         let bytes = tiny_dib();
         let path =
             std::env::temp_dir().join(format!("eikopixel-cli-test-{}.dib", std::process::id()));
-        fs::write(&path, &bytes).expect("write");
+        fs::write(&path, bytes).expect("write");
         let report = validate_file(path.to_str().expect("utf8"), None);
         let _ = fs::remove_file(&path);
         assert!(report.valid(), "{report:?}");
@@ -863,7 +863,7 @@ mod tests {
         let bytes = tiny_png();
         let path =
             std::env::temp_dir().join(format!("eikopixel-cli-json-{}.png", std::process::id()));
-        fs::write(&path, &bytes).expect("write");
+        fs::write(&path, bytes).expect("write");
         let path_str = path.to_str().expect("utf8").to_string();
         let (code, out, _) = run_capture(&["validate", &path_str, "--json"]);
         let _ = fs::remove_file(&path);
