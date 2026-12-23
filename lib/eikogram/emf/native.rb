@@ -106,11 +106,10 @@ module Eikogram
           WmfHydrator.parse(@loader, input)
         end
 
-        def serialize(metafile, canonical: false)
-          options = Backend.serialize_options(canonical)
+        def serialize(metafile)
           case metafile.format
-          when :emf, :emf_plus then Emr::Serializer.call(metafile, **options)
-          when :wmf then Wmf::Serializer.call(metafile, **options)
+          when :emf, :emf_plus then Emr::Serializer.call(metafile)
+          when :wmf then Wmf::Serializer.call(metafile)
           else raise SerializeError, "native backend cannot serialize #{metafile.format.inspect}"
           end
         end

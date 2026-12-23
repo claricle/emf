@@ -15,11 +15,10 @@ module Eikogram
             raise ParseEvidenceBuilder.attach(e, bytes)
           end
 
-          def serialize(metafile, canonical: false)
-            options = Backend.serialize_options(canonical)
+          def serialize(metafile)
             case metafile.format
-            when :wmf then Wmf::Serializer.call(metafile, **options)
-            when :emf, :emf_plus then Emr::Serializer.call(metafile, **options)
+            when :wmf then Wmf::Serializer.call(metafile)
+            when :emf, :emf_plus then Emr::Serializer.call(metafile)
             else raise SerializeError, "unknown format: #{metafile.format.inspect}"
             end
           end
@@ -36,14 +35,8 @@ module Eikogram
           selected.parse(bytes)
         end
 
-        def serialize(metafile, canonical: false)
-          selected.serialize(metafile, **serialize_options(canonical))
-        end
-
-        # The default call shape stays `serialize(metafile)`; `canonical:` is
-        # forwarded only when the caller asked for something other than false.
-        def serialize_options(canonical)
-          canonical == false ? {} : { canonical: canonical }
+        def serialize(metafile)
+          selected.serialize(metafile)
         end
 
         private
