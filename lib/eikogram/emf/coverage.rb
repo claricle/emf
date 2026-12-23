@@ -18,6 +18,9 @@ module Eikogram
     #
     # script/record_coverage checks the EMR registry against TODO.plan; this
     # counts, so a release can quote numbers.
+    #
+    # Counter (below) is the corpus-measured report in the shared schema
+    # (docs/coverage-schema.json): decoded and generic occurrences per type.
     module Coverage
       # MS-WMF 2.1.1.1 RecordType: full 16-bit function numbers (the low byte is
       # the function the parser dispatches on).
@@ -73,6 +76,19 @@ module Eikogram
 
       # Fields every EMR wire record carries (the iType/nSize framing).
       EMR_HEADER_FIELDS = %i[i_type n_size].freeze
+
+      # Names for the shared report contract (docs/coverage-schema.json, copied from
+      # claricle/emf-rs at 0e2201f), keyed by wire code. They follow the
+      # vocabularies in claricle/emf-rs crates/emf/src/coverage.rs.
+      SCHEMA_NAMES = {
+        "wmf" => WMF_TYPES.invert.freeze,
+        "emf" => Emr::Binary::TypeCodes.constants(false).to_h do |name|
+          [Emr::Binary::TypeCodes.const_get(name), "EMR_#{name}"]
+        end.freeze,
+        # emf-rs spells 0x4036 "EmfPlusDrawDriverstring".
+        "emfplus" => EMF_PLUS_TYPES.to_h { |name, code| [code, "EmfPlus#{name}"] }
+                                   .merge(0x4036 => "EmfPlusDrawDriverstring").freeze
+      }.freeze
 
       module_function
 
@@ -149,6 +165,71 @@ module Eikogram
           lines << "| #{name} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} |"
         end
         lines.join("\n")
+      end
+
+      # Use the Ruby decoder so the report measures Ruby coverage under any backend setting.
+      def parse_file(path)
+        bytes = File.binread(path)
+        deferred = ResourceLimits.preflight(bytes, defer: true)
+        case Detector.call(bytes)
+        when :wmf_apm, :wmf_standard then Wmf::Parser.call(bytes)
+        when :emf then Emr::Parser.call(bytes, deferred_admission: deferred)
+        end
+      end
+
+      # Counts decoded and generic record occurrences across parsed metafiles,
+      # in the shared report contract's row shape.
+      class Counter
+        def initialize
+          @rows = SCHEMA_NAMES.transform_values do |types|
+            types.to_h { |code, name| [code, { "type" => code, "name" => name, "decoded" => 0, "generic" => 0 }] }
+          end
+        end
+
+        def add(metafile)
+          if metafile.format == :wmf
+            metafile.records.each do |record|
+              tally("wmf", record.type_id, !record.is_a?(Model::Wmf::Records::UnknownRecord))
+            end
+          else
+            tally("emf", 1, true)
+            metafile.records.each do |record|
+              tally("emf", record.type_id, record.wire_class != Emr::Binary::Records::Raw)
+            end
+            metafile.emf_plus_stream&.each_record do |handle|
+              tally("emfplus", handle.record.type, !handle.record.is_a?(EmfPlus::Records::Unknown))
+            end
+          end
+          self
+        end
+
+        def rows
+          @rows.flat_map do |format, types|
+            types.sort.map { |_code, row| { "format" => format }.merge(row) }
+          end
+        end
+
+        def to_json(*args)
+          rows.to_json(*args)
+        end
+
+        private
+
+        def tally(format, code, decoded)
+          code = code.to_i
+          row = @rows.fetch(format)[code] ||= {
+            "type" => code, "name" => name_for(format, code), "decoded" => 0, "generic" => 0
+          }
+          row[decoded ? "decoded" : "generic"] += 1
+        end
+
+        def name_for(format, code)
+          if format == "wmf" && code.anybits?(0xFF)
+            SCHEMA_NAMES.fetch("wmf").find { |canonical, _name| canonical & 0xFF == code & 0xFF }&.last || "UNKNOWN"
+          else
+            "UNKNOWN"
+          end
+        end
       end
     end
   end
