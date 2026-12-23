@@ -24,7 +24,8 @@ module DepDirection
   ROLE_SUMMARIES = {
     "model" => "a format model; it may depend only on its own super-model, never another format model, transformer, engine, or binding",
     "super-model" => "a super-model; it imports nothing format-specific",
-    "binding" => "a binding; it may depend only on the crates it surfaces"
+    "binding" => "a binding; it may depend only on the crates it surfaces",
+    "cli" => "a command-line front-end; it may depend only on the format models it fronts, never on a binding"
   }.freeze
 
   RULES = {
@@ -33,6 +34,7 @@ module DepDirection
     "eikogram-emf" => { role: "model", allowed: %w[eikogram], note: "EMF model (implements the eikogram projection)" },
     "eikopixel-png" => { role: "model", allowed: %w[eikopixel], note: "PNG chunk-tree model" },
     "eikopixel-dib" => { role: "model", allowed: %w[eikopixel], note: "DIB model" },
+    "eikopixel-cli" => { role: "cli", allowed: %w[eikopixel eikopixel-png eikopixel-dib], note: "eikopixel command (validate/profiles)" },
     "eikogram-emf-ffi" => { role: "binding", allowed: %w[eikogram-emf], note: "C interface to the EMF model" }
   }.freeze
 
@@ -44,7 +46,7 @@ module DepDirection
     violations = members.reject { |name| rules.key?(name) }.sort.map do |name|
       <<~MESSAGE
         UNCLASSIFIED CRATE: #{name}
-          declare its role (model/super-model/binding) in RULES - adding a crate is an architecture decision
+          declare its role (model/super-model/binding/cli) in RULES - adding a crate is an architecture decision
       MESSAGE
     end
     edges.sort.each do |source, target, kind|
@@ -123,13 +125,15 @@ module DepDirection
   # Synthetic graphs exercising every rule arm of {check}; an empty
   # `expected` list asserts zero violations (the legal shape).
   def self_test_cases(rules)
-    members = %w[eikogram-emf eikogram-emf-ffi eikopixel-png eikopixel-dib eikopixel eikogram]
+    members = %w[eikogram-emf eikogram-emf-ffi eikopixel-png eikopixel-dib eikopixel eikopixel-cli eikogram]
     # eikogram is the external vector super-model (a pinned git dependency,
     # not a workspace member), so the metadata graph does not enumerate its
     # edge; the self-test pins the allowed edge directly.
     legal_edges = [
       %w[eikopixel-png eikopixel normal],
       %w[eikopixel-dib eikopixel normal],
+      %w[eikopixel-cli eikopixel-png normal],
+      %w[eikopixel-cli eikopixel-dib normal],
       %w[eikogram-emf eikogram normal],
       %w[eikogram-emf-ffi eikogram-emf normal]
     ]
@@ -150,6 +154,9 @@ module DepDirection
       { description: "a binding may not depend on crates it does not surface",
         members: members, edges: [%w[eikogram-emf-ffi eikopixel-dib normal]],
         expected: [/ILLEGAL EDGE: eikogram-emf-ffi --\(normal\)--> eikopixel-dib/] },
+      { description: "a cli may not depend on a binding",
+        members: members, edges: [%w[eikopixel-cli eikogram-emf-ffi normal]],
+        expected: [/ILLEGAL EDGE: eikopixel-cli --\(normal\)--> eikogram-emf-ffi/] },
       { description: "an unclassified crate fails the check",
         members: members + ["frob-engine"], edges: [], expected: [/UNCLASSIFIED CRATE: frob-engine/] }
     ].map { |case_data| case_data.merge(rules: rules) }
