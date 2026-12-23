@@ -47,7 +47,7 @@ RSpec.describe "native color-space hydration" do
         expect(Eikogram::Emf.serialize(parsed)).to eq(input)
         wire = parsed.records.first.wire
         expect(wire).to be_a(klass)
-        expect(wire.snapshot).to eq(i_type: type, n_size: record.bytesize, body: body)
+        expect([wire.i_type, wire.n_size, wire.body]).to eq([type, record.bytesize, body])
         expect(Eikogram::Emf.serialize(parsed)).to eq(input)
 
         edited = body.dup
