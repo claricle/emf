@@ -13,7 +13,10 @@ module Eikogram
       module KeywordNew
         def new(*args, **attrs)
           if args.empty? && !attrs.empty?
-            template, slots = (@keyword_template ||= keyword_template)
+            # CONTEXT: the template is a live BinData object, so each Ractor
+            # builds its own, one per type.
+            templates = Eikogram::Emf.context.identity_cache(:binary_keyword_template)
+            template, slots = (templates[self] ||= keyword_template)
             wire = Eikogram::Emf::Emr::Binary::WireCopy.build(template, slots, attrs)
             return wire if wire
           end

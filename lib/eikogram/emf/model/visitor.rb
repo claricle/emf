@@ -4,20 +4,25 @@ module Eikogram
   module Emf
     module Model
       class Visitor
-        @visit_methods = {}
-
         class << self
           # Record classes call this to declare a visit method name.
           # The base class installs a no-op default so subclasses can override
           # only what they need.
           def register_visit(name, record_class)
-            @visit_methods[name] = record_class
+            visit_methods[name] = record_class
             return if method_defined?(name)
 
             define_method(name) { |_| nil }
           end
 
-          attr_reader :visit_methods
+          # The visit method names, each with the record class that declared it.
+          #
+          # CONTEXT: per Ractor. The record classes register while they load, so
+          # the table cannot be built once and shared: each Ractor holds the
+          # registrations of the classes it loaded.
+          def visit_methods
+            Eikogram::Emf.context.cache(:model_visit_methods)
+          end
 
           # Walk every record in the metafile (and a nested EMF+ sub-stream if any),
           # dispatching to the matching visit_* method.

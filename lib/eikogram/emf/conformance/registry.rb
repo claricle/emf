@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "monitor"
-
 module Eikogram
   module Emf
     module Conformance
@@ -13,11 +11,10 @@ module Eikogram
       #     kind: :header_size, severity: :error, tolerant_reason: nil
       #   ) { |context| [{ message: "...", offset: 0 }] }
       class Registry
-        RULES_DIR = File.join(__dir__, "rules")
+        # GLOBAL READ-ONLY: the frozen path is readable from every Ractor.
+        RULES_DIR = File.join(__dir__, "rules").freeze
 
         include Enumerable
-
-        DEFAULT_LOCK = Monitor.new
 
         def initialize
           @rules = {}
@@ -43,11 +40,22 @@ module Eikogram
         def rules_for(format) = select { |rule| rule.applies_to?(format) }
 
         # The rule's `formats.first` names its family in diagnostics (:emf, :emf_plus, :wmf).
-        # Process-wide registry. Loading it requires every rules/*.rb file, so a
-        # new family file is picked up without editing any list.
-        def self.default = @default || DEFAULT_LOCK.synchronize { @default ||= load_from(RULES_DIR) }
+        # The registry of the current Ractor, holding every rule file. Loading it
+        # requires every rules/*.rb file, so a new family file is picked up
+        # without editing any list.
+        #
+        # CONTEXT: loading the rule files makes a Rule per check block, and a
+        # block belongs to the Ractor that created it, so each Ractor loads its
+        # own registry (under its own lock).
+        def self.default
+          Eikogram::Emf.context.memo(:conformance_registry) { load_from(RULES_DIR) }
+        end
 
         # A new registry holding every rule file found directly in `directory`.
+        #
+        # The registry being loaded into is thread-local state (the rule files
+        # register while they are `load`ed on this thread), which is per Ractor
+        # in a worker Ractor too.
         def self.load_from(directory)
           new.tap do |registry|
             Thread.current[:emf_conformance_registry] = registry
@@ -55,7 +63,8 @@ module Eikogram
               load file
               registry.loaded(file)
               # Mark it loaded, so a later `require` of the same file does not run it a second time.
-              $LOADED_FEATURES << File.expand_path(file) if directory == RULES_DIR
+              # $LOADED_FEATURES belongs to the main Ractor.
+              $LOADED_FEATURES << File.expand_path(file) if directory == RULES_DIR && Eikogram::Emf.main_ractor?
             end
           ensure
             Thread.current[:emf_conformance_registry] = nil

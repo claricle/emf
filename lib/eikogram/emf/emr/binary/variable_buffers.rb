@@ -22,19 +22,28 @@ module Eikogram
 
           # Class macros.
           module ClassMethods
+            EMPTY_SPECS = {}.freeze
+            private_constant :EMPTY_SPECS
+
             attr_reader :fixed_layout_size
 
             def fixed_layout(size)
               @fixed_layout_size = size
             end
 
+            # The declared parts of the record class, by name.
+            #
+            # GLOBAL READ-ONLY: every declaration republishes one deep-frozen,
+            # shareable table, so a worker Ractor reads the same declarations as
+            # the main Ractor (a class instance variable is readable from another
+            # Ractor only while it holds a shareable value).
             def buffer_specs
-              @buffer_specs ||= {}
+              @buffer_specs || EMPTY_SPECS
             end
 
             # Declare a part and, unless reader is false, a reader named for it.
             def variable_buffer(name, offset:, length:, reader: true)
-              buffer_specs[name] = [offset, length]
+              @buffer_specs = Ractor.make_shareable(buffer_specs.merge(name => [offset, length]))
               define_method(name) { buffer_range(name)&.then { |range| record_bytes.byteslice(range) } } if reader
             end
           end
