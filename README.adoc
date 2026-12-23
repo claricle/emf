@@ -99,17 +99,19 @@ link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml]: the snapshot ABI comes from the
 vendored `emf-rs/` in this gem, the record ABI from eikogram/eikogram-emf at the
 pinned revision.
 
-[cols="1,2,2",options="header"]
+[cols="1,2,2,2",options="header"]
 |===
-|ABI (lineage) |Told by |What crosses into Ruby
+|ABI |Told by |What crosses into Ruby |Lineage
 
-|Snapshot ABI (vendored `emf-rs/` in this gem)
+|Snapshot ABI
 |`emf_abi_version`
 |Rust decodes the whole document and hands over one typed snapshot.
+|From the vendored `emf-rs/` in this gem
 
-|Record ABI (eikogram/eikogram-emf at the pinned revision)
+|Record ABI
 |`emf_rs_version`, `emf_record_payload`
 |Rust frames the records and hands over each record's type, size and parameter bytes.
+|eikogram/eikogram-emf at the pinned revision
 |===
 
 The record ABI is what the https://github.com/eikogram/eikogram-emf[eikogram/eikogram-emf]
