@@ -26,6 +26,7 @@ module Eikogram
     autoload :Conformance, "eikogram/emf/conformance"
     autoload :FontInventory, "eikogram/emf/font_inventory"
     autoload :TextInventory, "eikogram/emf/text_inventory"
+    autoload :ColorContext, "eikogram/emf/color_context"
     autoload :Coverage, "eikogram/emf/coverage"
 
     # The Ractor that loaded the gem: the only one allowed to publish global
