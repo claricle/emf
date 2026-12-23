@@ -15,6 +15,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Added
 
+* Rust `eikopixel` command (`emf-rs/crates/eikopixel-cli`, `[[bin]] name = "eikopixel"`): `eikopixel validate FILE... [--profile NAME] [--json]` detects PNG and DIB from the file bytes and runs the eikopixel-png strict decode checks (`png.structure`, `png.pixels`, plus the named profile's chunk policy as `png.profile`) or the eikopixel-dib structural parse and pixel decode (`dib.structure`, `dib.pixels`); `eikopixel profiles` lists the profiles; exit 0 conformant, 1 nonconformant, 2 operational error (issue #166).
 * In-gem magnus lane (`ext/emf_native`, `Eikogram::Emf::NativeEngine`) over the gem's own framing core, preferred before the Fiddle lane and the Ruby parser; the EMF+ nested stream is served from it too.
 * `WireAdapter#values`: a record's field values as plain frozen Ruby objects without BinData field objects, for fixed-layout and point-array records, identical on both backends.
 * Native (Rust) backend, selected automatically when a compatible library is available, with the pure-Ruby parser as fallback (issue #15).
