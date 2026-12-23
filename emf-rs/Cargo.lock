@@ -38,6 +38,15 @@ name = "eikopixel"
 version = "0.1.0"
 
 [[package]]
+name = "eikopixel-cli"
+version = "0.1.0"
+dependencies = [
+ "eikopixel-dib",
+ "eikopixel-png",
+ "serde_json",
+]
+
+[[package]]
 name = "eikopixel-dib"
 version = "0.1.0"
 dependencies = [
