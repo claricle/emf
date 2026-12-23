@@ -33,6 +33,12 @@ RSpec.describe "EMR UFI semantic fields" do
     end
   end
 
+  # The record's type, size and bytes after the header; the typed fields are
+  # checked through their readers.
+  def framing(wire)
+    { i_type: wire.i_type.to_i, n_size: wire.n_size.to_i, body: wire.body }
+  end
+
   around do |example|
     previous = ENV.to_h.slice("EMF_BACKEND", "EMF_NATIVE_LIBRARY")
     ENV["EMF_NATIVE_LIBRARY"] = library
@@ -101,7 +107,7 @@ RSpec.describe "EMR UFI semantic fields" do
       expected = entry[:record].dup
       expected[8 + entry[:offset], 8] = second_ufi
       expect(wire.to_binary_s).to eq(expected)
-      expect(wire.snapshot).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: expected.byteslice(8..))
+      expect(framing(wire)).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: expected.byteslice(8..))
       invalid_bytes.each do |value|
         expect { wire.public_send(setter, *args, value) }.to raise_error(ArgumentError)
         expect(wire.to_binary_s).to eq(expected)
@@ -151,7 +157,7 @@ RSpec.describe "EMR UFI semantic fields" do
         parsed = Eikogram::Emf.parse(entry[:input])
         wire = parsed.records.first.wire
         expect(wire).to be_a(entry[:klass])
-        expect(wire.snapshot).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: entry[:body])
+        expect(framing(wire)).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: entry[:body])
         if entry[:type] == 119
           wire.set_ufi_bytes(0, second_ufi)
         else
@@ -163,7 +169,7 @@ RSpec.describe "EMR UFI semantic fields" do
         expect(output).to eq(header + expected + following + eof + tail)
         reparsed = Eikogram::Emf.parse(output)
         expected_snapshot = { i_type: entry[:type], n_size: expected.bytesize, body: expected.byteslice(8..) }
-        expect(reparsed.records.first.wire.snapshot).to eq(expected_snapshot)
+        expect(framing(reparsed.records.first.wire)).to eq(expected_snapshot)
         expect(Eikogram::Emf.serialize(reparsed)).to eq(output)
       end
     end
@@ -191,7 +197,7 @@ RSpec.describe "EMR UFI semantic fields" do
             expect { wire.ufi_checksum = 0 }.to raise_error(ArgumentError)
             expect { wire.ufi_index }.to raise_error(ArgumentError)
           end
-          expect(wire.snapshot).to eq(i_type: entry[:type], n_size: record.bytesize, body: body)
+          expect(framing(wire)).to eq(i_type: entry[:type], n_size: record.bytesize, body: body)
           expect(Eikogram::Emf.serialize(parsed)).to eq(input)
         end
       end
