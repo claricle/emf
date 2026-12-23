@@ -19,7 +19,8 @@ module Eikogram
       # bytes are ignored on receipt), deferred (readable from the public model today,
       # no rule written yet).
       module Manifest
-        DIR = File.join(__dir__, "manifest")
+        # GLOBAL READ-ONLY: the frozen path is readable from every Ractor.
+        DIR = File.join(__dir__, "manifest").freeze
         FORMATS = %w[emf emf_plus wmf].freeze
         STATUSES = %w[implemented blocked:model not_checkable deferred].freeze
         KEYS = %w[id format record_types citation status reason].freeze
