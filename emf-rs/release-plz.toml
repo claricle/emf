@@ -6,7 +6,8 @@
 # Publishable crates: eikogram-emf (the EMF model), eikopixel-png, eikopixel-dib,
 # eikopixel (the raster super-model). eikogram-emf-ffi is publish = false: the cdylib
 # ships through the rubygems platform gems (release.yml), matching the
-# etassia-ffi handling.
+# etassia-ffi handling. eikopixel-cli is publish = false too: it is the
+# `eikopixel` binary crate over the model crates.
 
 [workspace]
 # Enable GitHub releases.
