@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "emf/text/charset_walk"
-require_relative "../../support/native_wmf"
-require_relative "../../support/font_record_helpers"
+require "eikogram/emf/text/charset_walk"
+require_relative "../../../support/native_wmf"
+require_relative "../../../support/font_record_helpers"
 
-RSpec.describe Emf::Text::Ansi do
+RSpec.describe Eikogram::Emf::Text::Ansi do
   describe ".decode" do
     it "decodes bytes with the code page of the charset" do
       result = described_class.decode("\xCF\xF0\xE8".b, 204)
@@ -49,7 +49,7 @@ RSpec.describe Emf::Text::Ansi do
     it "falls back to Windows-1252 with a diagnostic when no font is selected" do
       result = described_class.decode("caf\xE9".b, nil)
       expect(result.to_h).to eq(string: "café", encoding: Encoding::Windows_1252,
-                                diagnostics: [Emf::Text::Ansi::Problem.new(code: :no_font_selected)])
+                                diagnostics: [Eikogram::Emf::Text::Ansi::Problem.new(code: :no_font_selected)])
     end
 
     it "gives no fallback diagnostic for an empty string, with no font or an unknown charset" do
@@ -65,17 +65,17 @@ RSpec.describe Emf::Text::Ansi do
   end
 end
 
-RSpec.describe Emf::Text::CharsetWalk do
+RSpec.describe Eikogram::Emf::Text::CharsetWalk do
   include NativeWmfSupport
   include FontRecordHelpers
 
   def header_bytes
-    bytes = File.binread(Emf::SpecSupport::FixturePath.fixture("simple", "image1.emf"))
+    bytes = File.binread(Eikogram::Emf::SpecSupport::FixturePath.fixture("simple", "image1.emf"))
     bytes.byteslice(0, bytes.byteslice(4, 4).unpack1("V"))
   end
 
   def emf(*records)
-    Emf.parse(header_bytes + records.join + [14, 20, 0, 16, 20].pack("V5"))
+    Eikogram::Emf.parse(header_bytes + records.join + [14, 20, 0, 16, 20].pack("V5"))
   end
 
   def emf_font(index, charset)
@@ -127,7 +127,7 @@ RSpec.describe Emf::Text::CharsetWalk do
   end
 
   it "decodes WMF META_TEXTOUT with the charset of the selected GREEK_CHARSET font" do
-    metafile = Emf.parse(native_wmf_bytes([wmf_font(161), wmf_object(0x012D, 0), wmf_text_out(greek)]))
+    metafile = Eikogram::Emf.parse(native_wmf_bytes([wmf_font(161), wmf_object(0x012D, 0), wmf_text_out(greek)]))
     entries = described_class.call(metafile)
 
     expect(summary(metafile)).to eq([[161, "Γειά", []]])
@@ -164,7 +164,7 @@ RSpec.describe Emf::Text::CharsetWalk do
     records = [wmf_pen, wmf_font(161), wmf_object(0x012D, 0), wmf_object(0x012D, 1), native_wmf_record(0x001E, ""),
                wmf_object(0x01F0, 0), wmf_font(204), wmf_object(0x012D, 0), wmf_text_out(russian),
                native_wmf_record(0x0127, [-1].pack("s<")), wmf_text_out(greek)]
-    metafile = Emf.parse(native_wmf_bytes(records, capacity: 3))
+    metafile = Eikogram::Emf.parse(native_wmf_bytes(records, capacity: 3))
     expect(summary(metafile)).to eq([[204, "Привет", []], [161, "Γειά", []]])
   end
 end

@@ -2,6 +2,7 @@
 
 require "eikogram/emf"
 require_relative "support/native_library_required"
+require_relative "support/ractor"
 
 RSpec.configure do |config|
   config.expect_with :rspec do |expectations|

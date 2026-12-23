@@ -42,14 +42,16 @@ module Eikogram
           "emf.opaque.text_arrays" => ["MS-EMF 2.3.5.32", :poly_table, :error, UNREADABLE]
         }.freeze
 
-        # Findings of one metafile, grouped by rule id; computed once and shared by all rules.
-        CACHE = ObjectSpace::WeakMap.new
-
         module_function
 
+        # The findings of one metafile, grouped by rule id; computed once and
+        # shared by all rules of the run.
+        # CONTEXT: per Ractor — the map is keyed by the metafile's context and
+        # grows while the gem runs.
         def findings(context, id)
+          cache = Eikogram::Emf.context.memo(:conformance_text_findings) { ObjectSpace::WeakMap.new }
           # The WeakMap holds its values weakly: keep a strong reference until the lookup is done.
-          grouped = CACHE[context] || (CACHE[context] = analyze(context))
+          grouped = cache[context] || (cache[context] = analyze(context))
           grouped.fetch(id, [])
         end
 
