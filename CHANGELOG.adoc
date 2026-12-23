@@ -9,6 +9,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Changed
 
+* README and gemspec native claims now name their lineage: a "Native lineage" subsection lists the engine each lane (`snapshot`, `magnus`, `record_abi`) binds and links `emf-rs/LINEAGE.yml`; the intro, Status bullet and gemspec summary/description point to it (issue #105).
 * Renamed the gem from `emf` to `eikogram-emf`: the Ruby namespace is `Eikogram::Emf` (`lib/eikogram/emf/...`, entry points `lib/eikogram-emf.rb` and `lib/eikogram/emf.rb`), the executable stays `emf`, and repository references point to `eikogram/eikogram-emf-ruby`. The vendored `emf-rs` workspace crates follow: `eikogram-emf`, `eikopixel-png`, `eikopixel-dib`, `eikogram-emf-ffi` (with `eikopixel` unchanged).
 * The magnus lane reports failures through a typed `Eikogram::Emf::NativeEngine::Detail` object (`message`, `resource`, `limit`, `actual` accessors) instead of a Symbol-keyed Hash; `Eikogram::Emf::Native::MagnusLoader` builds the error contract from the accessors instead of hash keys (issue #130).
 * YAML handling moved from Psych to `yeptris` (new runtime dependency, `~> 0.6.36`): conformance manifests load through `Yeptris::Psych.safe_load` and `Report#to_yaml` emits through `Yeptris::Psych.dump`. `lib/` no longer references `yaml` or `Psych`; a spec enforces this (issue #79).

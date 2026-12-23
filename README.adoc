@@ -1,6 +1,7 @@
 = eikogram-emf: parser for WMF, EMF, and EMF+ metafiles
 
-`eikogram-emf` is a clean-room Ruby parser with an optional Rust native backend for the three Microsoft Windows
+`eikogram-emf` is a clean-room Ruby parser with an optional Rust native backend (vendored emf-rs engine; see
+<<Native lineage>>) for the three Microsoft Windows
 metafile formats:
 
 * **WMF** — Windows Metafile (see MS-WMF, kaitai `wmf.ksy`)
@@ -21,7 +22,8 @@ wrapper around the GPLv2 `libemf2svg` C library.
 * **WMF**: standard and placeable headers, records and binary serialization
   are implemented.
 * **Native backend**: two bindings, chosen by the ABI of the installed library
-  (<<Native library ABIs>>). The snapshot ABI binding (Rust decoding and a Ruby
+  (<<Native library ABIs>>); which engine each binds is in <<Native lineage>>.
+  The snapshot ABI binding (Rust decoding and a Ruby
   adapter) matches the Ruby backend on the valid and corrupt fixture corpora,
   every EMF record type and mutated WMF input. The record ABI binding of the
   https://github.com/eikogram/eikogram-emf[emf-rs] workspace frames EMF and EMF+
@@ -131,6 +133,33 @@ ships today. Its binding states exactly what it does:
 The specs of the record ABI binding take the library from
 `EMF_TEST_RECORD_ABI_LIBRARY`, or from a build in a sibling `emf-rs`
 checkout, and skip when there is none.
+
+[[Native lineage]]
+==== Native lineage
+
+Each native lane binds a specific engine. `emf-rs/LINEAGE.yml` is the
+manifest; a spec keeps this table in step with it.
+
+[cols="1,1,3",options="header"]
+|===
+|Lane |ABI |Lineage
+
+|`snapshot`
+|snapshot
+|Vendored `emf-rs/` workspace, crate `eikogram-emf-ffi`, loaded as a packaged cdylib through Fiddle.
+
+|`magnus`
+|snapshot
+|Vendored `emf-rs/` workspace, crate `eikogram-emf-ffi`, built in-gem by `ext/emf_native`.
+
+|`record_abi`
+|record
+|https://github.com/eikogram/eikogram-emf[eikogram/eikogram-emf] (emf-rs) at the pinned `record_abi_revision`.
+|===
+
+The vendored `emf-rs/` tree and the upstream engine are not the same code. The
+current sync direction is "undecided: interim pin". See
+link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml].
 
 == Synopsis
 

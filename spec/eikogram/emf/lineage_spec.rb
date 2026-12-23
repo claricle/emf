@@ -141,5 +141,25 @@ RSpec.describe "emf-rs lineage manifest" do
       expect(lanes.dig("record_abi", "markers")).to eq(row.scan(/`([^`]+)`/).flatten)
       expect(lanes.dig("record_abi", "markers")).to eq(%w[emf_rs_version emf_record_payload])
     end
+
+    it "documents every lane and its lineage in the README Native lineage section" do
+      readme = File.read(File.join(root, "README.adoc"))
+      expect(readme).to include("emf-rs/LINEAGE.yml")
+      section = readme[/^==== Native lineage\n(.*?)(?=^==+ |\z)/m, 1]
+      expect(section).not_to be_nil
+      expect(section).to include("emf-rs/LINEAGE.yml", manifest["sync_direction"])
+      lanes.each do |name, lane|
+        row = section.lines.find { |line| line.start_with?("|`#{name}`") }
+        expect(row).not_to be_nil, "README Native lineage has no row for lane #{name}"
+        index = section.lines.index(row)
+        cells = section.lines[index, 3].join
+        expect(cells).to include(lane["abi"])
+        if lane["crate"]
+          expect(cells).to include(lane["crate"])
+        else
+          expect(cells).to include(lane["upstream"])
+        end
+      end
+    end
   end
 end
