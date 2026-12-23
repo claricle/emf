@@ -11,6 +11,10 @@ require "eikogram/emf/capability"
 module Eikogram
   module Emf
     module CLI
+      LOSSY_STATUSES = %w[dropped approximate].freeze
+      # "Approximate:" is the longest label (12 characters); one space follows it.
+      LABEL_WIDTH = 13
+
       module_function
 
       def run(argv)
@@ -110,32 +114,47 @@ module Eikogram
       end
 
       def lossiness(argv)
-        json = argv.delete("--json")
-        target = option_value(argv, "--target")
+        target, json = lossiness_options(argv)
         path = parse_path(argv)
-        unless Eikogram::Emf::Capability::TARGETS.include?(target)
-          warn "eikogram-emf: --target must be one of #{Eikogram::Emf::Capability::TARGETS.join(', ')}"
+        begin
+          report = Eikogram::Emf::Lossiness.report(Eikogram::Emf.parse_file(path), target: target)
+        rescue Eikogram::Emf::Error, SystemCallError => e
+          warn "eikogram-emf: #{e.class}: #{e.message}"
+          exit 1
+        end
+        puts json ? report.to_json : lossiness_text(report)
+      end
+
+      def lossiness_options(argv)
+        target = nil
+        json = false
+        parser = OptionParser.new do |o|
+          o.on("--target TARGET") { |value| target = value }
+          o.on("--json") { json = true }
+        end
+        begin
+          parser.parse!(argv)
+        rescue OptionParser::ParseError => e
+          warn "eikogram-emf: #{e.message}"
           exit 2
         end
-
-        report = Eikogram::Emf::Lossiness.report(Eikogram::Emf.parse_file(path), target: target)
-        json ? puts(report.to_json) : print_lossiness_table(report)
-      rescue Eikogram::Emf::Error, SystemCallError => e
-        warn "eikogram-emf: #{e.message}"
-        exit 1
+        unless Eikogram::Emf::Capability::TARGETS.include?(target)
+          warn "eikogram-emf: --target must be #{Eikogram::Emf::Capability::TARGETS.join(' or ')}"
+          exit 2
+        end
+        [target, json]
       end
 
-      def option_value(argv, name)
-        index = argv.index(name)
-        return unless index
+      def lossiness_text(report)
+        lines = [["Target", report.target], ["Format", report.format]]
+        lines.concat(report.totals.map { |status, count| [status.capitalize, count] })
+        lines.map! { |label, value| "#{label}:".ljust(LABEL_WIDTH) + value.to_s }
+        report.entries.each do |item|
+          next unless LOSSY_STATUSES.include?(item.status)
 
-        argv.delete_at(index)
-        argv.delete_at(index)
-      end
-
-      def print_lossiness_table(report)
-        puts "Target: #{report.target}  Format: #{report.format}"
-        report.totals.each { |status, count| puts format("  %-12<status>s %<count>d", status: status, count: count) }
+          lines << "  #{item.status} #{item.format}/#{item.record} @#{item.offset || '-'}: #{item.reason}"
+        end
+        lines.join("\n")
       end
 
       def print_help
@@ -150,7 +169,7 @@ module Eikogram
             eikogram-emf stats FILE               Print record-type histogram
             eikogram-emf round-trip FILE [--out]  Serialize after parse, compare or write
             eikogram-emf lossiness FILE --target svg|raster [--json]
-                                                   Per-file lossiness report from the capability ledger
+                                                  Report what converting to the target loses
             eikogram-emf help                     Show this message
         HELP
       end
