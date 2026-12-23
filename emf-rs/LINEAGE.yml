@@ -24,6 +24,9 @@ crates:
   eikopixel:
     origin: vendored-only
     abi: none
+  eikopixel-cli:
+    origin: vendored-only
+    abi: none
   eikogram-emf-ffi:
     origin: vendored-only
     abi: snapshot
