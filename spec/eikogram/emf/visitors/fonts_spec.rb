@@ -54,6 +54,35 @@ RSpec.describe Eikogram::Emf::Visitors::Fonts do
     expect(fonts.first.used).to eq(fonts.first.created.map { |index| index + 1 })
   end
 
+  describe "EMF+ fonts that differ only in em size" do
+    # Turns the first EmfPlusObject of the fixture into a second Font object (id 5).
+    def with_extra_font(em_size)
+      stream = fixture("test-182").emf_plus_stream
+      handle = stream.records.find { |item| item.record.is_a?(Eikogram::Emf::EmfPlus::Records::Object) }
+      name = "ARIAL".encode("UTF-16LE").b
+      data = [0xDBC01001, em_size, 0, 0, 0, name.bytesize / 2].pack("VeV4") + name
+      edited = stream.with_record(handle, handle.record.with(flags: (6 << 8) | 5, object_data: data)).to_metafile
+      Eikogram::Emf.parse(Eikogram::Emf.serialize(edited))
+    end
+
+    it "keeps one entry per em size with its own created records" do
+      fonts = inventory(with_extra_font(24.0)).select { |entry| entry.source == :emf_plus_font }
+      expect(fonts.size).to eq(2)
+      big = fonts.find { |entry| entry.em_size > 1 }
+      small = fonts.find { |entry| entry.em_size < 1 }
+      expect(big.created.size).to eq(1)
+      expect(small.created).to eq([135])
+      expect(big.created).not_to include(135)
+    end
+
+    it "reports a non-finite em size as nil so --json can serialize it" do
+      font = inventory(with_extra_font(Float::NAN)).find { |entry| entry.source == :emf_plus_font && entry.em_size.nil? }
+      expect(font).not_to be_nil
+      visitor = described_class.new.visit_all(with_extra_font(Float::INFINITY))
+      expect { JSON.generate(visitor.to_h(utf8: true)) }.not_to raise_error
+    end
+  end
+
   describe "non-ASCII WMF face names" do
     let(:name) { "\x83\x65\xC0Face".b }
     let(:wmf) do

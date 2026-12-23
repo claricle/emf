@@ -83,7 +83,7 @@ module Eikogram
         end
 
         def entry_for(name, height, em_size, weight, italic, charset, source)
-          key = [name, height, weight, italic, charset, source]
+          key = [name, height, em_size, weight, italic, charset, source]
           @entries[key] ||= Entry.new(face_name: name, height: height, em_size: em_size, weight: weight, italic: italic,
                                       charset: charset, source: source, created: [], used: [])
         end
@@ -164,7 +164,10 @@ module Eikogram
         def plus_font(logical, positions)
           font = logical.body
           flags = font.style_flags.to_i
-          entry = entry_for(font.family_name, nil, font.em_size.to_f, flags.anybits?(1) ? 700 : 400, flags.anybits?(2), nil,
+          # A malformed float32 can be NaN or infinite; report no size instead of one JSON cannot hold.
+          em_size = font.em_size.to_f
+          em_size = nil unless em_size.finite?
+          entry = entry_for(font.family_name, nil, em_size, flags.anybits?(1) ? 700 : 400, flags.anybits?(2), nil,
                             :emf_plus_font)
           entry.created.concat(logical.split.map { |chunk| positions.fetch(chunk) })
           entry
