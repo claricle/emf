@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "eikogram/emf/emr/binary/body_argument"
+
 module Eikogram
   module Emf
     module Emr
@@ -29,6 +31,7 @@ module Eikogram
 
           def self.included(base)
             base.extend(ClassMethods)
+            base.extend(BodyArgument)
           end
 
           # Class macros.

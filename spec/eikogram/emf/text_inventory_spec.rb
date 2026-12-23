@@ -62,6 +62,18 @@ RSpec.describe Eikogram::Emf::TextInventory do
       expect(texts).to eq(%w[Hi Wide])
     end
 
+    it "reads ETO_SMALL_CHARS bytes 0x80-0x9F as Windows-1252, the same text as the record" do
+      parsed = Eikogram::Emf.parse(emr_file(small_text_out("\x80\x9Fa".b, no_rect | small_chars)))
+      entry = described_class.call(parsed).first
+      expect(entry).to have_attributes(text: "€Ÿa", diagnostics: [])
+      expect(entry.text).to eq(parsed.records.find { |record| record.type_id == 108 }.wire.text)
+    end
+
+    it "still reports an embedded NUL byte in ETO_SMALL_CHARS text" do
+      entry = inventory(emr_file(small_text_out("A\0B".b, no_rect | small_chars))).first
+      expect(entry.diagnostics.map(&:code)).to eq([:embedded_nul])
+    end
+
     it "reports lone surrogates as diagnostics and keeps the replacement text" do
       entry = inventory(emr_file(ext_text_out_w([0x41, 0xD800, 0x42]))).first
       expect(entry.text).to eq("A�B")
