@@ -43,7 +43,7 @@ RSpec.describe Eikogram::Emf::Lossiness do
     end
 
     it "returns the same JSON from a separate process" do
-      exe = File.expand_path("../../../exe/emf", __dir__)
+      exe = File.expand_path("../../../exe/eikogram-emf", __dir__)
       out, status = Open3.capture2("ruby", exe, "lossiness", metafile_path, "--target", "svg", "--json")
       expect(status.exitstatus).to eq(0)
       expect(out.chomp).to eq(report.to_json)
