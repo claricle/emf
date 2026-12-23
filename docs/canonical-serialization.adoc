@@ -25,6 +25,10 @@ Status labels used below:
 . *Verbatim when opaque.* Content the library does not decode is written back
   exactly as read.
 . *Canonical is idempotent.* `serialize(parse(serialize(m))) == serialize(m)`.
+  Reach canonical mode with `Emf.serialize(model, canonical: true)` (also
+  `Emf.serialize_file`). `spec/eikogram/emf/canonical_idempotence_spec.rb` checks
+  idempotence on every EMF and WMF fixture, and that the Ruby and native
+  parsers give identical canonical bytes.
 . Input that is already canonical round-trips byte-for-byte (the property the
   round-trip harness in `spec/eikogram/emf/round_trip_spec.rb` checks on the fixtures).
 
