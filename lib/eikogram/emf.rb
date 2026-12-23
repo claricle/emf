@@ -25,7 +25,9 @@ module Eikogram
     autoload :Conformance, "eikogram/emf/conformance"
     autoload :FontInventory, "eikogram/emf/font_inventory"
     autoload :TextInventory, "eikogram/emf/text_inventory"
+    autoload :ColorContext, "eikogram/emf/color_context"
     autoload :Coverage, "eikogram/emf/coverage"
+    autoload :Lossiness, "eikogram/emf/lossiness"
 
     class << self
       def backend

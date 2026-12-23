@@ -172,14 +172,13 @@ always reflect edits made through `record.wire`.
   eikogram-emf validate FILE            Parse + report errors (exit 0 ok, 1 invalid)
   eikogram-emf round-trip FILE [--out]  Re-serialize after parse, compare or write
   eikogram-emf lossiness FILE --target svg|raster [--json]
-                                        What converting FILE to the target loses
-                                        (exit 0 ok, 1 unreadable file, 2 bad arguments)
+                                        Per-record loss against the capability ledger
 
-`--json` prints the capability report (`target`, `format`, `totals`, `entries`);
-without it a short table of the totals is printed. Each entry has `format`,
-`record`, `offset`, `status`, `reason` and `source`.
-
-  emf lossiness drawing.emf --target svg --json | jq .totals
+`eikogram-emf lossiness` prints totals plus the dropped and approximate records. With
+`--json` it prints `Eikogram::Emf::Capability::Report#to_h` (keys `target`, `format`,
+`totals`, `entries`) for pipelines. It exits 0 on success, 2 for a bad
+argument (missing FILE, missing or unknown `--target`), and 1 with the typed
+error on stderr when the file cannot be parsed.
 
 == Conformance lens
 
