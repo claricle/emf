@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "tmpdir"
 
 # docs/canonical-serialization.adoc, Principles: canonical output is idempotent
 # and the same model gives the same bytes on every backend.
@@ -51,9 +52,37 @@ RSpec.describe "Canonical serialization idempotence" do
     end
   end
 
-  it "leaves the default serialization unchanged by the keyword's existence" do
-    bytes = File.binread(Eikogram::Emf::SpecSupport::FixturePath.fixture("simple", "image1.emf"))
-    model = Eikogram::Emf.parse(bytes)
-    expect(Eikogram::Emf.serialize(model)).to eq(Eikogram::Emf.serialize(model, canonical: false))
+  describe "the canonical: keyword on Emf.serialize" do
+    let(:model) { Eikogram::Emf.parse_file(Eikogram::Emf::SpecSupport::FixturePath.fixture("simple", "image1.emf")) }
+
+    around { |example| with_backend("ruby") { example.run } }
+
+    it "gives the plain serializer's bytes without the keyword" do
+      expect(Eikogram::Emf.serialize(model)).to eq(Eikogram::Emf::Emr::Serializer.call(model))
+    end
+
+    it "gives the canonical serializer's bytes with canonical: true" do
+      expect(Eikogram::Emf.serialize(model, canonical: true))
+        .to eq(Eikogram::Emf::Emr::Serializer.call(model, canonical: true))
+    end
+
+    it "serializes WMF with canonical: true" do
+      wmf = Eikogram::Emf.parse_file(fixture_paths.find { |path| path.end_with?(".wmf") })
+      expect(Eikogram::Emf.serialize(wmf, canonical: true)).to eq(Eikogram::Emf::Wmf::Serializer.call(wmf, canonical: true))
+    end
+
+    it "writes canonical bytes through Emf.serialize_file" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "canonical.emf")
+        Eikogram::Emf.serialize_file(model, path, canonical: true)
+        expect(File.binread(path)).to eq(Eikogram::Emf::Emr::Serializer.call(model, canonical: true))
+      end
+    end
+
+    it "is passed on by the native adapter's serialize" do
+      adapter = Eikogram::Emf::Native::Adapter.allocate
+      expect(adapter.serialize(model, canonical: true)).to eq(Eikogram::Emf::Emr::Serializer.call(model, canonical: true))
+      expect(adapter.serialize(model)).to eq(Eikogram::Emf::Emr::Serializer.call(model))
+    end
   end
 end

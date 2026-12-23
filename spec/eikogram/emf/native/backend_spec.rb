@@ -156,10 +156,19 @@ RSpec.describe "Backend selection" do
       expect(Eikogram::Emf::Wmf::Parser).to receive(:call).with(bytes).and_return(:wmf)
       expect(Eikogram::Emf.parse(bytes)).to eq(:wmf)
       metafile = double("WMF", format: :wmf)
-      expect(Eikogram::Emf::Wmf::Serializer).to receive(:call).with(metafile).and_return("wmf".b)
+      expect(Eikogram::Emf::Wmf::Serializer).to receive(:call).with(metafile, canonical: false).and_return("wmf".b)
       expect(Eikogram::Emf.serialize(metafile)).to eq("wmf".b)
       unknown = double("unsupported", format: :unknown)
       expect { Eikogram::Emf.serialize(unknown) }.to raise_error(Eikogram::Emf::SerializeError, "unknown format: :unknown")
+    end
+
+    it "forwards canonical: true to the EMF and WMF serializers" do
+      emf = double("EMF", format: :emf)
+      wmf = double("WMF", format: :wmf)
+      expect(Eikogram::Emf::Emr::Serializer).to receive(:call).with(emf, canonical: true).and_return("emf".b)
+      expect(Eikogram::Emf::Wmf::Serializer).to receive(:call).with(wmf, canonical: true).and_return("wmf".b)
+      expect(Eikogram::Emf.serialize(emf, canonical: true)).to eq("emf".b)
+      expect(Eikogram::Emf.serialize(wmf, canonical: true)).to eq("wmf".b)
     end
 
     it "keeps filesystem errors outside backend selection" do
@@ -185,9 +194,14 @@ RSpec.describe "Backend selection" do
       expect(Eikogram::Emf::Emr::Parser).not_to receive(:call)
       expect(Eikogram::Emf::Emr::Serializer).not_to receive(:call)
       expect(native).to receive(:parse).with(bytes).and_return(:parsed)
-      expect(native).to receive(:serialize).with(metafile).and_return(:serialized)
+      expect(native).to receive(:serialize).with(metafile, canonical: false).and_return(:serialized)
       expect(Eikogram::Emf.parse(bytes)).to eq(:parsed)
       expect(Eikogram::Emf.serialize(metafile)).to eq(:serialized)
+    end
+
+    it "forwards canonical: true to the native backend" do
+      expect(native).to receive(:serialize).with(metafile, canonical: true).and_return(:canonical)
+      expect(Eikogram::Emf.serialize(metafile, canonical: true)).to eq(:canonical)
     end
 
     context "when native is forced" do
@@ -195,7 +209,7 @@ RSpec.describe "Backend selection" do
 
       it "uses the native backend for parsing and serialization" do
         expect(native).to receive(:parse).with(bytes).and_return(:parsed)
-        expect(native).to receive(:serialize).with(metafile).and_return(:serialized)
+        expect(native).to receive(:serialize).with(metafile, canonical: false).and_return(:serialized)
         expect(Eikogram::Emf.parse(bytes)).to eq(:parsed)
         expect(Eikogram::Emf.serialize(metafile)).to eq(:serialized)
       end
