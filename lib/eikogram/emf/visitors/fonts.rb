@@ -51,8 +51,14 @@ module Eikogram
           self
         end
 
-        def to_h
-          entries.map(&:to_h)
+        # With utf8: true, face names are converted to UTF-8 so the result can be
+        # serialized as JSON; otherwise WMF names keep their charset bytes.
+        def to_h(utf8: false)
+          entries.map do |entry|
+            hash = entry.to_h
+            hash[:face_name] = display_name(entry.face_name) if utf8
+            hash
+          end
         end
 
         def to_s

@@ -105,7 +105,7 @@ module Eikogram
         json = argv.delete("--json")
         path = parse_path(argv)
         inventory = Eikogram::Emf::Visitors::Fonts.new.visit_all(Eikogram::Emf.parse_file(path))
-        puts json ? JSON.generate(inventory.to_h) : inventory
+        puts json ? JSON.generate(inventory.to_h(utf8: true)) : inventory
       end
 
       def round_trip(argv)

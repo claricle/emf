@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "json"
+require "open3"
+require "tmpdir"
+require "fileutils"
 require_relative "../../../support/native_wmf"
 
 RSpec.describe Eikogram::Emf::Visitors::Fonts do
@@ -48,6 +52,41 @@ RSpec.describe Eikogram::Emf::Visitors::Fonts do
     expect(fonts.size).to eq(1)
     expect(fonts.first).to have_attributes(face_name: "Times New Roman", em_size: 13, created: include(78, 418))
     expect(fonts.first.used).to eq(fonts.first.created.map { |index| index + 1 })
+  end
+
+  describe "non-ASCII WMF face names" do
+    let(:name) { "\x83\x65\xC0Face".b }
+    let(:wmf) do
+      font = native_wmf_record(0x02FB, [12, 0, 0, 0, 400, 0, 0, 0, 128, 0, 0, 0, 0, name.ljust(32, "\0")].pack("s<5C8a32"))
+      native_wmf_bytes([font], capacity: 1)
+    end
+
+    it "keeps the charset bytes in to_h but returns UTF-8 names with utf8: true" do
+      visitor = described_class.new.visit_all(Eikogram::Emf.parse(wmf))
+      expect(visitor.to_h.first[:face_name]).to eq(name)
+      utf8 = visitor.to_h(utf8: true).first[:face_name]
+      expect(utf8.encoding).to eq(Encoding::UTF_8)
+      expect(utf8).to be_valid_encoding
+      expect { JSON.generate(visitor.to_h(utf8: true)) }.not_to raise_error
+    end
+
+    it "lists them from the fonts command in text and --json form" do
+      FileUtils.mkdir_p(File.expand_path("../../../../tmp/scratch", __dir__))
+      Dir.mktmpdir("fonts", File.expand_path("../../../../tmp/scratch", __dir__)) do |dir|
+        path = File.join(dir, "font.wmf")
+        File.binwrite(path, wmf)
+        exe = File.expand_path("../../../../exe/eikogram-emf", __dir__)
+        out, err, status = Open3.capture3("ruby", exe, "fonts", "--json", path)
+        expect(status.exitstatus).to eq(0), err
+        listed = JSON.parse(out)
+        expect(listed.size).to eq(1)
+        expect(listed.first).to include("source" => "wmf_create_font_indirect", "charset" => 128, "created" => [1])
+
+        text, err, status = Open3.capture3("ruby", exe, "fonts", path)
+        expect(status.exitstatus).to eq(0), err
+        expect(text).to include("source=wmf_create_font_indirect", "created=[1]")
+      end
+    end
   end
 
   it "reports no fonts for a metafile without any" do
