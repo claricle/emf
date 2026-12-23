@@ -1,0 +1,18 @@
+[package]
+name = "eikopixel-cli"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "The eikopixel command: validate PNG and DIB raster streams"
+
+[[bin]]
+name = "eikopixel"
+path = "src/main.rs"
+
+[dependencies]
+eikopixel-dib = { path = "../eikopixel-dib", version = "0.1.0" }
+eikopixel-png = { path = "../eikopixel-png", version = "0.2.0" }
+serde_json = "1"

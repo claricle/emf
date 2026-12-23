@@ -5,6 +5,7 @@ members = [
     "crates/eikopixel-png",
     "crates/eikopixel-dib",
     "crates/eikopixel",
+    "crates/eikopixel-cli",
     "crates/eikogram-emf-ffi",
 ]
 
