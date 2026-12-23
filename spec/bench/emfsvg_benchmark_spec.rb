@@ -131,7 +131,10 @@ RSpec.describe EmfsvgBenchmark::CLI do
     gemfile = File.join(directory, "Gemfile")
     File.write(gemfile, "source \"https://rubygems.org\"\ngem \"bindata\", \"=#{dependency.version}\"\n")
     bundler_setup = File.join(File.dirname(Bundler.method(:setup).source_location.first), "bundler/setup.rb")
-    environment = Bundler.unbundled_env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_PATH" => bundle_path,
+    # BUNDLE_LOCKFILE => nil: Bundler 4 exports the checkout's lock path, and a child spawned with an env hash
+    # inherits every key the hash leaves out, so it would rewrite the checkout's Gemfile.lock for this Gemfile.
+    environment = Bundler.unbundled_env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => nil,
+                                              "BUNDLE_PATH" => bundle_path,
                                               "GEM_HOME" => File.join(directory, "empty"),
                                               "GEM_PATH" => consumer_home, "RUBYOPT" => "-rbundler/setup",
                                               "BUNDLER_SETUP" => bundler_setup)
