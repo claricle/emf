@@ -27,6 +27,7 @@ module Eikogram
     autoload :TextInventory, "eikogram/emf/text_inventory"
     autoload :ColorContext, "eikogram/emf/color_context"
     autoload :Coverage, "eikogram/emf/coverage"
+    autoload :Lossiness, "eikogram/emf/lossiness"
 
     class << self
       def backend

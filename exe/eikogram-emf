@@ -118,8 +118,8 @@ module Eikogram
           exit 2
         end
 
-        report = Eikogram::Emf::Capability::Report.call(Eikogram::Emf.parse_file(path), target: target)
-        json ? puts(JSON.generate(report.to_h)) : print_lossiness_table(report)
+        report = Eikogram::Emf::Lossiness.report(Eikogram::Emf.parse_file(path), target: target)
+        json ? puts(report.to_json) : print_lossiness_table(report)
       rescue Eikogram::Emf::Error, SystemCallError => e
         warn "eikogram-emf: #{e.message}"
         exit 1
