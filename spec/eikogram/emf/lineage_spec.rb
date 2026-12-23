@@ -145,6 +145,11 @@ RSpec.describe "emf-rs lineage manifest" do
     it "documents every lane and its lineage in the README Native lineage section" do
       readme = File.read(File.join(root, "README.adoc"))
       expect(readme).to include("emf-rs/LINEAGE.yml")
+      intro = readme[/\A.*?\n\n(.*?)\n\n/m, 1]
+      status_bullet = readme[/^\* \*\*Native backend\*\*:.*?(?=^\* |^$)/m]
+      [intro, status_bullet].each do |claim|
+        expect(claim).to include("<<Native lineage>>")
+      end
       section = readme[/^==== Native lineage\n(.*?)(?=^==+ |\z)/m, 1]
       expect(section).not_to be_nil
       expect(section).to include("emf-rs/LINEAGE.yml", manifest["sync_direction"])
