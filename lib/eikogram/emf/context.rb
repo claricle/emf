@@ -40,6 +40,12 @@ module Eikogram
         @guard.synchronize { @memos[name] = value }
       end
 
+      # Forgets the memoized value `name` of this Ractor, so the next `memo`
+      # call builds it again.
+      def forget(name)
+        @guard.synchronize { @memos.delete(name) }
+      end
+
       # A cache of this Ractor keyed by value, for a registry that grows at
       # runtime (one entry per name).
       def cache(name)
