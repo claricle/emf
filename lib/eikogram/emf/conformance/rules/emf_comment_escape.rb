@@ -66,13 +66,16 @@ module Eikogram
           "emf.opaque.colorspace_fields" => ["MS-WMF 2.2.2.11", :colorspace_fields, :error, nil]
         }.freeze
 
-        CACHE = ObjectSpace::WeakMap.new
-
         module_function
 
+        # The findings of one metafile, grouped by rule id; computed once and
+        # shared by all rules of the run.
+        # CONTEXT: per Ractor — the map is keyed by the metafile's context and
+        # grows while the gem runs.
         def findings(context, id)
+          cache = Eikogram::Emf.context.memo(:conformance_comment_escape_findings) { ObjectSpace::WeakMap.new }
           # The WeakMap holds its values weakly: keep a strong reference until the lookup is done.
-          grouped = CACHE[context] || (CACHE[context] = analyze(context))
+          grouped = cache[context] || (cache[context] = analyze(context))
           grouped.fetch(id, [])
         end
 

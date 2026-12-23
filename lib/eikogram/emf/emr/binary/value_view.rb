@@ -37,22 +37,27 @@ module Eikogram
           BINDATA_WRITER = BinData::Base.instance_method(:to_binary_s)
           private_constant :BINDATA_WRITER
 
-          @views = {}.compare_by_identity
           # Marks every value class, whichever base class it is built on.
           module Value; end
 
-          @value_classes = {}.compare_by_identity
-          @lock = Mutex.new
-
           class << self
             # The view of a wire class, or nil when the class has none.
+            #
+            # CONTEXT: the views are per Ractor. Each Ractor proves and
+            # generates its own, and the generated classes belong to the Ractor
+            # that built them.
             def for_class(wire_class)
-              @views.fetch(wire_class) { @lock.synchronize { @views[wire_class] = build(wire_class) } }
+              views = Eikogram::Emf.context.identity_cache(:value_view)
+              views.fetch(wire_class) do
+                Eikogram::Emf.context.lock(:value_view_build).synchronize { views[wire_class] = build(wire_class) }
+              end
             end
 
             # The shared value class of a BinData struct class with these members.
+            # CONTEXT: per Ractor, like the views it is made for.
             def value_class(struct_class, members)
-              @value_classes[struct_class] ||= define_value_class(members).tap do |klass|
+              classes = Eikogram::Emf.context.identity_cache(:value_view_class)
+              classes[struct_class] ||= define_value_class(members).tap do |klass|
                 name = struct_class.name&.split("::")&.last
                 Values.const_set(name, klass) if name&.match?(/\A[A-Z]\w*\z/) && !Values.const_defined?(name, false)
               end

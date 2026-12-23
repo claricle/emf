@@ -81,19 +81,24 @@ module Eikogram
 
         module_function
 
+        # The record class of every typed EMF+ record type, by type.
+        # GLOBAL READ-ONLY: the table is data, so it is built once, deep-frozen
+        # and shared with every Ractor.
         def registry
-          @registry ||= [
-            Header, EndOfFile, Comment, GetDC, Object,
-            Clear, DrawRects, DrawLines, DrawEllipse, DrawPie, DrawArc, DrawPath, DrawClosedCurve, DrawCurve, DrawBeziers,
-            FillRects, FillPolygon, FillEllipse, FillPie, FillRegion, FillPath, FillClosedCurve,
-            SetRenderingOrigin, SetAntiAliasMode, SetTextRenderingHint, SetTextContrast, SetInterpolationMode,
-            SetPixelOffsetMode, SetCompositingMode, SetCompositingQuality, Save, Restore, BeginContainer,
-            BeginContainerNoParams, EndContainer, SetTSGraphics,
-            ResetClip, OffsetClip, SetClipRect, SetClipPath, SetClipRegion, SetTSClip,
-            SetWorldTransform, ResetWorldTransform, MultiplyWorldTransform, TranslateWorldTransform,
-            ScaleWorldTransform, RotateWorldTransform, SetPageTransform,
-            DrawString, DrawDriverString, DrawImage, DrawImagePoints, SerializableObject
-          ].to_h { |klass| [klass::TYPE, klass] }.freeze
+          Eikogram::Emf.read_only(self, :REGISTRY) do
+            [
+              Header, EndOfFile, Comment, GetDC, Object,
+              Clear, DrawRects, DrawLines, DrawEllipse, DrawPie, DrawArc, DrawPath, DrawClosedCurve, DrawCurve, DrawBeziers,
+              FillRects, FillPolygon, FillEllipse, FillPie, FillRegion, FillPath, FillClosedCurve,
+              SetRenderingOrigin, SetAntiAliasMode, SetTextRenderingHint, SetTextContrast, SetInterpolationMode,
+              SetPixelOffsetMode, SetCompositingMode, SetCompositingQuality, Save, Restore, BeginContainer,
+              BeginContainerNoParams, EndContainer, SetTSGraphics,
+              ResetClip, OffsetClip, SetClipRect, SetClipPath, SetClipRegion, SetTSClip,
+              SetWorldTransform, ResetWorldTransform, MultiplyWorldTransform, TranslateWorldTransform,
+              ScaleWorldTransform, RotateWorldTransform, SetPageTransform,
+              DrawString, DrawDriverString, DrawImage, DrawImagePoints, SerializableObject
+            ].to_h { |klass| [klass::TYPE, klass] }
+          end
         end
 
         def decode(frame)
