@@ -28,6 +28,7 @@ module Eikogram
     autoload :TextInventory, "eikogram/emf/text_inventory"
     autoload :ColorContext, "eikogram/emf/color_context"
     autoload :Coverage, "eikogram/emf/coverage"
+    autoload :Lossiness, "eikogram/emf/lossiness"
 
     # The Ractor that loaded the gem: the only one allowed to publish global
     # read-only content (see .read_only).
