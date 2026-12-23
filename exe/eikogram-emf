@@ -117,12 +117,12 @@ module Eikogram
         target, json = lossiness_options(argv)
         path = parse_path(argv)
         begin
-          report = Eikogram::Emf::Capability::Report.call(Eikogram::Emf.parse_file(path), target: target)
+          report = Eikogram::Emf::Lossiness.report(Eikogram::Emf.parse_file(path), target: target)
         rescue Eikogram::Emf::Error, SystemCallError => e
           warn "eikogram-emf: #{e.class}: #{e.message}"
           exit 1
         end
-        puts json ? JSON.generate(report.to_h) : lossiness_text(report)
+        puts json ? report.to_json : lossiness_text(report)
       end
 
       def lossiness_options(argv)
