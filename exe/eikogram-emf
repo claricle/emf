@@ -25,6 +25,7 @@ module Eikogram
         when "dump" then dump(argv)
         when "validate" then validate(argv)
         when "stats" then stats(argv)
+        when "fonts" then fonts(argv)
         when "round-trip" then round_trip(argv)
         when "lossiness" then lossiness(argv)
         when "help", "-h", "--help", nil then print_help
@@ -100,6 +101,13 @@ module Eikogram
         puts s
       end
 
+      def fonts(argv)
+        json = argv.delete("--json")
+        path = parse_path(argv)
+        inventory = Eikogram::Emf::Visitors::Fonts.new.visit_all(Eikogram::Emf.parse_file(path))
+        puts json ? JSON.generate(inventory.to_h) : inventory
+      end
+
       def round_trip(argv)
         path = parse_path(argv)
         original = File.binread(path)
@@ -167,6 +175,7 @@ module Eikogram
             eikogram-emf dump FILE                Print a record-by-record dump
             eikogram-emf validate FILE            Parse and report errors (exit 0 ok, 1 invalid)
             eikogram-emf stats FILE               Print record-type histogram
+            eikogram-emf fonts FILE [--json]      List fonts with where each is created and used
             eikogram-emf round-trip FILE [--out]  Serialize after parse, compare or write
             eikogram-emf lossiness FILE --target svg|raster [--json]
                                                   Report what converting to the target loses
