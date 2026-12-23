@@ -24,20 +24,14 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
 
   # WMF has no canonical mode; its serializer is exercised as-is.
   def serialize_canonical(model)
-    if model.format == :wmf
-      Eikogram::Emf::Wmf::Serializer.call(model)
-    else
-      Eikogram::Emf::Emr::Serializer.call(model, canonical: true)
-    end
+    model.format == :wmf ? Eikogram::Emf::Wmf::Serializer.call(model) : Eikogram::Emf::Emr::Serializer.call(model, canonical: true)
   end
 
   # An Eikogram::Emf::Error from the hostile input itself (parse, report, first serialize)
   # is a rejection; anything the canonical output does afterwards must succeed.
   def canonical_bytes_of(bytes)
     model = Eikogram::Emf.parse(bytes)
-    Eikogram::Emf::Capability::TARGETS.each do |target|
-      Eikogram::Emf::Capability::Report.call(model, target: target).to_h
-    end
+    Eikogram::Emf::Capability::TARGETS.each { |target| Eikogram::Emf::Capability::Report.call(model, target: target).to_h }
     serialize_canonical(model)
   rescue Eikogram::Emf::Error
     nil
@@ -83,7 +77,7 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
       expect(observe(seed_bytes)).to include("result" => "exception", "class" => "Eikogram::Emf::ParseError")
     end
 
-    it "records an exception when the report raises a non-Emf error" do
+    it "records an exception when the report raises a non-Eikogram::Emf error" do
       allow(Eikogram::Emf::Capability::Report).to receive(:call).and_raise(StandardError, "boom")
       expect(observe(seed_bytes)).to include("result" => "exception", "class" => "StandardError")
     end
@@ -112,8 +106,7 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
       fixture = fixtures[index % fixtures.length]
 
       it "reports and canonically serializes #{family}/#{File.basename(fixture)} #{operation} seed=#{seed}" do
-        mutator = Eikogram::Emf::SpecSupport::ByteMutator.new(File.binread(fixture),
-                                                              format: family == "wmf" ? :wmf : :emf)
+        mutator = Eikogram::Emf::SpecSupport::ByteMutator.new(File.binread(fixture), format: family == "wmf" ? :wmf : :emf)
         bytes = mutator.mutate(seed: seed, operation: operation)
         outcome, observation = capped_observation(bytes)
         expect([[:ok, "stable"], [:ok, "rejected"]]).to include([outcome, observation["result"]]),
