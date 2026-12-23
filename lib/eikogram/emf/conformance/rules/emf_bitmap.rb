@@ -68,14 +68,16 @@ module Eikogram
           "emf.bitmap.positive_extent" => ["MS-EMF 2.3.1.4", :positive_extent, :error, nil]
         }.freeze
 
-        # Findings of one metafile, grouped by rule id; computed once and shared by all rules.
-        CACHE = ObjectSpace::WeakMap.new
-
         module_function
 
+        # The findings of one metafile, grouped by rule id; computed once and
+        # shared by all rules of the run.
+        # CONTEXT: per Ractor — the map is keyed by the metafile's context and
+        # grows while the gem runs.
         def findings(context, id)
+          cache = Eikogram::Emf.context.memo(:conformance_bitmap_findings) { ObjectSpace::WeakMap.new }
           # The WeakMap holds its values weakly: keep a strong reference until the lookup is done.
-          grouped = CACHE[context] || (CACHE[context] = analyze(context))
+          grouped = cache[context] || (cache[context] = analyze(context))
           grouped.fetch(id, [])
         end
 
