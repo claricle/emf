@@ -1,0 +1,111 @@
+= Fixture corpus
+
+`spec/fixtures/` is the byte-comparison corpus for this gem and for consumers that pin a
+revision of this repository (eikogram-emfsvg reads it through `EMF_FIXTURE_ROOT`).
+`manifest.json` records every `.emf` and `.wmf` file below this directory: path, SHA-256,
+size, expected and detected format, and the Ruby parser's outcome. Regenerate it after any
+fixture change and review the diff:
+
+[source,bash]
+----
+EMF_MANIFEST_RSS_LIMIT_MB=2048 bundle exec ruby script/fixture_manifest
+bundle exec ruby script/fixture_manifest --check
+----
+
+`spec/support/fixture_manifest.rb` pins the per-directory counts, so adding or removing a
+fixture also changes `EXPECTED_COUNTS` and `spec/scripts/fixture_manifest_spec.rb`.
+
+[cols="1,1,3",options="header"]
+|===
+|Directory |Files |Provenance
+|`emf/` |186 |EMF test files from various sources (Microsoft test vectors, community-contributed cases).
+|`emf-ea/` |21 |Sparx Enterprise Architect exports.
+|`simple/` |1 |`image1.emf`, a small sample.
+|`emf-corrupted/` |21 |Damaged captures; see `emf-corrupted/README.md`.
+|`wmf/` |2 |Synthetic WMF samples (`provenance: synthetic` in the manifest).
+|`emf-color-text/` |10 |Synthetic colour- and text-critical EMFs, packed by `emf-color-text/generate.rb` (`provenance: synthetic`).
+|===
+
+== Colour- and text-critical EMFs (`emf-color-text/`)
+
+The captured corpus has few cases aimed at colour handling or text layout. These ten files
+each target one feature a renderer can get visibly wrong. They are plain EMF: no EMF+
+comments, so the EMF+ fixture set is unchanged.
+
+=== Provenance
+
+Every byte comes from `emf-color-text/generate.rb`, which packs MS-EMF record layouts
+directly. It uses no parser, renderer or external tool, so the files depend only on that
+script. `spec/emf/color_text_corpus_spec.rb` fails if a committed file differs from the
+generator's output, if a file does not parse cleanly or round-trip, or if a case loses the
+record it targets. To change a case, edit the generator, then rewrite the files and the
+manifest:
+
+[source,bash]
+----
+ruby spec/fixtures/emf-color-text/generate.rb          # rewrite the .emf files
+ruby spec/fixtures/emf-color-text/generate.rb --check  # verify the committed bytes
+----
+
+All cases share one frame: 400 x 300 logical units in `MM_TEXT` on a reference device of
+1024 x 768 px and 320 x 240 mm. Each header's description is
+`claricle emf colour/text corpus` followed by the case name.
+
+=== Cases and digests
+
+[cols="2,1,4,5",options="header"]
+|===
+|File |Bytes |SHA-256 |What it exercises
+|`alpha-blend.emf` |1500 |`2f0dbbe9564a1b04e2ccd9a7704489cd3fee586fda09c79a7ef25b7f736567f5`
+|`EMR_ALPHABLEND`: a 16 x 16, 32 bpp source with premultiplied per-pixel alpha (`AC_SRC_ALPHA`) and constant alpha 0x80, over an opaque blue band.
+|`dib-pattern-brush.emf` |580 |`5add6b859caccd380b05d67e999b469aa31f75512aa07fd42f9c52ef1af8279a`
+|`EMR_CREATEDIBPATTERNBRUSHPT`: an 8 x 8, 24 bpp, four-colour tile (`DIB_RGB_COLORS`).
+|`font-face-weight.emf` |4692 |`aa0ca6c31ac7372be3514226798bace258afcb30446020e1d4e9b74978688217`
+|`EMR_EXTCREATEFONTINDIRECTW` and `EMR_EXTTEXTOUTW`: Arial, Times New Roman, Courier New, Verdana and Georgia at weights 100 to 900, upright and italic.
+|`gradient-rect.emf` |420 |`aed5f40af2a516a204435a846370e793cd44e6d86bc1072b1bfc658e58232096`
+|`EMR_GRADIENTFILL` in `GRADIENT_FILL_RECT_H` and `GRADIENT_FILL_RECT_V`, red to blue. Index objects are padded to 12 bytes, as MS-EMF sizes them.
+|`gradient-triangle.emf` |392 |`8cc39464bb6e819be6db6389d3087209b015bce0243e8cb1aca12bf83e372d33`
+|`EMR_GRADIENTFILL` in `GRADIENT_FILL_TRIANGLE`: two triangles over four red, green, blue and yellow vertices.
+|`mono-pattern-brush.emf` |500 |`b9f6def1890b3ca7f27c9b60d0b6587c0605febca3689dcbc41849b7f27f0e0e`
+|`EMR_CREATEMONOBRUSH`: one 1 bpp 8 x 8 brush painted under two text/background colour pairs with `OPAQUE` background mode.
+|`palette.emf` |956 |`0f506f1449c006f62f0d6eb04070d675b0a9b857caa6af0dc43aef473452d18b`
+|`EMR_CREATEPALETTE`, `EMR_SELECTPALETTE` and `EMR_REALIZEPALETTE`, then brushes coloured by `PALETTEINDEX` (0x01) and `PALETTERGB` (0x02) COLORREFs. Entry bytes are in Windows `PALETTEENTRY` order (red, green, blue, flags), the order GDI writes and the real `emf/test-164.emf` palette uses, not the Reserved, Blue, Green, Red field order drawn in MS-EMF 2.2.18. The gem's `Eikogram::Emf::Binary::Types::PaletteEntry` currently reads them as (flags, red, green, blue), so its decoded palette colours for this case are wrong until that reader is fixed.
+|`text-align.emf` |2624 |`d87064b7bf8dfd01c99cd5706a927ab94524b1b0b4cdf040ae0e2bb04b3bf68a`
+|`EMR_SETTEXTALIGN`: left, centre and right by top, baseline and bottom, each at a red cross marking the anchor, then `TA_UPDATECP` from a `MoveTo`.
+|`text-cjk-emoji.emf` |2208 |`a4863507c6171becdd36dee8afd068e5651e93745ea655858e90703993b43332`
+|Han and kana (MS Gothic, charset 128), simplified Chinese (SimSun, 134), Hangul (Malgun Gothic, 129) and astral emoji as surrogate pairs (Segoe UI Emoji), one Dx entry per UTF-16 code unit.
+|`text-glyph-index.emf` |956 |`197597c1baa82190698a0f09fc4a8091058733cd884d54b3a7b04642c9309286`
+|`ETO_GLYPH_INDEX` output: glyph indices 42, 79, 92, 83, 75 in Arial, plain and with `ETO_CLIPPED` to an `EmrText` rectangle that ends partway through the third glyph, above the same word written as Unicode.
+|===
+
+The text cases name fonts that are not redistributable, and some may be missing on the
+rendering host. `text-glyph-index.emf` in particular depends on the font's glyph order. The
+indices are the ones Arial 5.x is expected to give for "Glyph", but a different Arial build
+or a fallback font maps them to other glyphs. Treat any reference rendering of the text
+cases as tied to the fonts that were present when it was made.
+
+=== libemf2svg references (pending)
+
+This directory has no reference SVGs yet. None of the ten cases has a libemf2svg
+reference, so nothing here can be byte-compared against C output until a follow-up adds
+them. They were left out because the pinned C build could not be fetched in the
+environment that authored these EMFs. `spec/emf/color_text_corpus_spec.rb` fails if a
+`.svg` appears without a matching `.emf`, or if only some cases get one.
+
+When the follow-up adds them, each reference goes next to its EMF as `<name>.svg`. The
+`**/*.{emf,wmf}` inventory glob does not match `.svg`, so references do not change the
+fixture counts. Generate them with the pinned libemf2svg wrapper that eikogram-emfsvg
+qualifies. That is `claricle/libemf2svg` at `ca88c51f2f86e4a885b6aa5280ce3e7419cb73e5`,
+built as described in eikogram-emfsvg `spec/fixtures/README.adoc` ("Qualified C reference"),
+with `generatorOptions{nameSpace=NULL, verbose=0, emfplus=1, svgDelimiter=1, imgWidth=0,
+imgHeight=0}`:
+
+[source,bash]
+----
+for emf in spec/fixtures/emf-color-text/*.emf; do
+  DYLD_LIBRARY_PATH="$EMF2SVG_REF_LIB_DIR" "$EMF2SVG_REF_PATH" "$emf" "${emf%.emf}.svg"
+done
+----
+
+When committing the references, record here the wrapper's `emf2svg_ref` SHA-256 and the
+font files the text cases resolved to.
