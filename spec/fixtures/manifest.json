@@ -10,17 +10,108 @@
   "backend": {
     "name": "ruby",
     "ruby_version": "3.4.8",
-    "bindata_version": "2.5.1",
-    "parser_source_sha256": "116efa7477dba266e7ab396afb92c682771c5764bd5e41abb8077907cf3718d5"
+    "bindata_version": "3.0.1",
+    "parser_source_sha256": "ad962099c2d0e34470b3f6bbbcebae5ff9d7841493293db5350ec75e15f49160"
   },
   "counts": {
     "emf": 186,
+    "emf-color-text": 10,
     "emf-corrupted": 21,
     "emf-ea": 21,
     "simple": 1,
     "wmf": 2
   },
   "fixtures": [
+    {
+      "path": "spec/fixtures/emf-color-text/alpha-blend.emf",
+      "sha256": "2f0dbbe9564a1b04e2ccd9a7704489cd3fee586fda09c79a7ef25b7f736567f5",
+      "size_bytes": 1500,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/dib-pattern-brush.emf",
+      "sha256": "5add6b859caccd380b05d67e999b469aa31f75512aa07fd42f9c52ef1af8279a",
+      "size_bytes": 580,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/font-face-weight.emf",
+      "sha256": "aa0ca6c31ac7372be3514226798bace258afcb30446020e1d4e9b74978688217",
+      "size_bytes": 4692,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/gradient-rect.emf",
+      "sha256": "aed5f40af2a516a204435a846370e793cd44e6d86bc1072b1bfc658e58232096",
+      "size_bytes": 420,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/gradient-triangle.emf",
+      "sha256": "8cc39464bb6e819be6db6389d3087209b015bce0243e8cb1aca12bf83e372d33",
+      "size_bytes": 392,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/mono-pattern-brush.emf",
+      "sha256": "b9f6def1890b3ca7f27c9b60d0b6587c0605febca3689dcbc41849b7f27f0e0e",
+      "size_bytes": 500,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/palette.emf",
+      "sha256": "0f506f1449c006f62f0d6eb04070d675b0a9b857caa6af0dc43aef473452d18b",
+      "size_bytes": 956,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/text-align.emf",
+      "sha256": "d87064b7bf8dfd01c99cd5706a927ab94524b1b0b4cdf040ae0e2bb04b3bf68a",
+      "size_bytes": 2624,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/text-cjk-emoji.emf",
+      "sha256": "a4863507c6171becdd36dee8afd068e5651e93745ea655858e90703993b43332",
+      "size_bytes": 2208,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
+    {
+      "path": "spec/fixtures/emf-color-text/text-glyph-index.emf",
+      "sha256": "197597c1baa82190698a0f09fc4a8091058733cd884d54b3a7b04642c9309286",
+      "size_bytes": 956,
+      "expected_format": "emf",
+      "provenance": "synthetic",
+      "detected_format": "emf",
+      "outcome": "parsed"
+    },
     {
       "path": "spec/fixtures/emf-corrupted/bad_corrupted_2014-12-02-215338.emf",
       "sha256": "88a0066eaa5b30b96137f69312963891154efc13ab0922b7073532aadc7b673a",

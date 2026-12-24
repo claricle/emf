@@ -28,7 +28,9 @@ Python runner resolves reports, artifacts, and corpus paths from its own locatio
 so it can be launched from any caller directory.
 
 `seeds.json` references all original 229 EMF files without duplicating them,
-plus two existing WMF fixtures and six project-authored synthetic boundaries.
+plus two existing WMF fixtures, six project-authored synthetic boundaries and
+the ten generated colour/text EMFs in `spec/fixtures/emf-color-text/` (kind
+`synthetic`, because the fixture manifest marks them synthetic).
 The validator checks hashes, eligibility and completeness before copying inputs.
 Synthetic malformed inputs may reject or recover; successful parses must satisfy
 the target's round-trip/lifecycle assertions. Embedded EMF+ is exercised from
