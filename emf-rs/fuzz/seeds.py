@@ -38,8 +38,13 @@ def validate(manifest):
             assert seed["sha256"] == originals[path]["sha256"]
             if "/wmf/" in path:
                 expected = "wmf"
+            elif "/emf-corrupted/" in path:
+                expected = "original-corrupt"
+            elif originals[path].get("provenance") == "synthetic":
+                # Project-generated EMF fixtures (e.g. spec/fixtures/emf-color-text/).
+                expected = "synthetic"
             else:
-                expected = "original-corrupt" if "/emf-corrupted/" in path else "original-valid"
+                expected = "original-valid"
             assert seed["kind"] == expected
     assert set(originals) <= seen, "original corpus seed missing"
     assert counts["original-valid"] == 208 and counts["original-corrupt"] == 21
