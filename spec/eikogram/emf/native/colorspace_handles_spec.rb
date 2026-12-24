@@ -36,7 +36,7 @@ RSpec.shared_examples "a color-space handle record" do
 
     expect(wire.ih_cs.to_i).to eq(field_values.first)
     expect(wire.body.to_s).to eq(body)
-    expect(wire.snapshot).to eq(i_type: type, n_size: record.bytesize, body: body)
+    expect([wire.i_type, wire.n_size, wire.body]).to eq([type, record.bytesize, body])
     expect(wire.to_binary_s).to eq(record)
 
     before = wire.to_binary_s
@@ -67,7 +67,7 @@ RSpec.shared_examples "a color-space handle record" do
       short_record = [type, 8 + short_body.bytesize].pack("V2") + short_body
       short_wire = klass.read(short_record)
       expect(short_wire.to_binary_s).to eq(short_record)
-      expect(short_wire.snapshot).to eq(i_type: type, n_size: short_record.bytesize, body: short_body)
+      expect([short_wire.i_type, short_wire.n_size, short_wire.body]).to eq([type, short_record.bytesize, short_body])
       expect { short_wire.ih_cs }.to raise_error(ArgumentError)
       expect { short_wire.ih_cs = 1 }.to raise_error(ArgumentError)
       expect(short_wire.to_binary_s).to eq(short_record)
@@ -78,7 +78,7 @@ RSpec.shared_examples "a color-space handle record" do
     input = header + record + following + eof + trailing
     parsed = Eikogram::Emf::Emr::Parser.call(input)
     wire = parsed.records.first.wire
-    expect(wire.snapshot).to eq(i_type: type, n_size: record.bytesize, body: body)
+    expect([wire.i_type, wire.n_size, wire.body]).to eq([type, record.bytesize, body])
     expect(Eikogram::Emf::Emr::Serializer.call(parsed)).to eq(input)
 
     replacement = [field_values.last].pack("V") + "new-tail".b

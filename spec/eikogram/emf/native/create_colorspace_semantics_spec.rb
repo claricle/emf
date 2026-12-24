@@ -63,7 +63,7 @@ RSpec.describe "EMR logical color space semantic fields" do
     cases.each do |entry|
       wire = entry[:klass].read(entry[:record])
       scalar_fields.each { |name, _offset, _format, value| expect(wire.public_send(name)).to eq(value) }
-      expect(wire.snapshot).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: entry[:body])
+      expect([wire.i_type, wire.n_size, wire.body]).to eq([entry[:type], entry[:record].bytesize, entry[:body]])
       expect(wire.endpoints_bytes).to eq(endpoints)
       expect(wire.filename_bytes).to eq(entry[:filename])
       [wire.endpoints_bytes, wire.filename_bytes].each do |returned|
@@ -113,7 +113,7 @@ RSpec.describe "EMR logical color space semantic fields" do
       expect(wire.to_binary_s).to eq(expected)
       wire.filename_bytes = "\xD8".b * entry[:filename].bytesize
       expected[80, entry[:filename].bytesize] = "\xD8".b * entry[:filename].bytesize
-      expect(wire.snapshot).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: expected.byteslice(8..))
+      expect([wire.i_type, wire.n_size, wire.body]).to eq([entry[:type], entry[:record].bytesize, expected.byteslice(8..)])
       expect(Eikogram::Emf::Emr::Serializer.call(parsed)).to eq(header + expected + following + eof + trailing)
       byte_fields.each do |name|
         length = wire.public_send(name).bytesize
@@ -169,7 +169,7 @@ RSpec.describe "EMR logical color space semantic fields" do
           expect { wire.public_send(name) }.to raise_error(ArgumentError)
           expect { wire.public_send("#{name}=", "") }.to raise_error(ArgumentError)
         end
-        expect(wire.snapshot).to eq(i_type: entry[:type], n_size: record.bytesize, body: body)
+        expect([wire.i_type, wire.n_size, wire.body]).to eq([entry[:type], record.bytesize, body])
         expect(wire.to_binary_s).to eq(record)
       end
     end
@@ -214,7 +214,7 @@ RSpec.describe "EMR logical color space semantic fields" do
         parsed = Eikogram::Emf.parse(entry[:input])
         wire = parsed.records.first.wire
         expect(wire).to be_a(entry[:klass])
-        expect(wire.snapshot).to eq(i_type: entry[:type], n_size: entry[:record].bytesize, body: entry[:body])
+        expect([wire.i_type, wire.n_size, wire.body]).to eq([entry[:type], entry[:record].bytesize, entry[:body]])
         scalar_fields.each do |name, _offset, _format, value|
           expect(wire.public_send(name)).to eq(value)
           wire.public_send("#{name}=", 42)
@@ -225,8 +225,8 @@ RSpec.describe "EMR logical color space semantic fields" do
         output = Eikogram::Emf.serialize(parsed)
         expect(output).to eq(header + expected + following + eof + trailing)
         reparsed = Eikogram::Emf.parse(output)
-        expected_snapshot = { i_type: entry[:type], n_size: entry[:record].bytesize, body: expected.byteslice(8..) }
-        expect(reparsed.records.first.wire.snapshot).to eq(expected_snapshot)
+        rewire = reparsed.records.first.wire
+        expect([rewire.i_type, rewire.n_size, rewire.body]).to eq([entry[:type], entry[:record].bytesize, expected.byteslice(8..)])
         expect(Eikogram::Emf.serialize(reparsed)).to eq(output)
       end
     end
@@ -246,7 +246,7 @@ RSpec.describe "EMR logical color space semantic fields" do
           ENV["EMF_BACKEND"] = backend
           parsed = Eikogram::Emf.parse(input)
           wire = parsed.records.first.wire
-          expect(wire.snapshot).to eq(i_type: entry[:type], n_size: record.bytesize, body: body)
+          expect([wire.i_type, wire.n_size, wire.body]).to eq([entry[:type], record.bytesize, body])
           if body.bytesize < entry[:fixed_size]
             expect { wire.filename_bytes }.to raise_error(ArgumentError)
           else
