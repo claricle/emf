@@ -9,4 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Updated the following local packages: eikopixel
+
+### Other
+
 - eikogram-emf / eikopixel-png / eikopixel-dib + eikopixel super-model (eikogram/eikogram-emf-ruby#123)
