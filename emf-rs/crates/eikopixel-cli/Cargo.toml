@@ -13,6 +13,6 @@ name = "eikopixel"
 path = "src/main.rs"
 
 [dependencies]
-eikopixel-dib = { path = "../eikopixel-dib", version = "0.1.1" }
-eikopixel-png = { path = "../eikopixel-png", version = "0.2.1" }
+eikopixel-dib = { path = "../eikopixel-dib", version = "0.2.0" }
+eikopixel-png = { path = "../eikopixel-png", version = "0.3.0" }
 serde_json = "1"

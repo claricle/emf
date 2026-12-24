@@ -5,7 +5,7 @@
 //! Fixtures were produced by `scripts/capture_dib_png_fixtures.rb`. The DIB
 //! half of the chain lives in `eikopixel-dib`'s capture parity test; together
 //! they compose through `eikopixel::Surface`.
-use eikopixel::{ColorType, FromSurface, ToSurface};
+use eikopixel::{ColorType, FromSurface, ToAnimation, ToNativeSurface, ToSurface};
 use eikopixel_png::{encode_rgba8, Png};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -259,4 +259,45 @@ fn png_model_projects_to_and_from_a_surface() {
     wrong.color_type = ColorType::Rgb8;
     let error = Png::from_surface(&wrong).expect_err("non-RGBA8 surfaces are reported");
     assert!(error.to_string().contains("RGBA-8"), "{error}");
+}
+
+#[test]
+fn png_fixtures_project_native_surfaces_and_no_animation() {
+    let dirs = fixture_dirs();
+    let mut checked = 0;
+    for dir in &dirs {
+        let png_path = dir.join("expected.png");
+        let png_path = if png_path.exists() {
+            png_path
+        } else {
+            dir.join("passthrough.bin")
+        };
+        if !png_path.exists() {
+            continue;
+        }
+        let bytes = fs::read(png_path).expect("png bytes");
+        let Ok(model) = Png::decode(&bytes) else {
+            continue;
+        };
+        let name = dir.file_name().unwrap().to_string_lossy().to_string();
+        let native = model
+            .to_native_surface()
+            .unwrap_or_else(|error| panic!("{name}: to_native_surface failed: {error}"));
+        let legacy = model.to_surface().expect("to_surface");
+        assert_eq!(native.width, legacy.width, "{name}");
+        assert_eq!(native.height, legacy.height, "{name}");
+        assert_eq!(
+            native.rgba8_pixels().expect("fixtures are RGBA-8"),
+            legacy.rgba8_pixels().expect("rgba8"),
+            "{name}: native and RGBA-8 projections diverge"
+        );
+        assert_eq!(native.icc_profile, None, "{name}: unexpected ICC profile");
+        let animation = model
+            .to_animation()
+            .unwrap_or_else(|error| panic!("{name}: to_animation failed: {error}"));
+        assert_eq!(animation, None, "{name}: unexpected animation framing");
+        checked += 1;
+    }
+    assert!(checked > 0, "no fixtures checked");
+    println!("native surface and animation projection on {checked} fixtures");
 }

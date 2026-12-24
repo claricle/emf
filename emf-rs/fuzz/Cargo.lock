@@ -49,18 +49,18 @@ dependencies = [
 
 [[package]]
 name = "eikopixel"
-version = "0.1.1"
+version = "0.2.0"
 
 [[package]]
 name = "eikopixel-dib"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "eikopixel",
 ]
 
 [[package]]
 name = "eikopixel-png"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "eikopixel",
  "libz-sys",
