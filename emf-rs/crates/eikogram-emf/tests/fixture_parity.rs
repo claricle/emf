@@ -1,8 +1,9 @@
 //! Standalone unchanged-byte parity for the manifest's 208 valid EMF fixtures.
 //!
 //! The saved Ruby observations are provenance, not a runtime dependency or typed
-//! model oracle. All 231 files have inventory/integrity checks; the corrupted
-//! and WMF cohorts do not enter valid EMF acceptance. Typed decoding/edit parity
+//! model oracle. All 241 files have inventory/integrity checks; the corrupted,
+//! WMF and synthetic colour/text cohorts do not enter the 208-file valid EMF
+//! acceptance, which stays pinned to the original corpus. Typed decoding/edit parity
 //! and malformed-input compatibility remain covered by their dedicated targets.
 
 #[path = "support/sha256.rs"]
@@ -14,8 +15,9 @@ use std::path::{Path, PathBuf};
 
 const INDEX: &str = include_str!("support/fixture_manifest.tsv");
 const MANIFEST: &[u8] = include_bytes!("../../../../spec/fixtures/manifest.json");
-const EXPECTED_COUNTS: [(&str, usize); 5] = [
+const EXPECTED_COUNTS: [(&str, usize); 6] = [
     ("emf", 186),
+    ("emf-color-text", 10),
     ("emf-corrupted", 21),
     ("emf-ea", 21),
     ("simple", 1),
@@ -142,7 +144,7 @@ fn checked_bytes(root: &Path, fixture: &Fixture<'_>) -> Vec<u8> {
 }
 
 #[test]
-fn manifest_covers_all_231_fixture_paths_and_bytes() {
+fn manifest_covers_all_241_fixture_paths_and_bytes() {
     let root = repository();
     let fixtures = inventory();
     let mut actual = BTreeSet::new();
