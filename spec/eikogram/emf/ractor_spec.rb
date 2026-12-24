@@ -3,6 +3,7 @@
 require "spec_helper"
 require "eikogram/emf/capability"
 require "eikogram/emf/native/emf_plus_stream"
+require "eikogram/emf/native/magnus_loader"
 
 # The context architecture: GLOBAL READ-ONLY content is built once, deep-frozen
 # and shared with every Ractor; CONTEXT state is per Ractor and never shared.
@@ -146,6 +147,94 @@ RSpec.describe "Eikogram::Emf context Ractor safety" do
       expect(stateful.call(Eikogram::Emf::Conformance::BitmapRules)).to be_zero
       expect(stateful.call(Eikogram::Emf::Conformance::TextRules)).to be_zero
       expect(stateful.call(Eikogram::Emf::Conformance::CommentEscapeRules)).to be_zero
+    end
+  end
+
+  # The extension declares itself Ractor-safe (rb_ext_ractor_safe), so a worker
+  # Ractor reaches the framing core directly instead of answering "unsafe
+  # method". Its one piece of process-wide state is the document registry, and
+  # every access to it runs under the registry lock, so workers serialize on it
+  # exactly as threads do. `Engine.available?` alone does not prove any of this:
+  # its result is published from the main Ractor, so the worker never calls the
+  # extension on that path.
+  describe "the native engine in a worker Ractor" do
+    before do
+      skip "the magnus engine is not compiled (rake compile)" unless Eikogram::Emf::Native::Engine.available?
+    end
+
+    let(:emf_bytes) { Eikogram::Emf::SpecSupport::FixturePath.read_fixture("simple", "image1.emf") }
+    let(:wmf_bytes) { Eikogram::Emf::SpecSupport::FixturePath.read_fixture("wmf", "placeable-line.wmf") }
+
+    it "parses an EMF document, reads it back and releases it" do
+      parsed = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        engine = Eikogram::Emf::Native::Engine.resolve
+        status, document, = engine.parse_document(bytes)
+        snapshot_status, snapshot, = engine.document_snapshot_v3(document)
+        read = [status, engine.document_kind(document), engine.record_count(document),
+                snapshot_status, snapshot.bytesize]
+        engine.document_free(document)
+        read
+      end)
+
+      expect(parsed.first(4)).to eq([0, 1, 3538, 0])
+      expect(parsed.last).to be_positive
+    end
+
+    it "parses a WMF document in a worker Ractor" do
+      parsed = ractor_result(Ractor.new(wmf_bytes) do |bytes|
+        engine = Eikogram::Emf::Native::Engine.resolve
+        status, document, = engine.wmf_parse_document(bytes)
+        snapshot_status, snapshot, = engine.wmf_snapshot(document)
+        read = [status, engine.document_kind(document), snapshot_status, snapshot.bytesize]
+        engine.document_free(document)
+        read
+      end)
+
+      expect(parsed.first(3)).to eq([0, 2, 0])
+      expect(parsed.last).to be_positive
+    end
+
+    it "answers an unknown document id instead of reaching freed memory" do
+      unknown = ractor_result(Ractor.new do
+        engine = Eikogram::Emf::Native::Engine.resolve
+        engine.document_free(0)
+        begin
+          engine.record_count(0)
+          nil
+        rescue ArgumentError => e
+          e.message
+        end
+      end)
+
+      expect(unknown).to eq("unknown native document id 0")
+    end
+
+    it "runs the magnus loader lane in a worker Ractor" do
+      read = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        loader = Eikogram::Emf::Native::MagnusLoader.new(Eikogram::Emf::Native::Engine.resolve)
+        loader.document(bytes) do |document|
+          [loader.snapshot(document).bytesize, loader.record_bytes(document, 0).bytesize]
+        end
+      end)
+
+      expect(read.first).to be_positive
+      expect(read.last).to be_positive
+    end
+
+    it "serializes concurrent workers on the one document registry" do
+      workers = Array.new(4) do
+        Ractor.new(emf_bytes) do |bytes|
+          engine = Eikogram::Emf::Native::Engine.resolve
+          status, document, = engine.parse_document(bytes)
+          _, snapshot, = engine.document_snapshot_v3(document)
+          engine.document_free(document)
+          [status, snapshot.bytesize]
+        end
+      end
+      snapshots = workers.map { |worker| ractor_result(worker) }
+
+      expect(snapshots.map(&:first)).to all(eq(0))
+      expect(snapshots.map(&:last).uniq.size).to eq(1)
     end
   end
 end
