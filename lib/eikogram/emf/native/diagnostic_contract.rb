@@ -64,6 +64,10 @@ module Eikogram
         def recovered_diagnostics(offset, index, code)
           return [] if Hydrator::OPAQUE_BODY_TYPES.include?(code)
 
+          # The diagnostics of a record native could not decode are the Ruby
+          # parser's, and it reads BinData wires: a worker Ractor cannot read them.
+          Eikogram::Emf.require_main_ractor!("reading the diagnostics of a record the native lane could not decode")
+
           diagnostics = []
           Emr::Parser.read_record_at(@input, offset, [], diagnostics: diagnostics, record_index: index)
           diagnostics

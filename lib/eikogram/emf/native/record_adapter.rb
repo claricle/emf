@@ -26,6 +26,9 @@ module Eikogram
         end
 
         def parse(bytes)
+          # Every record is read with the Ruby backend's BinData readers, so this
+          # lane is the main Ractor's: a worker Ractor parses on the snapshot ABI.
+          Eikogram::Emf.require_main_ractor!("the record ABI lane")
           deferred = ResourceLimits.preflight(bytes, defer: true)
           case Detector.call(bytes)
           when :wmf_apm, :wmf_standard then Wmf::Parser.call(bytes)

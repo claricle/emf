@@ -26,7 +26,7 @@ module Eikogram
         EOF_BYTES = 6
         FONT_FIXED_BYTES = 18
         # function => [offset of StringLength, shortest record]
-        TEXT_COUNTS = { 0x21 => [6, 12], 0x32 => [10, 14] }.freeze
+        TEXT_COUNTS = Ractor.make_shareable({ 0x21 => [6, 12], 0x32 => [10, 14] })
         CLIP_OR_OPAQUE = 6
         RECTANGLE_BYTES = 8
         POLYGON = 0x24

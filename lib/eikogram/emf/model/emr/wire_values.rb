@@ -19,6 +19,10 @@ module Eikogram
           # rest from the bytes. An edit through `wire` is always reflected.
           # Equal on the Ruby and native backends.
           def values
+            # A view is proved against BinData when it is built, and a record
+            # without one is read through its wire: both need the main Ractor.
+            Eikogram::Emf.require_main_ractor!("a record's field values")
+
             view = Eikogram::Emf::Emr::Binary::ValueView.for_class(@wire ? @wire.class : @wire_source.wire_class)
             return unless view
 

@@ -237,4 +237,168 @@ RSpec.describe "Eikogram::Emf context Ractor safety" do
       expect(snapshots.map(&:last).uniq.size).to eq(1)
     end
   end
+
+  # The parse path (issue #183). A worker Ractor parses on the magnus lane:
+  # framing, the header, diagnostics and the record bytes are plain Ruby over the
+  # snapshot, and the tables they read are GLOBAL READ-ONLY (shareable). What a
+  # worker cannot do is build a BinData wire or reach Fiddle — bindata memoises
+  # class-level state, reads a class variable on every instantiation and mutates
+  # its class-level DSL parser on the way, and Fiddle's dlopen is Ractor-unsafe —
+  # so the pure-Ruby backend, the record ABI lane, the Fiddle lane, EMF
+  # serialization (whose header is written from a wire), a record's wire and its
+  # field values answer Eikogram::Emf::MainRactorRequiredError there instead of
+  # an error out of bindata's or Fiddle's internals.
+  describe "the parse path in a worker Ractor" do
+    let(:emf_bytes) { Eikogram::Emf::SpecSupport::FixturePath.read_fixture("simple", "image1.emf") }
+    let(:font_bytes) { Eikogram::Emf::SpecSupport::FixturePath.read_fixture("emf-color-text", "font-face-weight.emf") }
+    let(:wmf_bytes) { Eikogram::Emf::SpecSupport::FixturePath.read_fixture("wmf", "placeable-line.wmf") }
+
+    # A worker Ractor on Ruby < 3.4 cannot load a file, and the lane's files load
+    # lazily, so the main Ractor parses and serializes each fixture first: that
+    # is the whole recipe for those versions (on 3.4+ a cold worker loads them
+    # itself).
+    before(:all) do
+      Eikogram::Emf::MainRactorRequiredError.name
+      next unless Eikogram::Emf::Native::Engine.available?
+
+      %w[simple/image1.emf emf-color-text/font-face-weight.emf wmf/placeable-line.wmf].each do |path|
+        metafile = Eikogram::Emf.parse(Eikogram::Emf::SpecSupport::FixturePath.read_fixture(*path.split("/")))
+        Eikogram::Emf.serialize(metafile)
+      end
+    end
+
+    # The magnus extension is the one lane a worker can parse on: the Fiddle lane
+    # dlopen()s its library, and Fiddle is not Ractor-safe.
+    def skip_unless_worker_lane!
+      return if Eikogram::Emf::Native::Engine.available?
+
+      skip "the magnus engine is not compiled (rake compile), and no other lane parses in a worker Ractor"
+    end
+
+    it "parses an EMF document, framing the records the main Ractor frames" do
+      skip_unless_worker_lane!
+
+      worker = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        metafile = Eikogram::Emf.parse(bytes)
+        [metafile.format, metafile.errors.size, metafile.records.map(&:type_id), metafile.records.map(&:to_binary_s)]
+      end)
+      metafile = Eikogram::Emf.parse(emf_bytes)
+
+      expect(worker.first(2)).to eq([metafile.format, 0])
+      expect(worker[2]).to eq(metafile.records.map(&:type_id))
+      expect(worker.last).to eq(metafile.records.map(&:to_binary_s))
+    end
+
+    it "answers the format and parses a file from a path" do
+      skip_unless_worker_lane!
+
+      path = Eikogram::Emf::SpecSupport::FixturePath.fixture("wmf", "placeable-line.wmf")
+      answered = ractor_result(Ractor.new(path) do |file|
+        [Eikogram::Emf.detect_format(File.binread(file)), Eikogram::Emf.parse_file(file).records.size]
+      end)
+
+      expect(answered).to eq([:wmf, 4])
+    end
+
+    it "parses and serializes a WMF document" do
+      skip_unless_worker_lane!
+
+      round_trip = ractor_result(Ractor.new(wmf_bytes) do |bytes|
+        metafile = Eikogram::Emf.parse(bytes)
+        [metafile.format, metafile.records.size, Eikogram::Emf.serialize(metafile) == bytes]
+      end)
+
+      expect(round_trip).to eq([:wmf, 4, true])
+    end
+
+    # Snapshot family 90 (EMR_CREATEFONTINDIRECTW) is the one family whose wire
+    # the native lane used to build at parse time: a BinData font inside a
+    # BinData record. It answers its decoded fields as a FontWire now, so a
+    # document with fonts frames in a worker like any other.
+    it "frames the font records without building their wires" do
+      skip_unless_worker_lane!
+
+      fonts = ractor_result(Ractor.new(font_bytes) do |bytes|
+        metafile = Eikogram::Emf.parse(bytes)
+        metafile.records.select { |record| record.type_id == 82 }.map do |record|
+          [record.wire_class.name, record.to_binary_s.bytesize]
+        end
+      end)
+      main = Eikogram::Emf.parse(font_bytes).records.select { |record| record.type_id == 82 }
+
+      expect(fonts.size).to eq(8)
+      expect(fonts.map(&:first).uniq).to eq(["Eikogram::Emf::Emr::Binary::Records::CreateFontIndirectW"])
+      expect(fonts.map(&:last)).to eq(main.map { |record| record.to_binary_s.bytesize })
+    end
+
+    it "refuses the pure-Ruby parser instead of raising out of bindata" do
+      previous = ENV.fetch("EMF_BACKEND", nil)
+      ENV["EMF_BACKEND"] = "ruby"
+      refused = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        Eikogram::Emf.parse(bytes)
+        nil
+      rescue Eikogram::Emf::MainRactorRequiredError => e
+        [e.class.name, e.message]
+      end)
+
+      expect(refused.first).to eq("Eikogram::Emf::MainRactorRequiredError")
+      expect(refused.last).to include("the pure-Ruby parser runs only in the Ractor that loaded the gem")
+    ensure
+      previous ? ENV["EMF_BACKEND"] = previous : ENV.delete("EMF_BACKEND")
+    end
+
+    # EMF_NATIVE=0 switches the magnus lane off, so the Fiddle lane answers —
+    # installed or not, its answer in a worker is the same clear error, because
+    # Fiddle's dlopen and every call through the handle are Ractor-unsafe.
+    it "refuses the Fiddle lane instead of raising Ractor::UnsafeError" do
+      previous_backend = ENV.fetch("EMF_BACKEND", nil)
+      previous_native = ENV.fetch("EMF_NATIVE", nil)
+      ENV["EMF_BACKEND"] = "native"
+      ENV["EMF_NATIVE"] = "0"
+      refused = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        Eikogram::Emf.parse(bytes)
+        nil
+      rescue Eikogram::Emf::MainRactorRequiredError => e
+        [e.class.name, e.message]
+      end)
+
+      expect(refused.first).to eq("Eikogram::Emf::MainRactorRequiredError")
+      expect(refused.last).to include("the Fiddle lane runs only in the Ractor that loaded the gem")
+    ensure
+      previous_backend ? ENV["EMF_BACKEND"] = previous_backend : ENV.delete("EMF_BACKEND")
+      previous_native ? ENV["EMF_NATIVE"] = previous_native : ENV.delete("EMF_NATIVE")
+    end
+
+    it "refuses a record's wire and its field values" do
+      skip_unless_worker_lane!
+
+      answers = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        record = Eikogram::Emf.parse(bytes).records.first
+        %i[wire values].map do |ask|
+          record.public_send(ask)
+          nil
+        rescue Eikogram::Emf::MainRactorRequiredError => e
+          e.class.name
+        end
+      end)
+
+      expect(answers).to eq(%w[Eikogram::Emf::MainRactorRequiredError Eikogram::Emf::MainRactorRequiredError])
+    end
+
+    it "refuses EMF serialization, whose header is written from a wire" do
+      skip_unless_worker_lane!
+
+      answer = ractor_result(Ractor.new(emf_bytes) do |bytes|
+        metafile = Eikogram::Emf.parse(bytes)
+        begin
+          Eikogram::Emf.serialize(metafile)
+          nil
+        rescue Eikogram::Emf::MainRactorRequiredError => e
+          e.class.name
+        end
+      end)
+
+      expect(answer).to eq("Eikogram::Emf::MainRactorRequiredError")
+    end
+  end
 end

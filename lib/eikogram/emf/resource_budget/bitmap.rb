@@ -5,13 +5,13 @@ module Eikogram
     class ResourceBudget
       # Mirror bitmap.rs range validation before charging each copied buffer.
       module Bitmap
-        SHAPES = {
-          76 => [100, 84, nil], 77 => [108, 84, nil],
-          78 => [128, 84, 112], 79 => [140, 96, 124],
-          80 => [76, 48, nil], 81 => [80, 48, nil],
-          93 => [32, 16, nil], 94 => [32, 16, nil],
-          114 => [108, 84, nil], 116 => [108, 84, nil]
-        }.freeze
+        SHAPES = Ractor.make_shareable({
+                                         76 => [100, 84, nil], 77 => [108, 84, nil],
+                                         78 => [128, 84, 112], 79 => [140, 96, 124],
+                                         80 => [76, 48, nil], 81 => [80, 48, nil],
+                                         93 => [32, 16, nil], 94 => [32, 16, nil],
+                                         114 => [108, 84, nil], 116 => [108, 84, nil]
+                                       })
         KINDS = SHAPES.keys.freeze
 
         module_function

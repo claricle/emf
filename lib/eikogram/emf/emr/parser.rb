@@ -145,31 +145,35 @@ module Eikogram
         # If the declared count exceeds what nSize can hold, the bytes are
         # corrupt and we should preserve them as Raw rather than letting bindata
         # allocate a giant array. The element size is bytes per array entry.
-        VARIABLE_ARRAY_RECORDS = {
-          Binary::TypeCodes::EXTCREATEPEN => { count_offset: 48, element_size: 4 },
-          Binary::TypeCodes::CREATEPALETTE => { count_offset: 14, count_width: 2, element_size: 4 },
-          Binary::TypeCodes::SETPALETTEENTRIES => { count_offset: 16, element_size: 4 },
-          Binary::TypeCodes::POLYGON => { count_offset: 24, element_size: 8 },
-          Binary::TypeCodes::POLYLINE => { count_offset: 24, element_size: 8 },
-          Binary::TypeCodes::POLYBEZIER => { count_offset: 24, element_size: 8 },
-          Binary::TypeCodes::POLYBEZIERTO => { count_offset: 24, element_size: 8 },
-          Binary::TypeCodes::POLYLINETO => { count_offset: 24, element_size: 8 },
-          Binary::TypeCodes::POLYGON16 => { count_offset: 24, element_size: 4 },
-          Binary::TypeCodes::POLYLINE16 => { count_offset: 24, element_size: 4 },
-          Binary::TypeCodes::POLYBEZIER16 => { count_offset: 24, element_size: 4 },
-          Binary::TypeCodes::POLYBEZIERTO16 => { count_offset: 24, element_size: 4 },
-          Binary::TypeCodes::POLYLINETO16 => { count_offset: 24, element_size: 4 },
-          Binary::TypeCodes::POLYDRAW => { count_offset: 24, element_size: 9 },
-          Binary::TypeCodes::POLYDRAW16 => { count_offset: 24, element_size: 5 },
-          # Multi-polygon records have TWO variable arrays: aPolyCounts
-          # (nPolys uint32s, 4 bytes each) and aptl/apts (cTotal entries).
-          # The count1 entries are ALWAYS uint32 (4 bytes); element_size
-          # applies only to the count2 (point) array.
-          Binary::TypeCodes::POLYPOLYGON => { count_offset: 24, count2_offset: 28, element_size: 8 },
-          Binary::TypeCodes::POLYPOLYLINE => { count_offset: 24, count2_offset: 28, element_size: 8 },
-          Binary::TypeCodes::POLYPOLYGON16 => { count_offset: 24, count2_offset: 28, element_size: 4 },
-          Binary::TypeCodes::POLYPOLYLINE16 => { count_offset: 24, count2_offset: 28, element_size: 4 }
-        }.freeze
+        VARIABLE_ARRAY_RECORDS = Ractor.make_shareable({
+                                                         Binary::TypeCodes::EXTCREATEPEN => { count_offset: 48, element_size: 4 },
+                                                         Binary::TypeCodes::CREATEPALETTE => { count_offset: 14, count_width: 2,
+                                                                                               element_size: 4 },
+                                                         Binary::TypeCodes::SETPALETTEENTRIES => { count_offset: 16, element_size: 4 },
+                                                         Binary::TypeCodes::POLYGON => { count_offset: 24, element_size: 8 },
+                                                         Binary::TypeCodes::POLYLINE => { count_offset: 24, element_size: 8 },
+                                                         Binary::TypeCodes::POLYBEZIER => { count_offset: 24, element_size: 8 },
+                                                         Binary::TypeCodes::POLYBEZIERTO => { count_offset: 24, element_size: 8 },
+                                                         Binary::TypeCodes::POLYLINETO => { count_offset: 24, element_size: 8 },
+                                                         Binary::TypeCodes::POLYGON16 => { count_offset: 24, element_size: 4 },
+                                                         Binary::TypeCodes::POLYLINE16 => { count_offset: 24, element_size: 4 },
+                                                         Binary::TypeCodes::POLYBEZIER16 => { count_offset: 24, element_size: 4 },
+                                                         Binary::TypeCodes::POLYBEZIERTO16 => { count_offset: 24, element_size: 4 },
+                                                         Binary::TypeCodes::POLYLINETO16 => { count_offset: 24, element_size: 4 },
+                                                         Binary::TypeCodes::POLYDRAW => { count_offset: 24, element_size: 9 },
+                                                         Binary::TypeCodes::POLYDRAW16 => { count_offset: 24, element_size: 5 },
+                                                         # Multi-polygon records have TWO variable arrays: aPolyCounts
+                                                         # (nPolys uint32s, 4 bytes each) and aptl/apts (cTotal entries).
+                                                         # The count1 entries are ALWAYS uint32 (4 bytes); element_size
+                                                         # applies only to the count2 (point) array.
+                                                         Binary::TypeCodes::POLYPOLYGON => { count_offset: 24, count2_offset: 28,
+                                                                                             element_size: 8 },
+                                                         Binary::TypeCodes::POLYPOLYLINE => { count_offset: 24, count2_offset: 28,
+                                                                                              element_size: 8 },
+                                                         Binary::TypeCodes::POLYPOLYGON16 => { count_offset: 24, count2_offset: 28,
+                                                                                               element_size: 4 },
+                                                         Binary::TypeCodes::POLYPOLYLINE16 => { count_offset: 24, count2_offset: 28, element_size: 4 }
+                                                       })
 
         MAX_SANE_ARRAY_LENGTH = 1_000_000
         # Bounds the whole-file parse: a 100 MB EMF is unusual; refuse bigger.

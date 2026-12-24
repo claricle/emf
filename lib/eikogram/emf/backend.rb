@@ -5,7 +5,10 @@ module Eikogram
     module Backend
       module Ruby
         class << self
+          # The pure-Ruby backend reads every record as a BinData wire, so it is
+          # the main Ractor's: a worker Ractor parses on the native backend.
           def parse(bytes)
+            Eikogram::Emf.require_main_ractor!("the pure-Ruby parser")
             deferred = ResourceLimits.preflight(bytes, defer: true)
             case Detector.call(bytes)
             when :wmf_apm, :wmf_standard then Wmf::Parser.call(bytes)
