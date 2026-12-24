@@ -3,6 +3,7 @@
 require "bundler/gem_tasks"
 require "rspec/core/rake_task"
 require "rubocop/rake_task"
+import "lib/tasks/coverage.rake"
 
 # The in-gem Rust extension (ext/emf_native): rake-compiler drives the compile and
 # stages the bundle into lib/eikogram/emf, where Eikogram::Emf::Native::Engine probes for it. It is a

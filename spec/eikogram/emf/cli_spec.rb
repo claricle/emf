@@ -39,6 +39,14 @@ RSpec.describe "exe/eikogram-emf CLI" do
       expect(out).to include("eikogram-emf info FILE")
     end
 
+    it "aligns every description with the same column" do
+      out, = run("help")
+      lines = out.lines.map(&:chomp)
+      column = lines.find { |l| l.include?("emf version") }.index("Print the version")
+      expect(lines.find { |l| l.include?("emf help") }.index("Show this message")).to eq(column)
+      expect(lines.find { |l| l.include?("Report what converting") }.index("Report what")).to eq(column)
+    end
+
     it "is the default when no command given" do
       out, = run
       expect(out).to include("Usage:")
@@ -96,31 +104,65 @@ RSpec.describe "exe/eikogram-emf CLI" do
   end
 
   describe "lossiness" do
-    it "prints the capability report as JSON matching Capability::Report" do
-      out, _, status = run("lossiness", fixture, "--target", "svg", "--json")
-      expect(status.exitstatus).to eq(0)
-      expected = Eikogram::Emf::Capability::Report.call(Eikogram::Emf.parse_file(fixture), target: :svg)
-      data = JSON.parse(out)
-      expect(data["target"]).to eq("svg")
-      expect(data["totals"]).to eq(expected.totals)
-      expect(data["entries"].size).to eq(expected.entries.size)
+    let(:wmf) { Eikogram::Emf::SpecSupport::FixturePath.fixture("wmf", "placeable-line.wmf") }
+
+    it "prints JSON equal to the Lossiness report for an EMF and a WMF" do
+      [fixture, wmf].each do |path|
+        out, _, status = run("lossiness", path, "--target", "svg", "--json")
+        expect(status.exitstatus).to eq(0)
+        expected = Eikogram::Emf::Lossiness.report(Eikogram::Emf.parse_file(path), target: :svg).to_h
+        expect(JSON.parse(out)).to eq(JSON.parse(JSON.generate(expected)))
+        expect(JSON.parse(out).keys).to eq(%w[target format totals entries])
+      end
     end
 
-    it "prints a short table without --json" do
-      out, _, status = run("lossiness", fixture, "--target", "raster")
-      expect(status.exitstatus).to eq(0)
-      expect(out).to include("Target: raster")
-      expect(out).to include("dropped")
+    %w[svg raster].each do |target|
+      it "prints the report as JSON for #{target}" do
+        out, _, status = run("lossiness", fixture, "--target", target, "--json")
+        expect(status.exitstatus).to eq(0)
+        data = JSON.parse(out)
+        expect(data.keys).to eq(%w[target format totals entries])
+        expect(data["target"]).to eq(target)
+        expect(data["format"]).to eq(Eikogram::Emf.parse_file(fixture).format.to_s)
+        expect(data["totals"].values.sum).to eq(data["entries"].size)
+      end
     end
 
-    it "exits 2 on a missing or unknown target" do
-      _, err, status = run("lossiness", fixture, "--target", "pdf")
+    it "prints totals as text" do
+      out, _, status = run("lossiness", fixture, "--target", "svg")
+      expect(status.exitstatus).to eq(0)
+      expect(out).to include("Target:", "Dropped:", "Approximate:")
+    end
+
+    it "separates every label from its value and aligns the values" do
+      out, = run("lossiness", fixture, "--target", "svg")
+      rows = out.lines.map(&:chomp).grep(/\A(Target|Format|Dropped|Approximate|Full|Unknown):/)
+      expect(rows.size).to eq(6)
+      expect(rows).to all(match(/\A\w+: +\S/))
+      expect(rows.map { |r| r[/\A\w+: +/].size }.uniq.size).to eq(1)
+    end
+
+    it "exits 2 without a valid target" do
+      _, err, status = run("lossiness", fixture)
       expect(status.exitstatus).to eq(2)
       expect(err).to match(/--target/)
-      expect(run("lossiness", fixture).last.exitstatus).to eq(2)
+      _, _, status = run("lossiness", fixture, "--target", "pdf")
+      expect(status.exitstatus).to eq(2)
     end
 
-    it "exits 1 when the file cannot be read" do
+    it "exits 2 when FILE is missing" do
+      _, err, status = run("lossiness", "--target", "svg")
+      expect(status.exitstatus).to eq(2)
+      expect(err).to match(/missing FILE/i)
+    end
+
+    it "prints the typed error for an unparseable file" do
+      _, err, status = run("lossiness", File.expand_path("../../../README.adoc", __dir__), "--target", "svg")
+      expect(status.exitstatus).to eq(1)
+      expect(err).to match(/Emf::\w*Error/)
+    end
+
+    it "exits 1 when the file does not exist" do
       _, err, status = run("lossiness", "/nonexistent.emf", "--target", "svg", "--json")
       expect(status.exitstatus).to eq(1)
       expect(err).to match(/eikogram-emf:/)

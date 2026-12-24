@@ -43,10 +43,10 @@ RSpec.describe "Eikogram::Emf::Conformance robustness" do
   # The per-metafile caches are WeakMaps whose values are weak too: a collection between the store and the read
   # used to leave nil. The stand-in forgets every value the moment it is stored.
   {
-    "BitmapRules" => "emf.bitmap.positive_extent",
-    "TextRules" => "emf.polytextout.dx",
-    "CommentEscapeRules" => "emf.opaque.payload_bounds"
-  }.each do |rules_name, id|
+    "BitmapRules" => [:conformance_bitmap_findings, "emf.bitmap.positive_extent"],
+    "TextRules" => [:conformance_text_findings, "emf.polytextout.dx"],
+    "CommentEscapeRules" => [:conformance_comment_escape_findings, "emf.opaque.payload_bounds"]
+  }.each do |rules_name, (cache_key, id)|
     it "#{rules_name} survives its cache entry being collected right after the store" do
       bytes = crafted.build(records: [crafted.record(37, "\0".b * 4)])
       Eikogram::Emf::Conformance.check(bytes, profile: :strict)
@@ -58,9 +58,15 @@ RSpec.describe "Eikogram::Emf::Conformance robustness" do
           value
         end
       end
-      stub_const("Eikogram::Emf::Conformance::#{rules_name}::CACHE", forgetful.new)
-      context = Eikogram::Emf::Conformance::Context.new(metafile: Eikogram::Emf.parse(bytes), bytes: bytes)
-      expect(rules.findings(context, id)).to eq([])
+      # The findings cache is CONTEXT state, so the stand-in is seeded into the context of this Ractor.
+      original = Eikogram::Emf.context.memo(cache_key) { ObjectSpace::WeakMap.new }
+      begin
+        Eikogram::Emf.context.set(cache_key, forgetful.new)
+        context = Eikogram::Emf::Conformance::Context.new(metafile: Eikogram::Emf.parse(bytes), bytes: bytes)
+        expect(rules.findings(context, id)).to eq([])
+      ensure
+        Eikogram::Emf.context.set(cache_key, original)
+      end
     end
   end
 

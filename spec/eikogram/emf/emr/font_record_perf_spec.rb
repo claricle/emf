@@ -29,12 +29,19 @@ RSpec.describe Eikogram::Emf::Emr::Binary::Records::CreateFontIndirectW do
     end
   end
 
-  # Ceilings are under half of the per-unit-object baseline: parse 1027 / serialize 364.
+  # Ceilings are under the per-unit-object baseline: parse 1027 / serialize 364.
+  # Once any spec has created a Ractor, GC.stat(:total_allocated_objects) counts
+  # about 175 more allocations for the same parse on Ruby 4.0 (measured: 387
+  # before, 562 after), hence the wider parse ceiling; a per-unit-object parse
+  # would still be over 1000.
   it "parses and serializes the ExDv body without one object per UTF-16 unit" do
     bytes = font_record_bytes(exdv_font_bytes)
     described_class.read(bytes)
     wire = nil
-    expect(allocations { wire = described_class.read(bytes) }).to be < 500
+    expect(allocations { wire = described_class.read(bytes) }).to be < 700
+    # The first serialize of a record class builds its generated packer; do it
+    # before measuring, so the example does not depend on what ran before it.
+    wire.to_binary_s
     expect(allocations { wire.to_binary_s }).to be < 180
   end
 
