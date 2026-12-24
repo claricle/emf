@@ -46,6 +46,21 @@ RSpec.describe "emf-rs lineage manifest" do
     ffi["not_exported"].each { |sym| expect(header).not_to match(/\b#{sym}\b/) }
   end
 
+  describe "README.adoc" do
+    let(:readme) { File.read(File.join(root, "README.adoc")) }
+
+    it "mentions emf-rs/LINEAGE.yml" do
+      expect(readme).to include("emf-rs/LINEAGE.yml")
+    end
+
+    it "gives every paragraph naming a native ABI one of the two lineage labels" do
+      labels = ["vendored `emf-rs/`", "eikogram/eikogram-emf"]
+      paragraphs = readme.split(/\n\s*\n/).grep(/\b(snapshot|record) ABI\b/i)
+      expect(paragraphs).not_to be_empty
+      expect(paragraphs.reject { |para| labels.any? { |l| para.include?(l) } }).to eq([])
+    end
+  end
+
   describe "native lanes" do
     let(:lanes) { manifest["lanes"] }
     let(:ext_dir) { File.join(root, "ext", "emf_native") }

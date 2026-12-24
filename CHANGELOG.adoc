@@ -9,6 +9,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 
 === Changed
 
+* `README.adoc` and `emf-rs/README.md` qualify every native-backend claim with its lineage (vendored `emf-rs/` in this gem vs eikogram/eikogram-emf at the pinned revision) and link `emf-rs/LINEAGE.yml`; `spec/eikogram/emf/lineage_spec.rb` guards it (issue #105).
 * The magnus extension declares itself Ractor-safe (`rb_ext_ractor_safe` in its init): a worker Ractor reaches `Eikogram::Emf::NativeEngine` directly — parse, record reads, snapshots, release — and its process-wide document registry serializes workers the way it serializes threads. The bindata-backed `Eikogram::Emf.parse` path in a worker Ractor is the remaining half of issue #183.
 * Context architecture for Ractor safety: `Eikogram::Emf::Context` (`Eikogram::Emf.context`) holds the per-Ractor state (lazily built objects, the registries that grow at runtime, their locks); global read-only content is built once, deep-frozen with `Ractor.make_shareable` and shared through `Eikogram::Emf.read_only`. No class-level instance variables remain, so a worker Ractor parses and validates EMF.
 * Renamed the gem from `emf` to `eikogram-emf`: the Ruby namespace is `Eikogram::Emf` (`lib/eikogram/emf/...`, entry points `lib/eikogram-emf.rb` and `lib/eikogram/emf.rb`), the executable stays `emf`, and repository references point to `eikogram/eikogram-emf-ruby`. The vendored `emf-rs` workspace crates follow: `eikogram-emf`, `eikopixel-png`, `eikopixel-dib`, `eikogram-emf-ffi` (with `eikopixel` unchanged).
