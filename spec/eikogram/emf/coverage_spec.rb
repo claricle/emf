@@ -121,6 +121,14 @@ RSpec.describe Eikogram::Emf::Coverage do
     expect(JSON.parse(described_class.json_report).keys).to eq(%w[wmf emf emf_plus])
     expect(described_class.to_markdown).to include("| opaque_by_spec |").and(include("| emf_plus |"))
   end
+
+  it "documents every emitted JSON field in the README coverage section" do
+    readme = File.read(File.expand_path("../../../README.adoc", __dir__))
+    section = readme[/^== Record coverage counters$.*?(?=^== )/m]
+    fields = report.values.flat_map { |s| s[:totals].keys + s[:records].flat_map(&:keys) }.uniq
+    expect(fields).to include(:opaque_by_spec, :opaque_by_spec_reason)
+    fields.each { |field| expect(section).to include("`#{field}`"), "README does not document #{field}" }
+  end
 end
 
 RSpec.describe Eikogram::Emf::Coverage::Counter do

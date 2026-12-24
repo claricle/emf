@@ -373,15 +373,21 @@ workflow runs it and attaches the JSON to the GitHub release as
 
 The JSON has one key per format (`wmf`, `emf`, `emf_plus`). Each holds:
 
-* `totals`: the counts `total`, `parsed`, `modeled`, `serialized` and `opaque`.
+* `totals`: the counts `total`, `parsed`, `modeled`, `serialized`, `opaque`
+  and `opaque_by_spec`.
 * `records`: one object per record type with `name`, `code`, `id` (the
-  display form of the code) and the booleans `parsed`, `modeled`,
-  `serialized` and `opaque`.
+  display form of the code), the booleans `parsed`, `modeled`,
+  `serialized`, `opaque` and `opaque_by_spec`, and `opaque_by_spec_reason`
+  (`null`, or the specification clause that defines the payload as opaque).
 
 `parsed` is true for every type (unknown or untyped records are kept
 verbatim). `modeled` means a typed class exposes the record's fields.
 `serialized` is currently taken from `modeled`. `opaque` means only an
-untyped body is kept and re-emitted verbatim.
+untyped body is kept and re-emitted verbatim. `opaque_by_spec` marks records
+whose payload the specification itself defines as opaque (GLS records and
+escapes, for example `MS-WMF 2.3.6: escape data is driver-defined and
+opaque`); it is independent of `modeled` and `opaque`, so `modeled` plus
+`opaque` still equals `total`.
 
 == Development
 
