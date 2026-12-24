@@ -23,8 +23,10 @@ module Eikogram
       autoload :Report, "eikogram/emf/capability/report"
 
       # The shipped ledger, loaded once.
+      # GLOBAL READ-ONLY: the ledger is data, so it is built once, deep-frozen
+      # and shared with every Ractor.
       def self.default
-        @default ||= load
+        Eikogram::Emf.read_only(self, :DEFAULT) { load }
       end
 
       def self.lookup(group, name, target)

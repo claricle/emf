@@ -20,7 +20,8 @@ module Eikogram
     # font object id and the family name of the object defined under that id.
     #
     # SmallTextOut strings with the ETO_SMALL_CHARS option hold one byte per
-    # character; each byte is widened to a UTF-16 unit (Latin-1) before decoding.
+    # character; the text is SmallTextOut#text (Windows-1252, as for
+    # ExtTextOutA), and an embedded NUL byte is still reported.
     module TextInventory
       Entry = Struct.new(:kind, :text, :font, :offset, :diagnostics, keyword_init: true)
       FontRef = Struct.new(:handle, :face_name, keyword_init: true)
@@ -143,8 +144,12 @@ module Eikogram
 
       def small_text_entry(record, wire, font)
         bytes = wire.text_bytes
-        bytes = bytes.unpack("C*").pack("v*") if wire.fu_options.to_i.anybits?(SMALL_CHARS)
-        decoded(:small_text_out, bytes, font, record.offset)
+        return decoded(:small_text_out, bytes, font, record.offset) unless wire.fu_options.to_i.anybits?(SMALL_CHARS)
+
+        # The text is the record's own Windows-1252 reading; widening each byte
+        # to a UTF-16 unit only finds the embedded NULs.
+        diagnostics = Text::Utf16.decode(bytes.unpack("C*").pack("v*")).diagnostics
+        Entry.new(kind: :small_text_out, text: wire.text, font: font, offset: record.offset, diagnostics: diagnostics)
       rescue ArgumentError
         missing(:small_text_out, 1, font, record.offset)
       end

@@ -16,9 +16,9 @@ module Eikogram
           def available?
             return false if disabled?
 
-            return @available if instance_variable_defined?(:@available)
-
-            @available = probe
+            # GLOBAL READ-ONLY: the probe answers for the whole process, so its
+            # result is built once, frozen and shared with every Ractor.
+            Eikogram::Emf.read_only(self, :AVAILABLE) { probe }
           end
 
           # The extension module, which owns the whole engine surface.

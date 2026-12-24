@@ -15,9 +15,15 @@ module Eikogram
     #              payload beyond its framing counts as modeled
     #   serialized the typed fields are written back (every modeled record is)
     #   opaque     only an untyped body is kept and re-emitted verbatim
+    #   opaque_by_spec  the specification itself defines the payload as opaque
+    #              (GLS records, escapes); independent of modeled/opaque, so
+    #              modeled + opaque == total still holds
     #
     # script/record_coverage checks the EMR registry against TODO.plan; this
     # counts, so a release can quote numbers.
+    #
+    # Counter (below) is the corpus-measured report in the shared schema
+    # (docs/coverage-schema.json): decoded and generic occurrences per type.
     module Coverage
       # MS-WMF 2.1.1.1 RecordType: full 16-bit function numbers (the low byte is
       # the function the parser dispatches on).
@@ -71,8 +77,35 @@ module Eikogram
         "SerializableObject" => 0x4038, "SetTSGraphics" => 0x4039, "SetTSClip" => 0x403A
       }.freeze
 
+      # Records whose payload MS-EMF / MS-WMF define as opaque (implementation or
+      # driver specific bytes), so carrying them verbatim is not a modeling gap.
+      OPAQUE_BY_SPEC = {
+        wmf: { "META_ESCAPE" => "MS-WMF 2.3.6: escape data is driver-defined and opaque" },
+        emf: {
+          "GLSRECORD" => "MS-EMF 2.3.9.1: GLS record data is opaque",
+          "GLSBOUNDEDRECORD" => "MS-EMF 2.3.9.2: GLS bounded record data is opaque",
+          "DRAWESCAPE" => "MS-EMF 2.3.6.1: escape data is driver-defined and opaque",
+          "EXTESCAPE" => "MS-EMF 2.3.6.2: escape data is driver-defined and opaque",
+          "NAMEDESCAPE" => "MS-EMF 2.3.6.3: escape data is driver-defined and opaque"
+        },
+        emf_plus: {}
+      }.freeze
+
       # Fields every EMR wire record carries (the iType/nSize framing).
       EMR_HEADER_FIELDS = %i[i_type n_size].freeze
+
+      # Names for the shared report contract (docs/coverage-schema.json, copied from
+      # claricle/emf-rs at 0e2201f), keyed by wire code. They follow the
+      # vocabularies in claricle/emf-rs crates/emf/src/coverage.rs.
+      SCHEMA_NAMES = {
+        "wmf" => WMF_TYPES.invert.freeze,
+        "emf" => Emr::Binary::TypeCodes.constants(false).to_h do |name|
+          [Emr::Binary::TypeCodes.const_get(name), "EMR_#{name}"]
+        end.freeze,
+        # emf-rs spells 0x4036 "EmfPlusDrawDriverstring".
+        "emfplus" => EMF_PLUS_TYPES.to_h { |name, code| [code, "EmfPlus#{name}"] }
+                                   .merge(0x4036 => "EmfPlusDrawDriverstring").freeze
+      }.freeze
 
       module_function
 
@@ -85,7 +118,7 @@ module Eikogram
         # is not in TYPED_FUNCTIONS, which lists the functions with a payload.
         typed = Wmf::Binary::TYPED_FUNCTIONS + [0]
         section(WMF_TYPES.map do |name, code|
-          entry(name, code, typed.include?(code & 0xFF), format("0x%04X", code))
+          entry(:wmf, name, code, typed.include?(code & 0xFF), format("0x%04X", code))
         end)
       end
 
@@ -94,14 +127,14 @@ module Eikogram
         section(Emr::Binary::TypeCodes.constants.sort_by { |c| Emr::Binary::TypeCodes.const_get(c) }.map do |const|
           code = Emr::Binary::TypeCodes.const_get(const)
           klass = emf_class(code, by_code)
-          entry(const.to_s, code, klass && emf_typed?(klass), code.to_s)
+          entry(:emf, const.to_s, code, klass && emf_typed?(klass), code.to_s)
         end)
       end
 
       def emf_plus
         registry = EmfPlus::Records.registry
         section(EMF_PLUS_TYPES.map do |name, code|
-          entry(name, code, registry.key?(code), format("0x%04X", code))
+          entry(:emf_plus, name, code, registry.key?(code), format("0x%04X", code))
         end)
       end
 
@@ -120,10 +153,12 @@ module Eikogram
         fields != [:body]
       end
 
-      def entry(name, code, modeled, label)
+      def entry(format_key, name, code, modeled, label)
+        reason = OPAQUE_BY_SPEC.fetch(format_key)[name]
         modeled = modeled ? true : false
         { name: name, code: code, id: label, parsed: true, modeled: modeled,
-          serialized: modeled, opaque: !modeled }
+          serialized: modeled, opaque: !modeled,
+          opaque_by_spec: !reason.nil?, opaque_by_spec_reason: reason }
       end
 
       def section(records)
@@ -135,7 +170,8 @@ module Eikogram
           parsed: records.count { |r| r[:parsed] },
           modeled: records.count { |r| r[:modeled] },
           serialized: records.count { |r| r[:serialized] },
-          opaque: records.count { |r| r[:opaque] } }
+          opaque: records.count { |r| r[:opaque] },
+          opaque_by_spec: records.count { |r| r[:opaque_by_spec] } }
       end
 
       def json_report(data = report)
@@ -143,12 +179,77 @@ module Eikogram
       end
 
       def to_markdown(data = report)
-        lines = ["| format | total | parsed | modeled | serialized | opaque |", "|---|---|---|---|---|---|"]
+        lines = ["| format | total | parsed | modeled | serialized | opaque | opaque_by_spec |", "|---|---|---|---|---|---|---|"]
         data.each do |name, section|
           t = section[:totals]
-          lines << "| #{name} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} |"
+          lines << "| #{name} | #{t[:total]} | #{t[:parsed]} | #{t[:modeled]} | #{t[:serialized]} | #{t[:opaque]} | #{t[:opaque_by_spec]} |"
         end
         lines.join("\n")
+      end
+
+      # Use the Ruby decoder so the report measures Ruby coverage under any backend setting.
+      def parse_file(path)
+        bytes = File.binread(path)
+        deferred = ResourceLimits.preflight(bytes, defer: true)
+        case Detector.call(bytes)
+        when :wmf_apm, :wmf_standard then Wmf::Parser.call(bytes)
+        when :emf then Emr::Parser.call(bytes, deferred_admission: deferred)
+        end
+      end
+
+      # Counts decoded and generic record occurrences across parsed metafiles,
+      # in the shared report contract's row shape.
+      class Counter
+        def initialize
+          @rows = SCHEMA_NAMES.transform_values do |types|
+            types.to_h { |code, name| [code, { "type" => code, "name" => name, "decoded" => 0, "generic" => 0 }] }
+          end
+        end
+
+        def add(metafile)
+          if metafile.format == :wmf
+            metafile.records.each do |record|
+              tally("wmf", record.type_id, !record.is_a?(Model::Wmf::Records::UnknownRecord))
+            end
+          else
+            tally("emf", 1, true)
+            metafile.records.each do |record|
+              tally("emf", record.type_id, record.wire_class != Emr::Binary::Records::Raw)
+            end
+            metafile.emf_plus_stream&.each_record do |handle|
+              tally("emfplus", handle.record.type, !handle.record.is_a?(EmfPlus::Records::Unknown))
+            end
+          end
+          self
+        end
+
+        def rows
+          @rows.flat_map do |format, types|
+            types.sort.map { |_code, row| { "format" => format }.merge(row) }
+          end
+        end
+
+        def to_json(*args)
+          rows.to_json(*args)
+        end
+
+        private
+
+        def tally(format, code, decoded)
+          code = code.to_i
+          row = @rows.fetch(format)[code] ||= {
+            "type" => code, "name" => name_for(format, code), "decoded" => 0, "generic" => 0
+          }
+          row[decoded ? "decoded" : "generic"] += 1
+        end
+
+        def name_for(format, code)
+          if format == "wmf" && code.anybits?(0xFF)
+            SCHEMA_NAMES.fetch("wmf").find { |canonical, _name| canonical & 0xFF == code & 0xFF }&.last || "UNKNOWN"
+          else
+            "UNKNOWN"
+          end
+        end
       end
     end
   end

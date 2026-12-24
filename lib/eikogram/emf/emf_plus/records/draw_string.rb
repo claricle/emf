@@ -2,6 +2,7 @@
 
 require "eikogram/emf/text/utf16"
 
+require "eikogram/emf/emf_plus/records/primitives/argb"
 require "eikogram/emf/emf_plus/records/primitives/rect_f"
 
 module Eikogram
@@ -30,6 +31,7 @@ module Eikogram
           def solid_color? = flags.anybits?(SOLID_COLOR_FLAG)
           def font_object_id = flags & OBJECT_ID_MASK
           def brush_id = body.brush_id
+          def brush_color = solid_color? ? Primitives::ARGB.read([brush_id].pack("V")) : nil
           def format_id = body.format_id
           def length = body.char_count
           def layout_rect = body.layout_rect.then { |r| [r.x, r.y, r.width, r.height] }
