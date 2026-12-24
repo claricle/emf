@@ -4,15 +4,18 @@
 //! parsed into a typed [`Ihdr`].
 //!
 //! This crate is format-scoped: it contains no EMF or DIB concepts. Pixel
-//! access goes through [`surface`]; compression-profile PNG emission
-//! (matching the libpng 1.6 default write path byte for byte) goes through
-//! [`encode`]. The `eikopixel` projection is implemented in [`eikopixel`].
+//! access goes through [`surface`] (the RGBA-8 projection and the native
+//! layout projection); compression-profile PNG emission (matching the libpng
+//! 1.6 default write path byte for byte) goes through [`encode`]. The
+//! `eikopixel` projections are implemented in [`eikopixel`], with the
+//! multi-frame animation projection in its own module.
 use crate::crc::crc32;
 
 pub mod eikopixel;
 pub mod encode;
 pub mod surface;
 
+mod animation;
 mod crc;
 mod error;
 mod zlib;
