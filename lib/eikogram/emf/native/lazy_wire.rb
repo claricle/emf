@@ -78,8 +78,12 @@ module Eikogram
 
         # Snapshot families whose records the Ruby backend's fillers read from
         # bytes alone; any other family keeps its own validation in the Hydrator.
-        FAMILIES = Array.new(87) { |family| [2, 3, *5..32, *35..57, *60..86].include?(family) }.freeze
+        FAMILIES = Ractor.make_shareable(Array.new(87) { |family| [2, 3, *5..32, *35..57, *60..86].include?(family) })
         # The filler of each EMR type, indexed by type; types past the table have none.
+        # MAIN-RACTOR STATE: a filler is generated code over a BinData template and
+        # memoises its pack plan on first use, so it can be neither read nor frozen
+        # by a worker Ractor. A worker frames these records through the
+        # Hydrator's field path instead, which answers the same records.
         FILLERS = Array.new(128) { |type| Emr::Binary::FastFill.for(type) || Emr::Binary::FastFill.for_points(type) }.freeze
         private_constant :FAMILIES, :FILLERS
 
@@ -90,6 +94,8 @@ module Eikogram
         # Recovered (family 0, including a count that overruns the bytes)
         # records keep the field path. The caller has bounds-checked the span.
         def self.for(type_family, offset, length, data)
+          return unless Eikogram::Emf.main_ractor?
+
           type = type_family & 0xFFFF_FFFF
           filler = FILLERS[type]
           return unless filler && FAMILIES[type_family >> 32] && length >= filler.size

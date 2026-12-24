@@ -10,6 +10,7 @@ module Eikogram
     autoload :FormatError, "eikogram/emf/error"
     autoload :ParseError, "eikogram/emf/error"
     autoload :SerializeError, "eikogram/emf/error"
+    autoload :MainRactorRequiredError, "eikogram/emf/error"
     autoload :ResourceLimitError, "eikogram/emf/error"
     autoload :ResourceLimits, "eikogram/emf/resource_limits"
     autoload :ParseEvidence, "eikogram/emf/parse_evidence"
@@ -43,7 +44,11 @@ module Eikogram
 
     # The key a worker Ractor's context is stored under.
     CONTEXT_KEY = :eikogram_emf_context
-    private_constant :MAIN_RACTOR, :MAIN_CONTEXT, :CONTEXT_KEY
+
+    # Why most paths that need the main Ractor need it: bindata keeps its state
+    # on the record classes it reads, writes and mutates as it goes.
+    BINDATA_CLASS_STATE = "bindata keeps its state on the record classes"
+    private_constant :MAIN_RACTOR, :MAIN_CONTEXT, :CONTEXT_KEY, :BINDATA_CLASS_STATE
 
     class << self
       # The context of the current Ractor: the per-Ractor registries, the
@@ -76,6 +81,18 @@ module Eikogram
           owner.const_set(name, built) if main_ractor?
           built
         end
+      end
+
+      # Raises MainRactorRequiredError unless this is the Ractor that loaded the
+      # gem: `what` cannot run elsewhere, for the reason `because` names. The
+      # magnus native lane needs neither bindata nor Fiddle to parse, so that is
+      # the lane a worker Ractor parses on.
+      def require_main_ractor!(what, because: BINDATA_CLASS_STATE)
+        return if main_ractor?
+
+        raise MainRactorRequiredError,
+              "#{what} runs only in the Ractor that loaded the gem, because #{because}. " \
+              "A worker Ractor parses on the magnus native lane; read in the main Ractor otherwise"
       end
 
       def backend

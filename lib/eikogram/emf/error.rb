@@ -37,6 +37,14 @@ module Eikogram
 
     class SerializeError < Error; end
 
+    # A path that builds BinData records was entered from a worker Ractor.
+    # BinData memoises class-level state on first use, reads a class variable on
+    # every instantiation and mutates its class-level DSL parser on the way, so
+    # only the Ractor that loaded the gem can build a wire: the pure-Ruby
+    # backend parses in the main Ractor, and a worker Ractor parses on the
+    # native backend.
+    class MainRactorRequiredError < Error; end
+
     module EmfPlus
       class StaleStreamError < Error; end
     end

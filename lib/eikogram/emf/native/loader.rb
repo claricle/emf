@@ -16,16 +16,16 @@ module Eikogram
         # Version 1 status values from eikogram-emf-ffi/include/emf.h.
         STATUS_ERRORS = { 2 => FormatError,
                           4 => SerializeError }.freeze
-        SIGNATURES = {
-          emf_parse: [[POINTER, UINT64, POINTER, POINTER, POINTER], Fiddle::TYPE_INT],
-          emf_document_snapshot: [[POINTER, POINTER, POINTER], Fiddle::TYPE_INT],
-          emf_record_bytes: [[POINTER, UINT64, POINTER, POINTER], Fiddle::TYPE_INT],
-          emf_buffer_view: [[POINTER, POINTER, POINTER], Fiddle::TYPE_INT],
-          emf_error_view: [[POINTER, POINTER], Fiddle::TYPE_INT],
-          emf_document_free: [[POINTER], Fiddle::TYPE_VOID],
-          emf_buffer_free: [[POINTER], Fiddle::TYPE_VOID],
-          emf_error_free: [[POINTER], Fiddle::TYPE_VOID]
-        }.freeze
+        SIGNATURES = Ractor.make_shareable({
+                                             emf_parse: [[POINTER, UINT64, POINTER, POINTER, POINTER], Fiddle::TYPE_INT],
+                                             emf_document_snapshot: [[POINTER, POINTER, POINTER], Fiddle::TYPE_INT],
+                                             emf_record_bytes: [[POINTER, UINT64, POINTER, POINTER], Fiddle::TYPE_INT],
+                                             emf_buffer_view: [[POINTER, POINTER, POINTER], Fiddle::TYPE_INT],
+                                             emf_error_view: [[POINTER, POINTER], Fiddle::TYPE_INT],
+                                             emf_document_free: [[POINTER], Fiddle::TYPE_VOID],
+                                             emf_buffer_free: [[POINTER], Fiddle::TYPE_VOID],
+                                             emf_error_free: [[POINTER], Fiddle::TYPE_VOID]
+                                           })
         # Present in newer libraries only; an older one keeps the schema 2 snapshot.
         SNAPSHOT_V3 = :emf_document_snapshot_v3
 

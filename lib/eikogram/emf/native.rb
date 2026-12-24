@@ -8,16 +8,30 @@ module Eikogram
       autoload :Engine, "eikogram/emf/native/engine"
       autoload :MagnusLoader, "eikogram/emf/native/magnus_loader"
 
+      # Whether a worker Ractor can load a file: from Ruby 3.4 on, `require` on a
+      # worker runs the file in the main Ractor (the release that also gave a
+      # Ractor its own storage, which is how Eikogram::Emf.context tells the
+      # versions apart); before it, require raises Ractor::IsolationError on
+      # RubyGems' activation monitor, so a worker there may only use a lane the
+      # main Ractor has already loaded.
+      WORKER_CAN_LOAD = Ractor.current.respond_to?(:[])
+      private_constant :WORKER_CAN_LOAD
+
       def self.backend
         magnus_backend || fiddle_backend
       end
 
       def self.fiddle_backend
-        require_relative "native/library_path"
+        # Fiddle is not Ractor-safe: dlopen, and every call through the handle,
+        # raise Ractor::UnsafeError outside the main Ractor. The magnus extension
+        # is the lane a worker Ractor parses on.
+        Eikogram::Emf.require_main_ractor!("the Fiddle lane", because: "Fiddle is not Ractor-safe")
+
+        load_lane_file("native/library_path")
         path = LibraryPath.new.call
         raise Unavailable, "native backend is not installed (set EMF_NATIVE_LIBRARY)" if path.nil? || path.empty?
 
-        require_relative "native/abi"
+        load_lane_file("native/abi")
         backend_for(Abi.detect(path), path)
       rescue LoadError => e
         raise Unavailable, "native backend dependencies could not load: #{e.message}"
@@ -39,8 +53,8 @@ module Eikogram
       # manifest. Absent or opted out (EMF_NATIVE=0, EMF_PURE_RUBY=1) leaves
       # the ABI lanes to answer.
       def self.magnus_backend
-        require_relative "native/engine"
-        require_relative "native/magnus_loader"
+        load_lane_file("native/engine")
+        load_lane_file("native/magnus_loader")
         engine = Engine.resolve
         require_hydrators
         Adapter.new(MagnusLoader.new(engine))
@@ -49,7 +63,7 @@ module Eikogram
       end
 
       def self.snapshot_backend(path)
-        require_relative "native/loader"
+        load_lane_file("native/loader")
         require_hydrators
         Adapter.new(Loader.new(path))
       rescue LoadError => e
@@ -57,23 +71,35 @@ module Eikogram
       end
 
       # The Adapter's own dependencies: they decode a snapshot, so both lanes load
-      # them, and only once a native lane is about to answer.
+      # them, and only once a native lane is about to answer. The WMF hydrator is
+      # one of them: a lane file loads where the lane loads, never per parse.
       def self.require_hydrators
-        require_relative "native/snapshot"
-        require_relative "native/header"
-        require_relative "native/hydrator"
-        require_relative "native/header_errors"
-        require_relative "native/diagnostic_contract"
+        load_lane_file("native/snapshot")
+        load_lane_file("native/header")
+        load_lane_file("native/hydrator")
+        load_lane_file("native/header_errors")
+        load_lane_file("native/diagnostic_contract")
+        load_lane_file("native/wmf_hydrator")
       rescue LoadError => e
         raise Unavailable, "native backend dependencies could not load: #{e.message}"
       end
 
       def self.record_backend(path)
-        require_relative "native/record_library"
-        require_relative "native/record_adapter"
+        load_lane_file("native/record_library")
+        load_lane_file("native/record_adapter")
         RecordAdapter.new(RecordLibrary.new(path))
       end
       private_class_method :backend_for, :snapshot_backend, :record_backend
+
+      # `require_relative` for a file of this lane. The main Ractor loads it, and
+      # so does a worker on Ruby 3.4+; on an older Ruby a worker cannot load at
+      # all, so it finds the file loaded or fails on the constant it names.
+      def self.load_lane_file(path)
+        return if !Eikogram::Emf.main_ractor? && !WORKER_CAN_LOAD
+
+        require_relative path
+      end
+      private_class_method :load_lane_file
 
       # The snapshot ABI: the library decodes the whole document and hands over
       # one typed snapshot, which the hydrator turns into the model.
@@ -102,7 +128,6 @@ module Eikogram
         end
 
         def parse_wmf(input)
-          require_relative "native/wmf_hydrator"
           WmfHydrator.parse(@loader, input)
         end
 

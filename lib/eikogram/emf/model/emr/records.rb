@@ -110,6 +110,7 @@ module Eikogram
             def wire
               return @wire if @wire
 
+              Eikogram::Emf.require_main_ractor!("a record's wire")
               @wire = @wire_source.materialize
               @suffix = @wire_source.suffix(@wire)
               @wire_source = nil

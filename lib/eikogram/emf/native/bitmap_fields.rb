@@ -5,12 +5,12 @@ module Eikogram
     module Native
       module BitmapFields
         # family => [EMR type, fixed size including EMR header]
-        LAYOUTS = {
-          94 => [76, 100], 95 => [77, 108], 96 => [78, 128],
-          97 => [79, 140], 98 => [80, 76], 99 => [81, 80],
-          100 => [93, 32], 101 => [94, 32],
-          102 => [114, 108], 103 => [116, 108]
-        }.freeze
+        LAYOUTS = Ractor.make_shareable({
+                                          94 => [76, 100], 95 => [77, 108], 96 => [78, 128],
+                                          97 => [79, 140], 98 => [80, 76], 99 => [81, 80],
+                                          100 => [93, 32], 101 => [94, 32],
+                                          102 => [114, 108], 103 => [116, 108]
+                                        })
         POINTERS = %i[off_bmi_src cb_bmi_src off_bits_src cb_bits_src].freeze
         BLT = %i[x_dest y_dest cx_dest cy_dest dw_rop x_src y_src].freeze
         DIB = %i[x_dest y_dest x_src y_src cx_src cy_src off_bmi_src cb_bmi_src off_bits_src cb_bits_src i_usage_src dw_rop cx_dest

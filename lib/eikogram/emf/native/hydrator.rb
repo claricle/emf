@@ -67,8 +67,10 @@ module Eikogram
           raw = @input.byteslice(offset, length)
 
           if record.fetch(:family) == 90
-            wire = FontFields.new(record.fetch(:payload), raw).call
-            return Model::Emr::Records::WireAdapter.new(wire: wire, offset: offset)
+            # Family 90 decodes to the font's semantic fields; the wire over them
+            # is made on demand, like every other record's (see FontWire).
+            source = FontFields.new(record.fetch(:payload), raw).call
+            return Model::Emr::Records::WireAdapter.lazy(source: source, offset: offset)
           end
 
           klass, fields = wire_fields(record, raw)

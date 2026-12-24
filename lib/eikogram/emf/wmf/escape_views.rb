@@ -23,17 +23,18 @@ module Eikogram
         }.freeze
 
         # [kind, byte length, unpack format, value names] keyed by escape function.
-        FIXED = {
-          0x1001 => [:clip_to_path, 4, "v2", %i[clip_function reserved1]],
-          0x0019 => [:draw_pattern_rect, 20, "l<4v2", %i[position_x position_y size_width size_height style pattern]],
-          0x0021 => [:eps_printing, 2, "v", %i[set_eps_printing]],
-          0x1019 => [:get_ps_feature_setting, 4, "l<", %i[feature]],
-          0x0008 => [:query_esc_support, 2, "v", %i[query]],
-          0x0011 => [:set_copy_count, 2, "v", %i[copy_count]],
-          0x0015 => [:set_line_cap, 4, "l<", %i[cap]],
-          0x0016 => [:set_line_join, 4, "l<", %i[join]],
-          0x0017 => [:set_miter_limit, 4, "l<", %i[miter_limit]]
-        }.freeze
+        FIXED = Ractor.make_shareable({
+                                        0x1001 => [:clip_to_path, 4, "v2", %i[clip_function reserved1]],
+                                        0x0019 => [:draw_pattern_rect, 20, "l<4v2",
+                                                   %i[position_x position_y size_width size_height style pattern]],
+                                        0x0021 => [:eps_printing, 2, "v", %i[set_eps_printing]],
+                                        0x1019 => [:get_ps_feature_setting, 4, "l<", %i[feature]],
+                                        0x0008 => [:query_esc_support, 2, "v", %i[query]],
+                                        0x0011 => [:set_copy_count, 2, "v", %i[copy_count]],
+                                        0x0015 => [:set_line_cap, 4, "l<", %i[cap]],
+                                        0x0016 => [:set_line_join, 4, "l<", %i[join]],
+                                        0x0017 => [:set_miter_limit, 4, "l<", %i[miter_limit]]
+                                      })
 
         COUNTED = {
           0x0013 => :passthrough, 0x0025 => :postscript_data, 0x1013 => :postscript_passthrough, 0x000A => :start_doc,

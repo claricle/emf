@@ -15,8 +15,8 @@ module Eikogram
         RECORDS = :records
         # The symbols that identify each ABI, probed in this order: a library
         # exporting both is the snapshot one.
-        MARKERS = { SNAPSHOT => %w[emf_abi_version],
-                    RECORDS => %w[emf_rs_version emf_record_payload] }.freeze
+        MARKERS = Ractor.make_shareable({ SNAPSHOT => %w[emf_abi_version],
+                                          RECORDS => %w[emf_rs_version emf_record_payload] })
         LABELS = { SNAPSHOT => "snapshot ABI", RECORDS => "record ABI" }.freeze
 
         module_function

@@ -34,10 +34,10 @@ module Eikogram
         # type => [offsets of the uint32 lengths summed, offset of the data]
         # (EMR_COMMENT, EMR_GLSRECORD, EMR_GLSBOUNDEDRECORD, EMR_DRAWESCAPE,
         # EMR_EXTESCAPE, EMR_NAMEDESCAPE, EMR_SETICMPROFILEA, EMR_SETICMPROFILEW).
-        PADDED_DATA = {
-          70 => [[8], 12], 102 => [[8], 12], 103 => [[24], 28], 105 => [[12], 16], 106 => [[12], 16],
-          110 => [[12, 16], 20], 112 => [[12, 16], 20], 113 => [[12, 16], 20]
-        }.freeze
+        PADDED_DATA = Ractor.make_shareable({
+                                              70 => [[8], 12], 102 => [[8], 12], 103 => [[24], 28], 105 => [[12], 16], 106 => [[12], 16],
+                                              110 => [[12, 16], 20], 112 => [[12, 16], 20], 113 => [[12, 16], 20]
+                                            })
         # Reserved fields at a fixed offset: type => [[name, offset, length]]
         # (EMR_COLORCORRECTPALETTE nReserved). EMR_SETLINKEDUFIS Reserved follows
         # its uNumLinkedUFI 8-byte entries (#reserved_spans).
@@ -69,6 +69,10 @@ module Eikogram
         # `diagnostics:` (an Array) collects the Normalized warnings of a
         # canonical call; the default path normalizes nothing and adds none.
         def call(metafile, canonical: false, diagnostics: nil)
+          # The header is written from a BinData wire, so EMF serialization is the
+          # main Ractor's (WMF serialization builds no wire and runs in any Ractor).
+          Eikogram::Emf.require_main_ractor!("EMF serialization")
+
           return canonical_bytes(metafile, diagnostics || []) if canonical
 
           bytes = String.new(encoding: Encoding::BINARY)

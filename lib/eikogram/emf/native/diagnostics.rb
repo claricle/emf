@@ -61,6 +61,10 @@ module Eikogram
         def recover(offset, type)
           return Recovery.new(nil, [], nil) if Hydrator::OPAQUE_BODY_TYPES.include?(type)
 
+          # The Ruby parser is the contract for a record native could not decode,
+          # and it reads BinData wires: a worker Ractor cannot recover one.
+          Eikogram::Emf.require_main_ractor!("recovering a record the native lane could not decode")
+
           errors = []
           io = StringIO.new(@input)
           io.pos = offset

@@ -132,6 +132,44 @@ The specs of the record ABI binding take the library from
 `EMF_TEST_RECORD_ABI_LIBRARY`, or from a build in a sibling `emf-rs`
 checkout, and skip when there is none.
 
+[[Ractors]]
+=== Ractors
+
+The state of this gem follows the Context architecture: global read-only
+content (the record layouts, the type tables, the budget shapes) is built once,
+deep-frozen with `Ractor.make_shareable` and read by every Ractor, and
+everything that grows, or is built lazily, lives in `Eikogram::Emf.context`,
+which is per Ractor.
+
+What a *worker* Ractor can do follows from two rules: it parses, frames and
+answers bytes on the magnus lane, and it never builds a BinData wire or reaches
+Fiddle. `bindata` memoises class-level state on first use, reads a class variable
+on every instantiation and mutates its class-level DSL parser on the way, and
+Fiddle's `dlopen`, with every call through the handle, is Ractor-unsafe — so both
+are the main Ractor's.
+
+[cols="2,3",options="header"]
+|===
+|In a worker Ractor |Answer
+
+|`Eikogram::Emf.parse` / `parse_file` of an EMF or WMF document, on the magnus lane (`ext/emf_native`, the lane the platform gems carry)
+|The model: header, records, `errors`, diagnostics, `emf_plus`, `trailing`, and each record's type id, wire class and bytes. A worker frames the fixed-layout records through the hydrator's field path instead of the byte-backed fast path, and answers the same records.
+
+|`Eikogram::Emf.serialize` of a WMF metafile
+|The bytes; no wire is built.
+
+|`Eikogram::Emf.detect_format`
+|The format.
+
+|The pure-Ruby parser (`EMF_BACKEND=ruby`, `EMF_PURE_RUBY=1`), the record ABI lane, the Fiddle lane (`EMF_NATIVE_LIBRARY`), EMF serialization (its header is written from a wire), a record's `wire` and its `values`
+|`Eikogram::Emf::MainRactorRequiredError`, naming the reason. A document holding a record the magnus lane cannot decode belongs here too: that record's recovery and diagnostics are the Ruby parser's.
+|===
+
+On Ruby 3.4+ a worker Ractor may be the first to reach the parse path: the files
+it needs load there. On older Rubies a worker cannot load a file, so parse once
+(or call `Eikogram::Emf.backend`) in the main Ractor first — the recipe the other
+eikogram gems use too.
+
 == Synopsis
 
   require "eikogram/emf"
