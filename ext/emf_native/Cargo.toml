@@ -14,6 +14,10 @@ crate-type = ["cdylib"]
 # `bytes` gives RString::to_bytes and Ruby::str_from_slice: snapshot and record
 # bodies cross into Ruby as binary Strings, never as Arrays of integers.
 magnus = { version = "0.9", features = ["bytes"] }
+# The raw libruby binding, for `rb_ext_ractor_safe`: magnus 0.9 does not expose
+# CRuby's RB_EXT_RACTOR_SAFE marker. No features of its own — magnus already
+# selects the rb-sys features this build needs.
+rb-sys = { version = "0.9", default-features = false }
 # The gem's own framing core, vendored at emf-rs/ — the same crate the platform
 # cdylib is built from, so both native lanes share one implementation. Relative
 # on purpose: the source gem ships emf-rs/ next to ext/.
