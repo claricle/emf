@@ -478,8 +478,31 @@ fn document_free(id: i64) {
     locked(|registry| registry.documents.remove(&id));
 }
 
+/// Declares the extension Ractor-safe.
+///
+/// The one piece of process-wide state is the document registry, and it is the
+/// reason this is safe rather than the opposite: `registry()` is a
+/// `OnceLock` around a `Mutex`, and *every* access to the documents or the id
+/// counter — insert, lookup, the read a snapshot makes, release — runs under
+/// that lock through `locked`, with a poisoned lock recovered instead of
+/// propagated. Every other function is a pure function over its arguments, and
+/// no Ruby object is ever stored in Rust. So concurrent Ractors serialize on
+/// the registry exactly as concurrent threads do, and an id is only ever an
+/// integer in Ruby's hands: a stale one answers the "unknown native document
+/// id" ArgumentError instead of reaching freed memory.
+///
+/// CRuby gates extension methods behind this flag by default; magnus 0.9 does
+/// not expose `RB_EXT_RACTOR_SAFE`, so the rb-sys binding is called directly.
+/// It has to run before the first `define_method`-family call of the init.
+/// The symbol is in every Ruby this gem supports (it ships since 3.0).
+fn declare_ractor_safe() {
+    unsafe { rb_sys::rb_ext_ractor_safe(true) };
+}
+
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
+    declare_ractor_safe();
+
     let eikogram = ruby.define_module("Eikogram")?;
     let module = eikogram.define_module("Emf")?;
     let engine = module.define_module("NativeEngine")?;
