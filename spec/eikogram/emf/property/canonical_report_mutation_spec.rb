@@ -22,9 +22,9 @@ RSpec.describe "Canonical serialization and lossiness reports on seeded hostile 
       "location" => error.backtrace.first }
   end
 
-  # WMF has no canonical mode; its serializer is exercised as-is.
   def serialize_canonical(model)
-    model.format == :wmf ? Eikogram::Emf::Wmf::Serializer.call(model) : Eikogram::Emf::Emr::Serializer.call(model, canonical: true)
+    serializer = model.format == :wmf ? Eikogram::Emf::Wmf::Serializer : Eikogram::Emf::Emr::Serializer
+    serializer.call(model, canonical: true)
   end
 
   # An Eikogram::Emf::Error from the hostile input itself (parse, report, first serialize)

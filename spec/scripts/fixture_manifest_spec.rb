@@ -74,11 +74,14 @@ RSpec.describe FixtureManifest do
 
   it "inventories every existing fixture in deterministic path order without parsing" do
     entries = described_class.fixtures(root)
-    expect(entries.size).to eq(231)
+    expect(entries.size).to eq(241)
     expect(described_class.counts(entries)).to eq(
-      "emf" => 186, "emf-ea" => 21, "simple" => 1, "emf-corrupted" => 21, "wmf" => 2
+      "emf" => 186, "emf-ea" => 21, "simple" => 1, "emf-corrupted" => 21, "wmf" => 2, "emf-color-text" => 10
     )
-    expect(entries.count { |entry| entry.fetch("expected_format") == "emf" }).to eq(229)
+    expect(entries.count { |entry| entry.fetch("expected_format") == "emf" }).to eq(239)
+    color_text = entries.select { |entry| entry.fetch("path").start_with?("spec/fixtures/emf-color-text/") }
+    expect(color_text).to all(include("provenance" => "synthetic"))
+    expect(entries.count { |entry| entry.key?("provenance") }).to eq(12)
     wmf_entries = entries.select { |entry| entry.fetch("expected_format") == "wmf" }
     expect(wmf_entries.map { |entry| entry.fetch("path") }).to eq(
       %w[spec/fixtures/wmf/placeable-line.wmf spec/fixtures/wmf/standard-line.wmf]

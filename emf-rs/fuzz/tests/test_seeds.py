@@ -13,8 +13,16 @@ class SeedManifestTest(unittest.TestCase):
         self.manifest = json.loads((HERE / "seeds.json").read_text())
 
     def test_complete_original_corpus_and_extensions(self):
+        # synthetic: 6 project-authored framing boundaries under emf-rs/fuzz/seeds/ plus the
+        # 10 generated colour/text fixtures in spec/fixtures/emf-color-text/.
         self.assertEqual(validate(self.manifest), {
-            "original-valid": 208, "original-corrupt": 21, "wmf": 18, "synthetic": 6})
+            "original-valid": 208, "original-corrupt": 21, "wmf": 18, "synthetic": 16})
+
+    def test_synthetic_manifest_fixture_must_be_seeded_as_synthetic(self):
+        seed = next(s for s in self.manifest["seeds"] if "/emf-color-text/" in s["path"])
+        seed["kind"] = "original-valid"
+        with self.assertRaises(AssertionError):
+            validate(self.manifest)
 
     def test_missing_original_rejected(self):
         del self.manifest["seeds"][0]

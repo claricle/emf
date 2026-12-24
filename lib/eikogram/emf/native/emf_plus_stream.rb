@@ -30,8 +30,7 @@ module Eikogram
       # the Ruby model but carries no snapshot.
       class EmfPlusStream < Eikogram::Emf::EmfPlus::Stream
         SEGMENT = Eikogram::Emf::EmfPlus::Stream::Segment
-        LOADERS_LOCK = Mutex.new
-        private_constant :SEGMENT, :LOADERS_LOCK
+        private_constant :SEGMENT
 
         attr_reader :snapshot
 
@@ -56,10 +55,15 @@ module Eikogram
           private
 
           # One EmfPlusLoader per platform library, built on first use.
+          # CONTEXT: a loader owns a library handle, so each Ractor builds its
+          # own, under its own lock.
           def loader_for(library)
             return unless library && !library.empty?
 
-            LOADERS_LOCK.synchronize { (@loaders ||= {})[library] ||= EmfPlusLoader.new(library) }
+            loaders = Eikogram::Emf.context.cache(:emf_plus_stream_loaders)
+            Eikogram::Emf.context.lock(:emf_plus_stream_loaders).synchronize do
+              loaders[library] ||= EmfPlusLoader.new(library)
+            end
           end
 
           def build(metafile, snapshot)

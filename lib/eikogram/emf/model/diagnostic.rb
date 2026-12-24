@@ -69,14 +69,19 @@ module Eikogram
           [to_h, kind, format].hash
         end
 
+        # The WMF record type names, by record function.
+        # GLOBAL READ-ONLY: derived from the loaded record classes, so the table
+        # is built once, deep-frozen and shared with every Ractor.
         def self.wmf_type_names
-          binary = Eikogram::Emf::Wmf::Binary
-          @wmf_type_names ||= binary::FIXED_RECORDS.merge(
-            binary::POINT_ARRAY_RECORDS, binary::STATE_RECORDS, binary::OBJECT_RECORDS,
-            Eikogram::Emf::Wmf::PaletteCodec::RECORDS, Eikogram::Emf::Wmf::RegionCodec::RECORDS, Eikogram::Emf::Wmf::BrushCodec::RECORDS,
-            Eikogram::Emf::Wmf::BitmapCodec::RECORDS, Eikogram::Emf::Wmf::GeometryCodec::RECORDS, Eikogram::Emf::Wmf::DcEscapeCodec::RECORDS
-          ).transform_values { |klass| "META_#{klass.name.split('::').last.upcase}".freeze }
-           .merge(0x21 => "META_TEXTOUT", 0x32 => "META_EXTTEXTOUT", 0xFB => "META_CREATEFONTINDIRECT").freeze
+          Eikogram::Emf.read_only(self, :WMF_TYPE_NAMES) do
+            binary = Eikogram::Emf::Wmf::Binary
+            binary::FIXED_RECORDS.merge(
+              binary::POINT_ARRAY_RECORDS, binary::STATE_RECORDS, binary::OBJECT_RECORDS,
+              Eikogram::Emf::Wmf::PaletteCodec::RECORDS, Eikogram::Emf::Wmf::RegionCodec::RECORDS, Eikogram::Emf::Wmf::BrushCodec::RECORDS,
+              Eikogram::Emf::Wmf::BitmapCodec::RECORDS, Eikogram::Emf::Wmf::GeometryCodec::RECORDS, Eikogram::Emf::Wmf::DcEscapeCodec::RECORDS
+            ).transform_values { |klass| "META_#{klass.name.split('::').last.upcase}".freeze }
+             .merge(0x21 => "META_TEXTOUT", 0x32 => "META_EXTTEXTOUT", 0xFB => "META_CREATEFONTINDIRECT").freeze
+          end
         end
 
         private
