@@ -220,24 +220,23 @@ RSpec.describe "script/verify_release_artifacts" do
     targets.each { |platform, target| expect(script).to include("\"#{platform}\" => \"#{target}\"") }
   end
 
-  it "uploads coverage.json only to an existing release and fails when it is missing, never creating a release" do
+  it "creates the release at the released commit when missing, then uploads coverage.json" do
     workflow = YAML.safe_load_file(File.join(root, ".github/workflows/release.yml"))
     job = workflow.dig("jobs", "release-asset")
     step = job["steps"].find { |s| s["name"] == "Upload coverage.json to the release" }
     expect(job["permissions"]).to eq("contents" => "write")
-    expect(step["env"]).to include("TAG" => "v${{ needs.version.outputs.version }}")
-    expect(step["env"]).not_to have_key("SHA")
+    expect(step["env"]).to include(
+      "TAG" => "v${{ needs.version.outputs.version }}",
+      "SHA" => "${{ needs.version.outputs.sha }}"
+    )
     run = step["run"]
     view = run.index('gh release view "$TAG"')
-    missing = run.index('echo "release $TAG not found: create it first"')
-    exit_one = run.index("exit 1")
+    create = run.index('gh release create "$TAG" --target "$SHA"')
     upload = run.index('gh release upload "$TAG" coverage.json --clobber')
-    expect([view, missing, exit_one, upload]).to all(be_a(Integer))
-    expect(view).to be < missing
-    expect(missing).to be < exit_one
-    expect(exit_one).to be < upload
-    expect(run).not_to include("gh release create")
-    expect(run).not_to include("git tag")
+    expect([view, create, upload]).to all(be_a(Integer))
+    expect(view).to be < create
+    expect(create).to be < upload
+    expect(run).not_to include("exit 1")
   end
 
   it "runs the coverage job on every dispatch, dry run or real publish" do

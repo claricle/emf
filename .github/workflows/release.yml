@@ -310,9 +310,9 @@ jobs:
           path: coverage.json
           if-no-files-found: error
 
-  # Attach coverage.json to the GitHub release of the published version. This
-  # job never creates a release or a tag: releases are created by hand, and the
-  # job fails when the release for the version is missing.
+  # Attach coverage.json to the GitHub release of the published version. The
+  # publish job creates no GitHub release, so this job creates the release and
+  # its tag at the released commit when missing, then uploads the file.
   release-asset:
     if: ${{ !inputs.dry_run }}
     needs: [version, publish, coverage]
@@ -329,9 +329,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            echo "release $TAG not found: create it first"
-            exit 1
+            gh release create "$TAG" --target "$SHA" --title "$TAG" --notes "emf $TAG"
           fi
           gh release upload "$TAG" coverage.json --clobber
