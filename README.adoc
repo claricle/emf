@@ -1,6 +1,9 @@
 = eikogram-emf: parser for WMF, EMF, and EMF+ metafiles
 
-`eikogram-emf` is a clean-room Ruby parser with an optional Rust native backend for the three Microsoft Windows
+`eikogram-emf` is a clean-room Ruby parser with an optional Rust native backend
+(the snapshot ABI binding and the magnus lane are built from the vendored
+`emf-rs/` tree, the record ABI binding from eikogram/eikogram-emf at the
+pinned revision; see <<Native lineage>>) for the three Microsoft Windows
 metafile formats:
 
 * **WMF** — Windows Metafile (see MS-WMF, kaitai `wmf.ksy`)
@@ -21,10 +24,13 @@ wrapper around the GPLv2 `libemf2svg` C library.
 * **WMF**: standard and placeable headers, records and binary serialization
   are implemented.
 * **Native backend**: two bindings, chosen by the ABI of the installed library
-  (<<Native library ABIs>>). The snapshot ABI binding (Rust decoding and a Ruby
+  (<<Native library ABIs>>), plus an in-gem magnus lane. Each native path comes
+  from a named source tree (<<Native lineage>>): the snapshot ABI binding and
+  the magnus lane are built from the vendored `emf-rs/` workspace, which is not
+  the eikogram/eikogram-emf engine. The snapshot ABI binding (Rust decoding and a Ruby
   adapter) matches the Ruby backend on the valid and corrupt fixture corpora,
   every EMF record type and mutated WMF input. The record ABI binding of the
-  https://github.com/eikogram/eikogram-emf[emf-rs] workspace frames EMF and EMF+
+  https://github.com/eikogram/eikogram-emf[eikogram/eikogram-emf] workspace frames EMF and EMF+
   records in Rust and reads them in Ruby; it matches the Ruby backend on both
   corpora and parses no faster. Installed platform qualification remains open.
 * **Qualification**: implementation does not imply complete format coverage or
@@ -131,6 +137,32 @@ ships today. Its binding states exactly what it does:
 The specs of the record ABI binding take the library from
 `EMF_TEST_RECORD_ABI_LIBRARY`, or from a build in a sibling `emf-rs`
 checkout, and skip when there is none.
+
+[[Native lineage]]
+=== Native lineage
+
+Every native claim in this gem names the tree it is built from. The source of
+truth is link:emf-rs/LINEAGE.yml[emf-rs/LINEAGE.yml]:
+
+[cols="1,2",options="header"]
+|===
+|Native path |Built from
+
+|Snapshot ABI binding
+|The *vendored* `emf-rs/` workspace in this repository (crate `eikogram-emf-ffi`).
+It is vendored-only and is not the eikogram/eikogram-emf engine.
+
+|Record ABI binding
+|https://github.com/eikogram/eikogram-emf[eikogram/eikogram-emf], at the
+revision pinned in `emf-rs/LINEAGE.yml` under `upstream.record_abi_revision`.
+
+|Magnus lane (`ext/emf_native`)
+|The *vendored* `emf-rs/` workspace, compiled into the gem. It is not the
+eikogram/eikogram-emf engine.
+|===
+
+The revision pin is deliberately not repeated here, so that it cannot drift from
+the manifest.
 
 == Synopsis
 

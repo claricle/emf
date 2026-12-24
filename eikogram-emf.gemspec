@@ -9,9 +9,11 @@ Gem::Specification.new do |spec|
   spec.authors = ["Ribose Inc."]
   spec.email = ["open.source@ribose.com"]
 
-  spec.summary = "Parser for WMF, EMF, and EMF+ metafiles, with an optional native backend."
+  spec.summary = "Parser for WMF, EMF, and EMF+ metafiles, with an optional native backend (vendored emf-rs lineage, see README)."
   spec.description = "Parser for Windows Metafile (WMF), Enhanced Metafile (EMF), " \
-                     "and EMF+ binary formats, in Ruby with an optional native backend. Produces an OOP domain model that downstream " \
+                     "and EMF+ binary formats, in Ruby with an optional native backend (vendored emf-rs lineage for " \
+                     "the snapshot ABI binding and the magnus lane, eikogram/eikogram-emf for the record ABI " \
+                     "binding; see README). Produces an OOP domain model that downstream " \
                      "gems (such as eikogram-emfsvg) consume."
   spec.homepage = "https://github.com/eikogram/eikogram-emf-ruby"
   spec.license = "BSD-3-Clause"
