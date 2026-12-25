@@ -56,9 +56,17 @@ RSpec.describe Eikogram::Emf::Coverage do
     expect(report[:wmf][:records].reject { |r| r[:modeled] }.map { |r| r[:name] }).not_to include("META_EOF")
   end
 
-  it "treats only a body-only class as untyped" do
-    expect(described_class.send(:emf_typed?, Eikogram::Emf::Emr::Binary::Records::GlsRecord)).to be(false)
+  it "treats a class whose only field is the raw body, with no accessors, as untyped" do
+    raw = Class.new(Eikogram::Emf::Emr::Binary::Record) { rest :body }
+    expect(described_class.send(:emf_typed?, raw)).to be(false)
     expect(described_class.send(:emf_typed?, Eikogram::Emf::Emr::Binary::Records::AbortPath)).to be(true)
+  end
+
+  it "treats a body-only class with typed accessors over the body as modeled" do
+    %w[GlsRecord CreateColorspaceW DrawEscape SetColorAdjustment].each do |name|
+      klass = Eikogram::Emf::Emr::Binary::Records.const_get(name)
+      expect(described_class.send(:emf_typed?, klass)).to be(true), name
+    end
   end
 
   it "reports parsed uniformly: every record is retained by its reader" do
@@ -78,9 +86,11 @@ RSpec.describe Eikogram::Emf::Coverage do
     expect(Eikogram::Emf::Wmf::Binary::TYPED_FUNCTIONS - typed).to be_empty
   end
 
-  it "counts a body-only record such as GlsRecord as opaque" do
-    gls = report[:emf][:records].find { |r| r[:name] == "GLSRECORD" }
-    expect(gls).to include(parsed: true, modeled: false, serialized: false, opaque: true)
+  it "counts body-only records with typed accessors, such as DrawEscape, as modeled" do
+    %w[CREATECOLORSPACEW DRAWESCAPE SETCOLORADJUSTMENT].each do |name|
+      rec = report[:emf][:records].find { |r| r[:name] == name }
+      expect(rec).to include(parsed: true, modeled: true, serialized: true, opaque: false), name
+    end
   end
 
   it "counts a typed record such as RECTANGLE as modeled and serialized" do
