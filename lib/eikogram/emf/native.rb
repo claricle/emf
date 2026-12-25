@@ -7,6 +7,7 @@ module Eikogram
 
       autoload :Engine, "eikogram/emf/native/engine"
       autoload :MagnusLoader, "eikogram/emf/native/magnus_loader"
+      autoload :FieldTables, "eikogram/emf/native/field_tables"
 
       # Whether a worker Ractor can load a file: from Ruby 3.4 on, `require` on a
       # worker runs the file in the main Ractor (the release that also gave a
