@@ -107,12 +107,12 @@ module Eikogram
         parse(File.read(path, mode: "rb"))
       end
 
-      def serialize(metafile)
-        Backend.serialize(metafile)
+      def serialize(metafile, canonical: false)
+        Backend.serialize(metafile, canonical: canonical)
       end
 
-      def serialize_file(metafile, path)
-        File.binwrite(path, serialize(metafile))
+      def serialize_file(metafile, path, canonical: false)
+        File.binwrite(path, serialize(metafile, canonical: canonical))
       end
 
       def detect_format(bytes)
