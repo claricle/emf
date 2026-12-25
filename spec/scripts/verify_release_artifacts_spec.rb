@@ -220,6 +220,32 @@ RSpec.describe "script/verify_release_artifacts" do
     targets.each { |platform, target| expect(script).to include("\"#{platform}\" => \"#{target}\"") }
   end
 
+  it "creates the release at the released commit when missing, then uploads coverage.json" do
+    workflow = YAML.safe_load_file(File.join(root, ".github/workflows/release.yml"))
+    job = workflow.dig("jobs", "release-asset")
+    step = job["steps"].find { |s| s["name"] == "Upload coverage.json to the release" }
+    expect(job["permissions"]).to eq("contents" => "write")
+    expect(step["env"]).to include(
+      "TAG" => "v${{ needs.version.outputs.version }}",
+      "SHA" => "${{ needs.version.outputs.sha }}"
+    )
+    run = step["run"]
+    view = run.index('gh release view "$TAG"')
+    create = run.index('gh release create "$TAG" --target "$SHA"')
+    upload = run.index('gh release upload "$TAG" coverage.json --clobber')
+    expect([view, create, upload]).to all(be_a(Integer))
+    expect(view).to be < create
+    expect(create).to be < upload
+    expect(run).not_to include("exit 1")
+  end
+
+  it "runs the coverage job on every dispatch, dry run or real publish" do
+    workflow = YAML.safe_load_file(File.join(root, ".github/workflows/release.yml"))
+    coverage = workflow.dig("jobs", "coverage")
+    expect(coverage).not_to have_key("if")
+    expect(coverage["needs"]).to eq("version")
+  end
+
   def tamper_library(gem_path)
     Dir.mktmpdir("emf-tamper", @tmp) do |dir|
       package = Gem::Package.new(gem_path)

@@ -276,3 +276,62 @@ jobs:
 
       - name: Push the verified gems
         run: script/publish_release_gems --directory verified
+
+  # Record coverage counters (rake coverage:report) for the released revision.
+  # The JSON goes to stdout and the markdown summary to stderr, so coverage.json
+  # is valid JSON. It runs on every dispatch (dry run or real publish) and does
+  # not depend on the build, verify or publish jobs. A dry run keeps it as a
+  # workflow artifact only.
+  coverage:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Measure record coverage
+        run: bundle exec rake coverage:report > coverage.json 2> coverage.md
+
+      - name: Check coverage.json is valid JSON
+        run: ruby -rjson -e 'JSON.parse(File.read("coverage.json"))'
+
+      - name: Show the coverage summary
+        run: cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.json
+          if-no-files-found: error
+
+  # Attach coverage.json to the GitHub release of the published version. The
+  # publish job creates no GitHub release, so this job creates the release and
+  # its tag at the released commit when missing, then uploads the file.
+  release-asset:
+    if: ${{ !inputs.dry_run }}
+    needs: [version, publish, coverage]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+
+      - name: Upload coverage.json to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$SHA" --title "$TAG" --notes "emf $TAG"
+          fi
+          gh release upload "$TAG" coverage.json --clobber
