@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Other
+
+- Add colour- and text-critical EMF cases with libemf2svg references ([#154](https://github.com/eikogram/eikogram-emf-ruby/pull/154))
+
 ### Fixed
 
 - Use libz uLong for inflate sizes (Windows GNU build)

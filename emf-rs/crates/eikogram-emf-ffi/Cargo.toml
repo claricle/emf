@@ -12,4 +12,4 @@ description = "C interface to the EMF model"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-eikogram-emf = { path = "../eikogram-emf", version = "0.1.0" }
+eikogram-emf = { path = "../eikogram-emf", version = "0.1.1" }
